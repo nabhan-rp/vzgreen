@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent, type FormEvent 
 import {
   AlertCircle,
   ArrowUpRight,
+  Award,
   BadgeCheck,
   BookOpen,
   CheckCircle2,
@@ -47,6 +48,7 @@ import {
   type CompressionResult,
 } from '../lib/imageCompression';
 import { NestedComments } from './NestedComments';
+import { PledgeBadgeModal } from './PledgeBadgeModal';
 import { TurnstileWidget } from './TurnstileWidget';
 
 interface ConservationViewProps {
@@ -107,8 +109,9 @@ export function ConservationView({ lang, identity, onOpenSsoModal }: Conservatio
   const [articles, setArticles] = useState<ConservationArticle[]>([]);
   const [brokenImages, setBrokenImages] = useState<Record<string, boolean>>({});
 
-  // Composer Modal state
+  // Composer & Pledge Badge Modal state
   const [composerOpen, setComposerOpen] = useState(false);
+  const [badgeModalOpen, setBadgeModalOpen] = useState(false);
   const [composerTab, setComposerTab] = useState<ComposerTab>('article');
   const [mediaMode, setMediaMode] = useState<MediaMode>('none');
   const [compressionPreset, setCompressionPreset] = useState<CompressionPreset>('webp_standard');
@@ -165,6 +168,11 @@ export function ConservationView({ lang, identity, onOpenSsoModal }: Conservatio
     const mapped = communitySpecies.map(mapCommunitySpeciesToProfile);
     return [...mapped, ...CONSERVATION_SPECIES];
   }, [communitySpecies]);
+
+  const pledgedSpeciesProfiles = useMemo(
+    () => allSpecies.filter((sp) => myPledges.includes(sp.id)),
+    [allSpecies, myPledges]
+  );
 
   const filteredSpecies = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -432,17 +440,33 @@ export function ConservationView({ lang, identity, onOpenSsoModal }: Conservatio
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            setComposerError(null);
-            setComposerOpen(true);
-          }}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600 dark:text-slate-950 rounded-lg transition-colors cursor-pointer whitespace-nowrap shrink-0"
-        >
-          <Plus className="w-4 h-4" />
-          <span>{t.contributeButton}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          {pledgedSpeciesProfiles.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setBadgeModalOpen(true)}
+              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 text-xs sm:text-sm font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/35 hover:border-emerald-500 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+            >
+              <Award className="w-4 h-4" />
+              <span>
+                {lang === 'id'
+                  ? `Kartu Ikrar (${pledgedSpeciesProfiles.length})`
+                  : `Pledge Card (${pledgedSpeciesProfiles.length})`}
+              </span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              setComposerError(null);
+              setComposerOpen(true);
+            }}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600 dark:text-slate-950 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <Plus className="w-4 h-4" />
+            <span>{t.contributeButton}</span>
+          </button>
+        </div>
       </div>
 
       {successBanner && (
@@ -1558,6 +1582,13 @@ export function ConservationView({ lang, identity, onOpenSsoModal }: Conservatio
           </div>
         </div>
       )}
+      <PledgeBadgeModal
+        open={badgeModalOpen}
+        lang={lang}
+        identity={identity}
+        pledgedSpecies={pledgedSpeciesProfiles}
+        onClose={() => setBadgeModalOpen(false)}
+      />
     </div>
   );
 }

@@ -52,6 +52,7 @@ export interface ReportReceipt {
   locationText: string;
   evidenceCount: number;
   status: 'received' | 'reviewing' | 'escalated' | 'resolved';
+  publicNote?: string;
   createdAt: string;
   updatedAt?: string;
 }
@@ -470,4 +471,323 @@ export async function fetchOfficialFeeds(forceRefresh = false): Promise<Official
   if (!res.ok) throw new Error('Failed to load official conservation feeds');
   return (await res.json()) as OfficialFeedsPayload;
 }
+
+export async function fetchPublicReports(): Promise<ReportReceipt[]> {
+  const res = await fetch('/api/reports/public');
+  if (!res.ok) return [];
+  const data = (await res.json()) as { reports?: ReportReceipt[] };
+  return Array.isArray(data.reports) ? data.reports : [];
+}
+
+export interface RegionOption {
+  code: string;
+  name: string;
+}
+
+export interface ResolvedMonitorLocation {
+  lat: number;
+  lon: number;
+  country: string;
+  countryCode: string;
+  province: string;
+  regency: string;
+  district: string;
+  village: string;
+  displayLabel: string;
+}
+
+export interface RealTimeCarbonMonitorData {
+  fetchedAt: string;
+  location: ResolvedMonitorLocation;
+  airQuality: {
+    co2Ppm: number | null;
+    coUgM3: number | null;
+    pm25: number | null;
+    pm10: number | null;
+    no2: number | null;
+    ozone: number | null;
+    usAqi: number | null;
+    europeanAqi: number | null;
+    aqiCategory:
+      | 'good'
+      | 'moderate'
+      | 'unhealthy_sensitive'
+      | 'unhealthy'
+      | 'very_unhealthy'
+      | 'hazardous';
+  };
+  weather: {
+    temperatureC: number | null;
+    humidityPct: number | null;
+    windSpeedKmh: number | null;
+    weatherCode: number | null;
+  };
+  gridIntensity: {
+    gridName: string;
+    gco2PerKwh: number;
+    kgCo2PerKwh: number;
+    sourceNote: string;
+  };
+  hourly24h: {
+    time: string;
+    co2Ppm: number | null;
+    pm25: number | null;
+    usAqi: number | null;
+  }[];
+  sources: string[];
+}
+
+export async function fetchIndonesiaRegions(
+  level: 'provinces' | 'regencies' | 'districts' | 'villages',
+  parentCode?: string
+): Promise<RegionOption[]> {
+  const params = new URLSearchParams({ level });
+  if (parentCode) params.set('parent', parentCode);
+  const res = await fetch(`/api/carbon/regions?${params.toString()}`);
+  if (!res.ok) return [];
+  const data = (await res.json()) as { regions?: RegionOption[] };
+  return Array.isArray(data.regions) ? data.regions : [];
+}
+
+export async function fetchCarbonMonitor(params: {
+  lat?: number;
+  lon?: number;
+  country?: string;
+  countryCode?: string;
+  province?: string;
+  regency?: string;
+  district?: string;
+  village?: string;
+  refresh?: boolean;
+}): Promise<RealTimeCarbonMonitorData> {
+  const qs = new URLSearchParams();
+  if (typeof params.lat === 'number' && typeof params.lon === 'number') {
+    qs.set('lat', String(params.lat));
+    qs.set('lon', String(params.lon));
+  } else {
+    if (params.country) qs.set('country', params.country);
+    if (params.countryCode) qs.set('countryCode', params.countryCode);
+    if (params.province) qs.set('province', params.province);
+    if (params.regency) qs.set('regency', params.regency);
+    if (params.district) qs.set('district', params.district);
+    if (params.village) qs.set('village', params.village);
+  }
+  if (params.refresh) qs.set('refresh', '1');
+
+  const res = await fetch(`/api/carbon/monitor?${qs.toString()}`);
+  if (!res.ok) {
+    const err = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(err.error || 'Failed to load real-time carbon monitor');
+  }
+  return (await res.json()) as RealTimeCarbonMonitorData;
+}
+
+// --- Admin / Team Moderation API ---
+
+export interface AdminMeResponse {
+  ok: boolean;
+  admin?: { email: string; name: string };
+  webhookConfigured?: boolean;
+  localPreviewMode?: boolean;
+  localDevAvailable?: boolean;
+  error?: string;
+  email?: string;
+  configured?: boolean;
+}
+
+export interface AdminReportRecord {
+  id: string;
+  referenceCode: string;
+  category: string;
+  urgency: string;
+  locationText: string;
+  targetUrl: string;
+  description: string;
+  reporterContact: string;
+  isAnonymous: boolean;
+  evidenceKeys: string[];
+  status: 'received' | 'reviewing' | 'escalated' | 'resolved';
+  publicNote: string;
+  isPublicDigest: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminReportCounts {
+  all: number;
+  received: number;
+  reviewing: number;
+  escalated: number;
+  resolved: number;
+}
+
+export interface AdminContentPayload {
+  articles: {
+    id: string;
+    title: string;
+    speciesTag: string;
+    category: string;
+    authorName: string;
+    createdAt: string;
+  }[];
+  species: {
+    id: string;
+    commonName: string;
+    scientificName: string;
+    status: string;
+    region: string;
+    authorName: string;
+    createdAt: string;
+  }[];
+  comments: {
+    id: string;
+    targetType: string;
+    targetId: string;
+    authorType: string;
+    authorName: string;
+    body: string;
+    likesCount: number;
+    createdAt: string;
+  }[];
+}
+
+function buildAdminHeaders(token: string, devPreview = false): Record<string, string> {
+  const headers: Record<string, string> = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (devPreview) headers['X-Dev-Admin-Preview'] = '1';
+  return headers;
+}
+
+export async function fetchAdminMe(token: string, devPreview = false): Promise<AdminMeResponse> {
+  const res = await fetch('/api/admin/me', {
+    headers: buildAdminHeaders(token, devPreview),
+  });
+  const data = (await res.json().catch(() => ({ ok: false }))) as AdminMeResponse;
+  return { ...data, ok: res.ok && Boolean(data.ok) };
+}
+
+export async function fetchAdminReports(
+  token: string,
+  status = '',
+  devPreview = false
+): Promise<{ reports: AdminReportRecord[]; counts: AdminReportCounts }> {
+  const qs = status && status !== 'all' ? `?status=${encodeURIComponent(status)}` : '';
+  const res = await fetch(`/api/admin/reports${qs}`, {
+    headers: buildAdminHeaders(token, devPreview),
+  });
+  if (!res.ok) {
+    const err = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(err.error || 'Failed to load reports');
+  }
+  return (await res.json()) as { reports: AdminReportRecord[]; counts: AdminReportCounts };
+}
+
+export async function updateAdminReport(
+  token: string,
+  reportId: string,
+  payload: {
+    status: AdminReportRecord['status'];
+    publicNote: string;
+    isPublicDigest: boolean;
+    notifyWebhook?: boolean;
+  },
+  devPreview = false
+): Promise<{
+  ok: boolean;
+  id: string;
+  status: AdminReportRecord['status'];
+  publicNote: string;
+  isPublicDigest: boolean;
+  updatedAt: string;
+}> {
+  const res = await fetch(`/api/admin/reports/${encodeURIComponent(reportId)}`, {
+    method: 'PATCH',
+    headers: {
+      'Content-Type': 'application/json',
+      ...buildAdminHeaders(token, devPreview),
+    },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(err.error || 'Failed to update report');
+  }
+  return (await res.json()) as {
+    ok: boolean;
+    id: string;
+    status: AdminReportRecord['status'];
+    publicNote: string;
+    isPublicDigest: boolean;
+    updatedAt: string;
+  };
+}
+
+export async function deleteAdminReport(
+  token: string,
+  reportId: string,
+  devPreview = false
+): Promise<void> {
+  const res = await fetch(`/api/admin/reports/${encodeURIComponent(reportId)}`, {
+    method: 'DELETE',
+    headers: buildAdminHeaders(token, devPreview),
+  });
+  if (!res.ok) {
+    const err = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(err.error || 'Failed to delete report');
+  }
+}
+
+export async function fetchAdminContent(
+  token: string,
+  devPreview = false
+): Promise<AdminContentPayload> {
+  const res = await fetch('/api/admin/content', {
+    headers: buildAdminHeaders(token, devPreview),
+  });
+  if (!res.ok) {
+    const err = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(err.error || 'Failed to load community content');
+  }
+  return (await res.json()) as AdminContentPayload;
+}
+
+export async function deleteAdminContent(
+  token: string,
+  type: 'article' | 'species' | 'comment',
+  id: string,
+  devPreview = false
+): Promise<void> {
+  const res = await fetch(
+    `/api/admin/content/${encodeURIComponent(type)}/${encodeURIComponent(id)}`,
+    {
+      method: 'DELETE',
+      headers: buildAdminHeaders(token, devPreview),
+    }
+  );
+  if (!res.ok) {
+    const err = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(err.error || 'Failed to delete content');
+  }
+}
+
+export async function testAdminWebhook(
+  token: string,
+  devPreview = false
+): Promise<{ sent: boolean; status?: number; error?: string }> {
+  const res = await fetch('/api/admin/webhook/test', {
+    method: 'POST',
+    headers: buildAdminHeaders(token, devPreview),
+  });
+  const data = (await res.json().catch(() => ({ sent: false }))) as {
+    sent?: boolean;
+    status?: number;
+    error?: string;
+  };
+  return {
+    sent: Boolean(res.ok && data.sent),
+    status: data.status,
+    error: data.error,
+  };
+}
+
 

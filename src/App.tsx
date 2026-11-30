@@ -40,6 +40,11 @@ const LazyCharterView = lazy(async () => {
   return { default: mod.CharterView };
 });
 
+const LazyAdminModerationView = lazy(async () => {
+  const mod = await import('./components/AdminModerationView');
+  return { default: mod.AdminModerationView };
+});
+
 function RouteLoadingSkeleton() {
   return (
     <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-12">
@@ -66,6 +71,7 @@ export default function App() {
     loginWithSso,
     signupWithSso,
     logoutSso,
+    getAccessToken,
     saveGuestAlias,
     clearGuestAlias,
   } = useGreenIdentity();
@@ -86,6 +92,8 @@ export default function App() {
       pageTitle = `${t.report.title} — green.vz.gay`;
     } else if (route.view === 'charter') {
       pageTitle = `${t.charter.title} — green.vz.gay`;
+    } else if (route.view === 'admin') {
+      pageTitle = `${t.admin.title} — green.vz.gay`;
     }
     document.title = pageTitle;
 
@@ -156,6 +164,14 @@ export default function App() {
             {route.view === 'charter' && (
               <LazyCharterView lang={lang} onNavigate={navigate} />
             )}
+            {route.view === 'admin' && (
+              <LazyAdminModerationView
+                lang={lang}
+                identity={identity}
+                getAccessToken={getAccessToken}
+                onOpenSsoModal={() => setSsoModalOpen(true)}
+              />
+            )}
           </Suspense>
         )}
       </main>
@@ -171,6 +187,7 @@ export default function App() {
         onLogoutSso={logoutSso}
         onSaveGuestAlias={saveGuestAlias}
         onClearGuestAlias={clearGuestAlias}
+        onNavigate={navigate}
         onClose={() => setSsoModalOpen(false)}
       />
     </div>

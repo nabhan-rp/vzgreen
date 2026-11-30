@@ -52,6 +52,13 @@ export function Footer({ lang, onNavigate }: FooterProps) {
             {t.reportLink}
           </a>
           <a
+            href="/admin"
+            onClick={(e) => handleRouteClick(e, '/admin')}
+            className="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap"
+          >
+            {t.adminLink}
+          </a>
+          <a
             href="https://vz.gay"
             target="_blank"
             rel="noopener noreferrer"

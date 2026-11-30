@@ -3,9 +3,11 @@ import {
   AlertTriangle,
   CheckCircle2,
   Download,
+  Flame,
   Loader2,
   RotateCcw,
   Save,
+  Target,
   Trash2,
 } from 'lucide-react';
 import { CARBON_FACTORS } from '../data/greenData';
@@ -17,6 +19,7 @@ import {
   fetchCarbonLogs,
   type CarbonLogEntry,
 } from '../lib/api';
+import { RealTimeCarbonWidget } from './RealTimeCarbonWidget';
 
 interface CarbonTrackerViewProps {
   lang: Language;
@@ -51,6 +54,26 @@ export function CarbonTrackerView({
   const [feedback, setFeedback] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  // Regional electricity factor override from Real-Time Carbon Monitor
+  const [electricityFactor, setElectricityFactor] = useState<number>(
+    CARBON_FACTORS.electricityPerKwh
+  );
+  const [activeGridName, setActiveGridName] = useState<string | null>(null);
+
+  // Monthly Carbon Budget (stored in localStorage, default 195 kg CO2e/month = 6.5 kg * 30 days)
+  const [monthlyBudgetKg, setMonthlyBudgetKg] = useState<number>(() => {
+    try {
+      const raw = localStorage.getItem('vz_green_monthly_budget_kg');
+      const num = Number(raw);
+      if (Number.isFinite(num) && num >= 30 && num <= 1500) return num;
+    } catch {
+      // Ignore storage error
+    }
+    return 195;
+  });
+  const [editingBudget, setEditingBudget] = useState(false);
+  const [budgetDraft, setBudgetDraft] = useState(String(monthlyBudgetKg));
+
   useEffect(() => {
     let active = true;
     setLoading(true);
@@ -77,7 +100,7 @@ export function CarbonTrackerView({
       evKm * CARBON_FACTORS.evPerKm;
 
     const energyKg =
-      electricityKwh * CARBON_FACTORS.electricityPerKwh +
+      electricityKwh * electricityFactor +
       acHours * CARBON_FACTORS.acPerHour;
 
     const foodKg = CARBON_FACTORS.diet[diet];
@@ -95,7 +118,18 @@ export function CarbonTrackerView({
       wasteKg: Math.round(wasteKg * 100) / 100,
       totalKg: Math.round(totalKg * 100) / 100,
     };
-  }, [acHours, carKm, composted, diet, electricityKwh, evKm, motorcycleKm, plasticItems, transitKm]);
+  }, [
+    acHours,
+    carKm,
+    composted,
+    diet,
+    electricityFactor,
+    electricityKwh,
+    evKm,
+    motorcycleKm,
+    plasticItems,
+    transitKm,
+  ]);
 
   const statusMeta = useMemo(() => {
     if (breakdown.totalKg <= CARBON_FACTORS.dailySustainableTargetKg) {
@@ -232,6 +266,50 @@ export function CarbonTrackerView({
     ...trendLogs.map((l) => l.totalKg)
   );
 
+  // Monthly Carbon Budget & Consecutive-Day Streak
+  const monthlyStats = useMemo(() => {
+    const currentMonthPrefix = new Date().toISOString().slice(0, 7); // YYYY-MM
+    const monthLogs = logs.filter((l) => l.logDate.startsWith(currentMonthPrefix));
+    const monthTotalKg = monthLogs.reduce((acc, item) => acc + item.totalKg, 0);
+    const monthAvgKg = monthLogs.length > 0 ? monthTotalKg / monthLogs.length : 0;
+
+    // Consecutive-day logging streak ending today or yesterday
+    const uniqueDates = new Set(logs.map((l) => l.logDate));
+    const today = new Date();
+    const toYmd = (d: Date) => d.toISOString().slice(0, 10);
+    let streak = 0;
+    const cursor = new Date(today);
+    if (!uniqueDates.has(toYmd(cursor))) {
+      cursor.setDate(cursor.getDate() - 1);
+    }
+    while (uniqueDates.has(toYmd(cursor))) {
+      streak += 1;
+      cursor.setDate(cursor.getDate() - 1);
+    }
+
+    return {
+      monthTotalKg: Math.round(monthTotalKg * 10) / 10,
+      monthAvgKg: Math.round(monthAvgKg * 10) / 10,
+      monthCount: monthLogs.length,
+      streak,
+      budgetPct: Math.min(100, Math.round((monthTotalKg / Math.max(1, monthlyBudgetKg)) * 100)),
+      remainingKg: Math.round((monthlyBudgetKg - monthTotalKg) * 10) / 10,
+    };
+  }, [logs, monthlyBudgetKg]);
+
+  const handleSaveBudget = () => {
+    const num = Math.round(Number(budgetDraft));
+    if (Number.isFinite(num) && num >= 30 && num <= 1500) {
+      setMonthlyBudgetKg(num);
+      try {
+        localStorage.setItem('vz_green_monthly_budget_kg', String(num));
+      } catch {
+        // Ignore storage errors
+      }
+    }
+    setEditingBudget(false);
+  };
+
   const categoryRows = [
     { key: 'transport', label: t.categories.transport, value: breakdown.transportKg },
     { key: 'energy', label: t.categories.energy, value: breakdown.energyKg },
@@ -259,7 +337,120 @@ export function CarbonTrackerView({
         </button>
       </div>
 
-      {/* Main Calculator Grid */}
+      {/* Widget 1: Real-Time Carbon & Air Quality Monitor (5-Level Location + On-Demand Geolocation) */}
+      <RealTimeCarbonWidget
+        lang={lang}
+        activeElectricityFactor={electricityFactor}
+        activeGridName={activeGridName}
+        onApplyGridFactor={(kgPerKwh, gridName) => {
+          setElectricityFactor(kgPerKwh);
+          setActiveGridName(gridName);
+        }}
+      />
+
+      {/* Monthly Carbon Budget & Daily Logging Streak Strip */}
+      <section className="grid grid-cols-1 md:grid-cols-12 gap-4">
+        <div className="md:col-span-4 p-4 sm:p-5 rounded-xl bg-white dark:bg-[#13161C] border border-slate-200 dark:border-[#232732] flex items-center justify-between gap-4">
+          <div className="space-y-1">
+            <p className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+              <Flame className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+              <span>{lang === 'id' ? 'Streak Catatan Harian' : 'Daily Logging Streak'}</span>
+            </p>
+            <div className="flex items-baseline gap-1.5">
+              <span className="font-mono text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tabular-nums">
+                {monthlyStats.streak}
+              </span>
+              <span className="text-xs text-slate-500 dark:text-slate-400">
+                {lang === 'id' ? 'hari berturut-turut' : 'consecutive days'}
+              </span>
+            </div>
+          </div>
+          <div className="text-right font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+            <p>{monthlyStats.monthCount} {lang === 'id' ? 'log bln ini' : 'logs this mo'}</p>
+            <p className="text-slate-700 dark:text-slate-200 font-semibold">
+              {monthlyStats.monthAvgKg.toFixed(1)} kg/{lang === 'id' ? 'hr' : 'd'}
+            </p>
+          </div>
+        </div>
+
+        <div className="md:col-span-8 p-4 sm:p-5 rounded-xl bg-white dark:bg-[#13161C] border border-slate-200 dark:border-[#232732] space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs font-medium text-slate-600 dark:text-slate-300 flex items-center gap-1.5">
+              <Target className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+              <span>
+                {lang === 'id' ? 'Anggaran Karbon Bulan Ini' : 'Current Month Carbon Budget'}
+              </span>
+            </p>
+            {editingBudget ? (
+              <div className="flex items-center gap-1.5">
+                <input
+                  type="number"
+                  min={30}
+                  max={1500}
+                  value={budgetDraft}
+                  onChange={(e) => setBudgetDraft(e.target.value)}
+                  className="w-20 px-2 py-1 text-xs font-mono rounded-md bg-[#FAFAFA] dark:bg-[#0B0D11] border border-slate-300 dark:border-[#2A303E] text-slate-900 dark:text-white"
+                />
+                <span className="text-xs text-slate-500">kg</span>
+                <button
+                  type="button"
+                  onClick={handleSaveBudget}
+                  className="px-2.5 py-1 text-xs font-semibold text-white bg-emerald-600 rounded-md cursor-pointer"
+                >
+                  {lang === 'id' ? 'Simpan' : 'Save'}
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setBudgetDraft(String(monthlyBudgetKg));
+                  setEditingBudget(true);
+                }}
+                className="text-xs font-medium text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
+              >
+                {lang === 'id' ? `Target: ${monthlyBudgetKg} kg (Ubah)` : `Target: ${monthlyBudgetKg} kg (Edit)`}
+              </button>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-baseline justify-between gap-2 font-mono text-xs tabular-nums">
+            <span className="text-sm font-bold text-slate-900 dark:text-white">
+              {monthlyStats.monthTotalKg.toFixed(1)} / {monthlyBudgetKg} kg CO₂e ({monthlyStats.budgetPct}%)
+            </span>
+            <span
+              className={
+                monthlyStats.remainingKg >= 0
+                  ? 'text-emerald-700 dark:text-emerald-400'
+                  : 'text-rose-600 dark:text-rose-400 font-semibold'
+              }
+            >
+              {monthlyStats.remainingKg >= 0
+                ? lang === 'id'
+                  ? `Sisa ruang ${monthlyStats.remainingKg.toFixed(1)} kg`
+                  : `${monthlyStats.remainingKg.toFixed(1)} kg remaining`
+                : lang === 'id'
+                  ? `Melebihi ${Math.abs(monthlyStats.remainingKg).toFixed(1)} kg`
+                  : `Over by ${Math.abs(monthlyStats.remainingKg).toFixed(1)} kg`}
+            </span>
+          </div>
+
+          <div className="h-2 w-full rounded-full bg-slate-100 dark:bg-[#1C212C] overflow-hidden">
+            <div
+              className={`h-full rounded-full transition-all duration-200 ${
+                monthlyStats.budgetPct >= 100
+                  ? 'bg-rose-600'
+                  : monthlyStats.budgetPct >= 80
+                    ? 'bg-amber-500'
+                    : 'bg-emerald-600 dark:bg-emerald-500'
+              }`}
+              style={{ width: `${monthlyStats.budgetPct}%` }}
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* Widget 2: Main Manual Calculator Grid (Preserved Intact) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left: Input Form */}
         <form
@@ -359,9 +550,28 @@ export function CarbonTrackerView({
 
           {/* 2. Household Energy */}
           <div className="pt-4 border-t border-slate-100 dark:border-[#1E232D] space-y-3">
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-              02. {t.energyLabel}
-            </h3>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
+                02. {t.energyLabel}
+              </h3>
+              {activeGridName && (
+                <div className="flex items-center gap-2 text-[11px] text-emerald-700 dark:text-emerald-400 font-mono tabular-nums">
+                  <span>
+                    {electricityFactor.toFixed(2)} kg/kWh ({activeGridName})
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setElectricityFactor(CARBON_FACTORS.electricityPerKwh);
+                      setActiveGridName(null);
+                    }}
+                    className="underline text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white cursor-pointer"
+                  >
+                    {lang === 'id' ? 'Reset' : 'Reset'}
+                  </button>
+                </div>
+              )}
+            </div>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <div className="flex justify-between text-xs text-slate-600 dark:text-slate-300 mb-1">

@@ -46,6 +46,7 @@ export interface R2Bucket {
       customMetadata?: Record<string, string>;
     }
   ): Promise<unknown>;
+  delete?(key: string): Promise<void>;
 }
 
 export interface Fetcher {
@@ -71,4 +72,6 @@ export interface WorkerEnv {
   ALLOWED_ORIGINS?: string;
   ALLOW_WORKERS_DEV_DIRECT?: string;
   TURNSTILE_SECRET_KEY?: string;
+  ADMIN_EMAILS?: string;
+  REPORT_WEBHOOK_URL?: string;
 }

@@ -287,6 +287,12 @@ export const UI_COPY = {
         escalated: 'Dieskalasi ke Mitra Konservasi / Otoritas',
         resolved: 'Selesai Ditindaklanjuti',
       },
+      moderatorNoteLabel: 'Catatan Publik Tim Moderasi',
+      publicDigestTitle: 'Ringkasan Publik Laporan Terverifikasi (Anonim)',
+      publicDigestSubtitle:
+        'Transparansi penanganan laporan ekologi & satwa yang telah diverifikasi tim VZ Green. Seluruh data pribadi dan kontak pelapor tidak pernah ditampilkan.',
+      publicDigestEmpty:
+        'Belum ada laporan terverifikasi yang dipublikasikan ke ringkasan publik saat ini.',
     },
     charter: {
       title: 'Piagam Perlindungan Seluruh Makhluk Hidup & Arsitektur Workers',
@@ -333,6 +339,12 @@ export const UI_COPY = {
       searchLink: 'search.vz.gay',
       filesLink: 'files.vz.gay',
       sponsorLink: 'jajanserver.com',
+      adminLink: 'Panel Tim',
+    },
+    admin: {
+      title: 'Panel Moderasi Tim VZ Green',
+      subtitle:
+        'Tinjau laporan masuk ekologi & satwa (termasuk foto bukti R2), perbarui status & catatan publik, moderasi konten komunitas, serta uji webhook notifikasi.',
     },
   },
   en: {
@@ -621,6 +633,12 @@ export const UI_COPY = {
         escalated: 'Escalated to Conservation Partners / Authorities',
         resolved: 'Resolved',
       },
+      moderatorNoteLabel: 'Public Moderator Update',
+      publicDigestTitle: 'Public Verified Reports Digest (Anonymous)',
+      publicDigestSubtitle:
+        'Transparent status ledger of verified ecological & wildlife incidents handled by the VZ Green team. Reporter PII and private contact details are strictly excluded.',
+      publicDigestEmpty:
+        'No verified reports have been published to the public anonymous digest yet.',
     },
     charter: {
       title: 'All-Beings Protection Charter & Workers Architecture',
@@ -667,6 +685,12 @@ export const UI_COPY = {
       searchLink: 'search.vz.gay',
       filesLink: 'files.vz.gay',
       sponsorLink: 'jajanserver.com',
+      adminLink: 'Team Panel',
+    },
+    admin: {
+      title: 'VZ Green Team Moderation Panel',
+      subtitle:
+        'Review incoming ecological & wildlife reports (with R2 photo evidence), update status & public notes, moderate community posts, and test outbound webhooks.',
     },
   },
 } as const;

@@ -96,6 +96,7 @@ export function useGreenIdentity() {
     error: auth0SdkError,
     loginWithRedirect,
     logout,
+    getAccessTokenSilently,
   } = useAuth0();
 
   const [guestId] = useState<string>(() => getOrCreateGuestId());
@@ -183,6 +184,16 @@ export function useGreenIdentity() {
     }
   }, [logout]);
 
+  const getAccessToken = useCallback(async (): Promise<string> => {
+    if (!isAuthenticated) return '';
+    try {
+      const token = await getAccessTokenSilently();
+      return typeof token === 'string' ? token : '';
+    } catch {
+      return '';
+    }
+  }, [getAccessTokenSilently, isAuthenticated]);
+
   const isSso = Boolean(isAuthenticated && user?.sub);
   const ssoUsername = isSso && user ? deriveSsoHandle(user) : '';
   const email = isSso && typeof user?.email === 'string' ? user.email.trim() : '';
@@ -215,6 +226,7 @@ export function useGreenIdentity() {
     loginWithSso,
     signupWithSso,
     logoutSso,
+    getAccessToken,
     saveGuestAlias,
     clearGuestAlias,
   };

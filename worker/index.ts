@@ -1,3 +1,10 @@
+import {
+  fetchIndonesiaRegions,
+  fetchRealTimeCarbonMonitor,
+  geocodeStructuredLocation,
+  reverseGeocodeCoords,
+  type ResolvedLocation,
+} from './carbonMonitor';
 import { aggregateOfficialFeeds } from './feeds';
 import type { WorkerEnv, WorkerExecutionContext } from './types';
 
@@ -13,7 +20,19 @@ const EVIDENCE_KEY_REGEX = /^evidence\/\d{4}\/\d{2}\/[a-zA-Z0-9-]{8,64}\.(jpg|pn
 const ACTOR_KEY_REGEX = /^[a-zA-Z0-9:_-]{4,96}$/;
 const REF_CODE_REGEX = /^VZG-\d{4}-[A-Z0-9]{6}$/;
 const ALLOWED_SPECIES_STATUSES = new Set(['CR', 'EN', 'VU', 'KEY_HABITAT']);
-const ALLOWED_ARTICLE_CATEGORIES = new Set(['education', 'wildlife', 'flora', 'marine', 'climate', 'field_note']);
+const ALLOWED_ARTICLE_CATEGORIES = new Set([
+  'education',
+  'edukasi',
+  'habitat',
+  'fauna',
+  'pesisir',
+  'wildlife',
+  'flora',
+  'marine',
+  'climate',
+  'field_note',
+]);
+const ALLOWED_REPORT_STATUSES = new Set(['received', 'reviewing', 'escalated', 'resolved']);
 
 const ALLOWED_ACTION_CATEGORIES = new Set(['reforestation', 'marine', 'zero_waste', 'wildlife']);
 const ALLOWED_REPORT_CATEGORIES = new Set([
@@ -59,7 +78,7 @@ function getCorsHeaders(request: Request, env: WorkerEnv): Record<string, string
 
   if (isAllowed) {
     headers['Access-Control-Allow-Origin'] = origin;
-    headers['Access-Control-Allow-Methods'] = 'GET, POST, DELETE, OPTIONS';
+    headers['Access-Control-Allow-Methods'] = 'GET, POST, PATCH, DELETE, OPTIONS';
     headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization, X-Actor-Key';
   }
 
@@ -106,6 +125,200 @@ function validateSafeUrl(raw: string): string | null {
   } catch {
     return null;
   }
+}
+
+function isSafeWebhookTarget(raw: string | undefined): string | null {
+  const trimmed = (raw || '').trim();
+  if (!trimmed || trimmed.length > 1024) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:') return null;
+    if (parsed.username || parsed.password) return null;
+    const host = parsed.hostname.toLowerCase();
+    if (
+      host === 'localhost' ||
+      host === '0.0.0.0' ||
+      host === '::1' ||
+      host === '[::1]' ||
+      host.startsWith('127.') ||
+      host.startsWith('10.') ||
+      host.startsWith('192.168.') ||
+      host.startsWith('169.254.') ||
+      /^172\.(1[6-9]|2\d|3[0-1])\./.test(host) ||
+      host.endsWith('.local') ||
+      host.endsWith('.internal')
+    ) {
+      return null;
+    }
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
+async function dispatchReportWebhook(
+  env: WorkerEnv,
+  event: 'report.created' | 'report.updated' | 'webhook.test',
+  payload: Record<string, unknown>
+): Promise<{ sent: boolean; status?: number; error?: string }> {
+  const targetUrl = isSafeWebhookTarget(env.REPORT_WEBHOOK_URL);
+  if (!targetUrl) {
+    return { sent: false, error: 'REPORT_WEBHOOK_URL not configured or invalid HTTPS URL' };
+  }
+
+  const ref = String(payload.referenceCode || 'TEST');
+  const category = String(payload.category || 'system');
+  const urgency = String(payload.urgency || 'standard');
+  const location = String(payload.locationText || 'green.vz.gay');
+  const statusLabel = String(payload.status || 'received');
+
+  const summaryLine =
+    event === 'webhook.test'
+      ? `[VZ Green] Uji koneksi webhook dari panel /admin berhasil (${new Date().toISOString()}).`
+      : `[VZ Green · ${event === 'report.created' ? 'Laporan Baru' : 'Pembaruan Tiket'}] ${ref} | ${category} (${urgency}) | Lokasi: ${location} | Status: ${statusLabel}`;
+
+  const body = {
+    source: 'green.vz.gay',
+    event,
+    timestamp: new Date().toISOString(),
+    content: summaryLine, // Compatible with Discord / Slack incoming webhooks
+    text: summaryLine,
+    report: payload,
+  };
+
+  try {
+    const res = await fetch(targetUrl, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'User-Agent': 'VZGreen-Webhook/1.0 (+https://green.vz.gay)',
+      },
+      body: JSON.stringify(body),
+    });
+    return { sent: res.ok, status: res.status };
+  } catch {
+    return { sent: false, error: 'Webhook network request failed' };
+  }
+}
+
+interface VerifiedAdmin {
+  email: string;
+  name: string;
+  sub: string;
+}
+
+function parseAdminEmailAllowlist(raw: string | undefined): Set<string> {
+  if (!raw) return new Set();
+  return new Set(
+    raw
+      .split(/[,;\n\s]+/)
+      .map((item) => item.trim().toLowerCase())
+      .filter((item) => item.includes('@'))
+  );
+}
+
+async function sha256Hex(value: string): Promise<string> {
+  const bytes = new TextEncoder().encode(value);
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+async function verifyAdminRequest(
+  request: Request,
+  env: WorkerEnv
+): Promise<
+  | { ok: true; admin: VerifiedAdmin }
+  | { ok: false; status: 401 | 403; error: string; email?: string; configured?: boolean }
+> {
+  const authHeader = request.headers.get('Authorization') || '';
+  if (!authHeader.startsWith('Bearer ')) {
+    return { ok: false, status: 401, error: 'Auth0 SSO bearer token is required' };
+  }
+  const token = authHeader.slice(7).trim();
+  if (token.length < 20 || token.length > 4096) {
+    return { ok: false, status: 401, error: 'Malformed bearer token' };
+  }
+
+  const auth0Domain = (env.AUTH0_DOMAIN || 'accounts.vz.gay').trim().replace(/^https?:\/\//, '').replace(/\/+$/, '');
+  const tokenHash = await sha256Hex(token);
+  const cacheKey = `vzg:admin_tok:${tokenHash.slice(0, 32)}`;
+
+  let profile: { email?: string; email_verified?: boolean; name?: string; sub?: string } | null = null;
+  if (env.GREEN_KV) {
+    const cached = await env.GREEN_KV.get(cacheKey, 'json').catch(() => null);
+    if (cached && typeof cached === 'object') {
+      profile = cached as { email?: string; email_verified?: boolean; name?: string; sub?: string };
+    }
+  }
+
+  if (!profile) {
+    try {
+      const res = await fetch(`https://${auth0Domain}/userinfo`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          Accept: 'application/json',
+        },
+      });
+      if (!res.ok) {
+        return { ok: false, status: 401, error: 'Invalid or expired Auth0 SSO session token' };
+      }
+      profile = (await res.json()) as {
+        email?: string;
+        email_verified?: boolean;
+        name?: string;
+        sub?: string;
+      };
+      if (env.GREEN_KV && profile?.email) {
+        await env.GREEN_KV.put(cacheKey, JSON.stringify(profile), {
+          expirationTtl: 300,
+        }).catch(() => undefined);
+      }
+    } catch {
+      return { ok: false, status: 401, error: 'Failed to verify Auth0 SSO session' };
+    }
+  }
+
+  const email = typeof profile?.email === 'string' ? profile.email.trim().toLowerCase() : '';
+  if (!email || profile?.email_verified === false) {
+    return {
+      ok: false,
+      status: 403,
+      error: 'Verified Auth0 email is required for admin access',
+      email,
+    };
+  }
+
+  const allowlist = parseAdminEmailAllowlist(env.ADMIN_EMAILS);
+  if (allowlist.size === 0) {
+    return {
+      ok: false,
+      status: 403,
+      error: 'ADMIN_EMAILS secret is not configured on Cloudflare Worker yet',
+      email,
+      configured: false,
+    };
+  }
+
+  if (!allowlist.has(email)) {
+    return {
+      ok: false,
+      status: 403,
+      error: 'Your SSO email is not in the VZ Green moderator allowlist',
+      email,
+      configured: true,
+    };
+  }
+
+  return {
+    ok: true,
+    admin: {
+      email,
+      name: typeof profile?.name === 'string' && profile.name.trim() ? profile.name.trim() : email,
+      sub: typeof profile?.sub === 'string' ? profile.sub : '',
+    },
+  };
 }
 
 function validateSafeMediaUrl(raw: string): string | null {
@@ -247,7 +460,7 @@ async function invalidateCaches(env: WorkerEnv, keys: string[]): Promise<void> {
 async function handleApiRequest(
   request: Request,
   env: WorkerEnv,
-  _ctx: WorkerExecutionContext
+  ctx: WorkerExecutionContext
 ): Promise<Response> {
   const url = new URL(request.url);
   const path = url.pathname;
@@ -877,6 +1090,23 @@ async function handleApiRequest(
       await invalidateCaches(env, [SUMMARY_KV_KEY]);
     }
 
+    // Non-blocking outbound webhook notification if REPORT_WEBHOOK_URL secret is configured
+    if (env.REPORT_WEBHOOK_URL) {
+      ctx.waitUntil(
+        dispatchReportWebhook(env, 'report.created', {
+          referenceCode,
+          category,
+          urgency,
+          locationText,
+          evidenceCount: evidenceKeys.length,
+          isAnonymous,
+          status: 'received',
+          createdAt,
+          adminUrl: 'https://green.vz.gay/admin',
+        })
+      );
+    }
+
     return jsonResponse(
       {
         ok: true,
@@ -887,6 +1117,7 @@ async function handleApiRequest(
           locationText,
           evidenceCount: evidenceKeys.length,
           status: 'received',
+          publicNote: '',
           createdAt,
         },
       },
@@ -894,6 +1125,61 @@ async function handleApiRequest(
       request,
       env
     );
+  }
+
+  // Public Verified & Anonymized Reports Digest (zero PII — never exposes contact/description/URL)
+  if (path === '/api/reports/public' && method === 'GET') {
+    if (!env.GREEN_DB) {
+      return jsonResponse({ reports: [] }, 200, request, env);
+    }
+
+    try {
+      const res = await env.GREEN_DB.prepare(
+        `SELECT reference_code as referenceCode, category, urgency, location_text as locationText,
+                evidence_keys_json as evidenceKeysJson, status, public_note as publicNote,
+                created_at as createdAt, updated_at as updatedAt
+         FROM ecology_reports
+         WHERE is_public_digest = 1
+         ORDER BY updated_at DESC
+         LIMIT 20`
+      ).all<{
+        referenceCode: string;
+        category: string;
+        urgency: string;
+        locationText: string;
+        evidenceKeysJson: string;
+        status: string;
+        publicNote: string;
+        createdAt: string;
+        updatedAt: string;
+      }>();
+
+      const reports = res.results.map((row) => {
+        let evidenceCount = 0;
+        try {
+          const parsed = JSON.parse(row.evidenceKeysJson);
+          if (Array.isArray(parsed)) evidenceCount = parsed.length;
+        } catch {
+          evidenceCount = 0;
+        }
+        return {
+          referenceCode: row.referenceCode,
+          category: row.category,
+          urgency: row.urgency,
+          locationText: row.locationText,
+          evidenceCount,
+          status: row.status,
+          publicNote: row.publicNote || '',
+          createdAt: row.createdAt,
+          updatedAt: row.updatedAt,
+        };
+      });
+
+      return jsonResponse({ reports }, 200, request, env);
+    } catch {
+      // Graceful fallback if migration columns not applied yet on existing D1 database
+      return jsonResponse({ reports: [] }, 200, request, env);
+    }
   }
 
   const reportMatch = path.match(/^\/api\/reports\/([A-Z0-9-]+)$/);
@@ -907,23 +1193,39 @@ async function handleApiRequest(
       return jsonResponse({ error: 'Report database not bound' }, 404, request, env);
     }
 
-    const row = await env.GREEN_DB.prepare(
-      `SELECT reference_code as referenceCode, category, urgency, location_text as locationText,
-              evidence_keys_json as evidenceKeysJson, status, created_at as createdAt, updated_at as updatedAt
-       FROM ecology_reports
-       WHERE reference_code = ?`
-    )
-      .bind(refCode)
-      .first<{
-        referenceCode: string;
-        category: string;
-        urgency: string;
-        locationText: string;
-        evidenceKeysJson: string;
-        status: string;
-        createdAt: string;
-        updatedAt: string;
-      }>();
+    let row: {
+      referenceCode: string;
+      category: string;
+      urgency: string;
+      locationText: string;
+      evidenceKeysJson: string;
+      status: string;
+      publicNote?: string;
+      createdAt: string;
+      updatedAt: string;
+    } | null = null;
+
+    try {
+      row = await env.GREEN_DB.prepare(
+        `SELECT reference_code as referenceCode, category, urgency, location_text as locationText,
+                evidence_keys_json as evidenceKeysJson, status, public_note as publicNote,
+                created_at as createdAt, updated_at as updatedAt
+         FROM ecology_reports
+         WHERE reference_code = ?`
+      )
+        .bind(refCode)
+        .first();
+    } catch {
+      // Fallback for databases before public_note migration
+      row = await env.GREEN_DB.prepare(
+        `SELECT reference_code as referenceCode, category, urgency, location_text as locationText,
+                evidence_keys_json as evidenceKeysJson, status, created_at as createdAt, updated_at as updatedAt
+         FROM ecology_reports
+         WHERE reference_code = ?`
+      )
+        .bind(refCode)
+        .first();
+    }
 
     if (!row) {
       return jsonResponse({ error: 'Report reference not found' }, 404, request, env);
@@ -947,6 +1249,7 @@ async function handleApiRequest(
           locationText: row.locationText,
           evidenceCount,
           status: row.status,
+          publicNote: row.publicNote || '',
           createdAt: row.createdAt,
           updatedAt: row.updatedAt,
         },
@@ -1513,6 +1816,423 @@ async function handleApiRequest(
     }
 
     return jsonResponse(aggregated, 200, request, env, { 'X-VZ-Cache': 'MISS' });
+  }
+
+  // 11. Cascading Indonesian Region Options API (KV cached 24h)
+  if (path === '/api/carbon/regions' && method === 'GET') {
+    const level = sanitizeText(url.searchParams.get('level'), 20) as
+      | 'provinces'
+      | 'regencies'
+      | 'districts'
+      | 'villages';
+    const parent = sanitizeText(url.searchParams.get('parent'), 20);
+    if (!['provinces', 'regencies', 'districts', 'villages'].includes(level)) {
+      return jsonResponse({ error: 'Invalid region level' }, 400, request, env);
+    }
+
+    const kvKey = `vzg:reg:${level}:${parent || 'root'}`;
+    if (env.GREEN_KV) {
+      const cached = await env.GREEN_KV.get(kvKey, 'json').catch(() => null);
+      if (Array.isArray(cached) && cached.length > 0) {
+        return jsonResponse({ regions: cached }, 200, request, env, { 'X-VZ-Cache': 'HIT' });
+      }
+    }
+
+    const regions = await fetchIndonesiaRegions(level, parent || undefined);
+    if (env.GREEN_KV && regions.length > 0) {
+      await env.GREEN_KV.put(kvKey, JSON.stringify(regions), { expirationTtl: 86400 }).catch(
+        () => undefined
+      );
+    }
+
+    return jsonResponse({ regions }, 200, request, env);
+  }
+
+  // 12. Real-Time Carbon & Air Quality Monitor API (Open-Meteo + Grid Intensity + KV cached 15m)
+  if (path === '/api/carbon/monitor' && method === 'GET') {
+    const latParam = url.searchParams.get('lat');
+    const lonParam = url.searchParams.get('lon');
+    const forceRefresh = url.searchParams.get('refresh') === '1';
+
+    let resolved: ResolvedLocation | null = null;
+    if (latParam !== null && lonParam !== null && latParam !== '' && lonParam !== '') {
+      const lat = Number(latParam);
+      const lon = Number(lonParam);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+        return jsonResponse({ error: 'Invalid coordinates' }, 400, request, env);
+      }
+      resolved = await reverseGeocodeCoords(lat, lon);
+    } else {
+      const country = sanitizeText(url.searchParams.get('country'), 80) || 'Indonesia';
+      const countryCode = sanitizeText(url.searchParams.get('countryCode'), 4);
+      const province = sanitizeText(url.searchParams.get('province'), 80);
+      const regency = sanitizeText(url.searchParams.get('regency'), 80);
+      const district = sanitizeText(url.searchParams.get('district'), 80);
+      const village = sanitizeText(url.searchParams.get('village'), 80);
+
+      if (!province && !regency && !district && !village && country.toLowerCase() === 'indonesia') {
+        resolved = {
+          lat: -6.1754,
+          lon: 106.8272,
+          country: 'Indonesia',
+          countryCode: 'ID',
+          province: 'DKI Jakarta',
+          regency: 'Jakarta Pusat',
+          district: 'Gambir',
+          village: '',
+          displayLabel: 'Gambir, Jakarta Pusat, DKI Jakarta, Indonesia',
+        };
+      } else {
+        resolved = await geocodeStructuredLocation({
+          country,
+          countryCode,
+          province,
+          regency,
+          district,
+          village,
+        });
+      }
+    }
+
+    if (!resolved) {
+      return jsonResponse(
+        { error: 'Lokasi tidak ditemukan. Coba pilih provinsi atau kabupaten/kota yang lebih umum.' },
+        404,
+        request,
+        env
+      );
+    }
+
+    const cacheKey = `vzg:cmon:${resolved.lat.toFixed(2)}:${resolved.lon.toFixed(2)}`;
+    if (!forceRefresh && env.GREEN_KV) {
+      const cached = await env.GREEN_KV.get(cacheKey, 'json').catch(() => null);
+      if (cached && typeof cached === 'object') {
+        return jsonResponse(
+          { ...(cached as Record<string, unknown>), location: resolved },
+          200,
+          request,
+          env,
+          { 'X-VZ-Cache': 'HIT' }
+        );
+      }
+    }
+
+    const data = await fetchRealTimeCarbonMonitor(resolved);
+    if (env.GREEN_KV) {
+      await env.GREEN_KV.put(cacheKey, JSON.stringify(data), { expirationTtl: 900 }).catch(
+        () => undefined
+      );
+    }
+
+    return jsonResponse(data, 200, request, env, { 'X-VZ-Cache': 'MISS' });
+  }
+
+  // 13. Protected Admin / Team Moderation API (/api/admin/*)
+  if (path.startsWith('/api/admin/')) {
+    const auth = await verifyAdminRequest(request, env);
+    if (!auth.ok) {
+      return jsonResponse(
+        {
+          ok: false,
+          error: auth.error,
+          email: auth.email,
+          configured: auth.configured,
+        },
+        auth.status,
+        request,
+        env
+      );
+    }
+
+    if (path === '/api/admin/me' && method === 'GET') {
+      return jsonResponse(
+        {
+          ok: true,
+          admin: auth.admin,
+          webhookConfigured: Boolean(isSafeWebhookTarget(env.REPORT_WEBHOOK_URL)),
+        },
+        200,
+        request,
+        env
+      );
+    }
+
+    if (path === '/api/admin/reports' && method === 'GET') {
+      if (!env.GREEN_DB) {
+        return jsonResponse({ reports: [], counts: { all: 0, received: 0, reviewing: 0, escalated: 0, resolved: 0 } }, 200, request, env);
+      }
+
+      const statusFilter = sanitizeText(url.searchParams.get('status'), 20);
+      let rows: Record<string, unknown>[] = [];
+
+      try {
+        const res =
+          statusFilter && ALLOWED_REPORT_STATUSES.has(statusFilter)
+            ? await env.GREEN_DB.prepare(
+                `SELECT id, reference_code as referenceCode, category, urgency,
+                        location_text as locationText, target_url as targetUrl,
+                        description, reporter_contact as reporterContact,
+                        is_anonymous as isAnonymous, evidence_keys_json as evidenceKeysJson,
+                        status, public_note as publicNote, is_public_digest as isPublicDigest,
+                        created_at as createdAt, updated_at as updatedAt
+                 FROM ecology_reports
+                 WHERE status = ?
+                 ORDER BY created_at DESC
+                 LIMIT 100`
+              )
+                .bind(statusFilter)
+                .all()
+            : await env.GREEN_DB.prepare(
+                `SELECT id, reference_code as referenceCode, category, urgency,
+                        location_text as locationText, target_url as targetUrl,
+                        description, reporter_contact as reporterContact,
+                        is_anonymous as isAnonymous, evidence_keys_json as evidenceKeysJson,
+                        status, public_note as publicNote, is_public_digest as isPublicDigest,
+                        created_at as createdAt, updated_at as updatedAt
+                 FROM ecology_reports
+                 ORDER BY created_at DESC
+                 LIMIT 100`
+              ).all();
+        rows = res.results;
+      } catch {
+        // Fallback when migration columns not yet added
+        const res = await env.GREEN_DB.prepare(
+          `SELECT id, reference_code as referenceCode, category, urgency,
+                  location_text as locationText, target_url as targetUrl,
+                  description, reporter_contact as reporterContact,
+                  is_anonymous as isAnonymous, evidence_keys_json as evidenceKeysJson,
+                  status, created_at as createdAt, updated_at as updatedAt
+           FROM ecology_reports
+           ORDER BY created_at DESC
+           LIMIT 100`
+        ).all();
+        rows = res.results;
+      }
+
+      const reports = rows.map((row) => {
+        let evidenceKeys: string[] = [];
+        try {
+          const parsed = JSON.parse(String(row.evidenceKeysJson || '[]'));
+          if (Array.isArray(parsed)) {
+            evidenceKeys = parsed.filter((k): k is string => typeof k === 'string' && EVIDENCE_KEY_REGEX.test(k));
+          }
+        } catch {
+          evidenceKeys = [];
+        }
+        return {
+          id: String(row.id),
+          referenceCode: String(row.referenceCode),
+          category: String(row.category),
+          urgency: String(row.urgency),
+          locationText: String(row.locationText),
+          targetUrl: String(row.targetUrl || ''),
+          description: String(row.description || ''),
+          reporterContact: String(row.reporterContact || ''),
+          isAnonymous: Number(row.isAnonymous || 0) === 1,
+          evidenceKeys,
+          status: String(row.status),
+          publicNote: String(row.publicNote || ''),
+          isPublicDigest: Number(row.isPublicDigest || 0) === 1,
+          createdAt: String(row.createdAt),
+          updatedAt: String(row.updatedAt),
+        };
+      });
+
+      const counts = {
+        all: reports.length,
+        received: reports.filter((r) => r.status === 'received').length,
+        reviewing: reports.filter((r) => r.status === 'reviewing').length,
+        escalated: reports.filter((r) => r.status === 'escalated').length,
+        resolved: reports.filter((r) => r.status === 'resolved').length,
+      };
+
+      return jsonResponse({ reports, counts }, 200, request, env);
+    }
+
+    const adminReportMatch = path.match(/^\/api\/admin\/reports\/([a-zA-Z0-9-]{6,64})$/);
+    if (adminReportMatch && method === 'PATCH') {
+      if (!env.GREEN_DB) {
+        return jsonResponse({ error: 'Database not bound' }, 500, request, env);
+      }
+      const reportId = adminReportMatch[1];
+      let body: Record<string, unknown>;
+      try {
+        body = (await request.json()) as Record<string, unknown>;
+      } catch {
+        return jsonResponse({ error: 'Invalid JSON payload' }, 400, request, env);
+      }
+
+      const status = sanitizeText(body.status, 24);
+      const publicNote = sanitizeText(body.publicNote, 500);
+      const isPublicDigest = body.isPublicDigest === true ? 1 : 0;
+      const notifyWebhook = body.notifyWebhook === true;
+
+      if (!ALLOWED_REPORT_STATUSES.has(status)) {
+        return jsonResponse({ error: 'Invalid status value' }, 400, request, env);
+      }
+
+      const updatedAt = new Date().toISOString();
+      try {
+        await env.GREEN_DB.prepare(
+          `UPDATE ecology_reports
+           SET status = ?, public_note = ?, is_public_digest = ?, updated_at = ?
+           WHERE id = ?`
+        )
+          .bind(status, publicNote, isPublicDigest, updatedAt, reportId)
+          .run();
+      } catch {
+        // Fallback if migration columns not yet added
+        await env.GREEN_DB.prepare(
+          `UPDATE ecology_reports
+           SET status = ?, updated_at = ?
+           WHERE id = ?`
+        )
+          .bind(status, updatedAt, reportId)
+          .run();
+      }
+
+      if (notifyWebhook && env.REPORT_WEBHOOK_URL) {
+        const refRow = await env.GREEN_DB.prepare(
+          'SELECT reference_code as referenceCode, category, urgency, location_text as locationText FROM ecology_reports WHERE id = ?'
+        )
+          .bind(reportId)
+          .first<Record<string, unknown>>();
+        if (refRow) {
+          ctx.waitUntil(
+            dispatchReportWebhook(env, 'report.updated', {
+              referenceCode: refRow.referenceCode,
+              category: refRow.category,
+              urgency: refRow.urgency,
+              locationText: refRow.locationText,
+              status,
+              publicNote,
+              updatedBy: auth.admin.email,
+              updatedAt,
+            })
+          );
+        }
+      }
+
+      return jsonResponse(
+        { ok: true, id: reportId, status, publicNote, isPublicDigest: isPublicDigest === 1, updatedAt },
+        200,
+        request,
+        env
+      );
+    }
+
+    if (adminReportMatch && method === 'DELETE') {
+      if (!env.GREEN_DB) {
+        return jsonResponse({ error: 'Database not bound' }, 500, request, env);
+      }
+      const reportId = adminReportMatch[1];
+      const existing = await env.GREEN_DB.prepare(
+        'SELECT evidence_keys_json as evidenceKeysJson FROM ecology_reports WHERE id = ?'
+      )
+        .bind(reportId)
+        .first<{ evidenceKeysJson?: string }>();
+
+      await env.GREEN_DB.prepare('DELETE FROM ecology_reports WHERE id = ?')
+        .bind(reportId)
+        .run();
+      await invalidateCaches(env, [SUMMARY_KV_KEY]);
+
+      if (existing?.evidenceKeysJson && env.EVIDENCE_BUCKET?.delete) {
+        try {
+          const keys = JSON.parse(existing.evidenceKeysJson);
+          if (Array.isArray(keys)) {
+            for (const key of keys) {
+              if (typeof key === 'string' && EVIDENCE_KEY_REGEX.test(key)) {
+                ctx.waitUntil(env.EVIDENCE_BUCKET.delete(key).catch(() => undefined));
+              }
+            }
+          }
+        } catch {
+          // Ignore malformed json
+        }
+      }
+
+      return jsonResponse({ ok: true, id: reportId }, 200, request, env);
+    }
+
+    if (path === '/api/admin/content' && method === 'GET') {
+      if (!env.GREEN_DB) {
+        return jsonResponse({ articles: [], species: [], comments: [] }, 200, request, env);
+      }
+
+      const [articlesRes, speciesRes, commentsRes] = await Promise.all([
+        env.GREEN_DB.prepare(
+          `SELECT id, title, species_tag as speciesTag, category, author_name as authorName, created_at as createdAt
+           FROM conservation_articles
+           ORDER BY created_at DESC LIMIT 40`
+        )
+          .all()
+          .catch(() => ({ results: [] })),
+        env.GREEN_DB.prepare(
+          `SELECT id, common_name as commonName, scientific_name as scientificName, status, region, author_name as authorName, created_at as createdAt
+           FROM community_species
+           ORDER BY created_at DESC LIMIT 40`
+        )
+          .all()
+          .catch(() => ({ results: [] })),
+        env.GREEN_DB.prepare(
+          `SELECT id, target_type as targetType, target_id as targetId, author_type as authorType, author_name as authorName, body, likes_count as likesCount, created_at as createdAt
+           FROM conservation_comments
+           ORDER BY created_at DESC LIMIT 60`
+        )
+          .all()
+          .catch(() => ({ results: [] })),
+      ]);
+
+      return jsonResponse(
+        {
+          articles: articlesRes.results,
+          species: speciesRes.results,
+          comments: commentsRes.results,
+        },
+        200,
+        request,
+        env
+      );
+    }
+
+    const contentDelMatch = path.match(/^\/api\/admin\/content\/(article|species|comment)\/([a-zA-Z0-9_-]{3,80})$/);
+    if (contentDelMatch && method === 'DELETE') {
+      if (!env.GREEN_DB) {
+        return jsonResponse({ error: 'Database not bound' }, 500, request, env);
+      }
+      const [, contentType, contentId] = contentDelMatch;
+      if (contentType === 'article') {
+        await env.GREEN_DB.prepare('DELETE FROM conservation_articles WHERE id = ?')
+          .bind(contentId)
+          .run();
+        await invalidateCaches(env, [ARTICLES_KV_KEY]);
+      } else if (contentType === 'species') {
+        await env.GREEN_DB.prepare('DELETE FROM community_species WHERE id = ?')
+          .bind(contentId)
+          .run();
+        await invalidateCaches(env, [COMMUNITY_SPECIES_KV_KEY]);
+      } else {
+        await env.GREEN_DB.prepare('DELETE FROM conservation_comments WHERE id = ? OR parent_id = ?')
+          .bind(contentId, contentId)
+          .run();
+      }
+      return jsonResponse({ ok: true, type: contentType, id: contentId }, 200, request, env);
+    }
+
+    if (path === '/api/admin/webhook/test' && method === 'POST') {
+      const result = await dispatchReportWebhook(env, 'webhook.test', {
+        testedBy: auth.admin.email,
+        referenceCode: 'VZG-TEST-000001',
+        category: 'system_check',
+        urgency: 'standard',
+        locationText: 'green.vz.gay/admin',
+        status: 'received',
+      });
+      return jsonResponse(result, result.sent ? 200 : 400, request, env);
+    }
+
+    return jsonResponse({ error: 'Admin route not found' }, 404, request, env);
   }
 
   return jsonResponse({ error: 'API route not found' }, 404, request, env);

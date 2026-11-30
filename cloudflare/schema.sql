@@ -76,6 +76,8 @@ CREATE TABLE IF NOT EXISTS ecology_reports (
   is_anonymous INTEGER NOT NULL DEFAULT 0,
   evidence_keys_json TEXT NOT NULL DEFAULT '[]',
   status TEXT NOT NULL DEFAULT 'received' CHECK (status IN ('received', 'reviewing', 'escalated', 'resolved')),
+  public_note TEXT NOT NULL DEFAULT '',
+  is_public_digest INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );

@@ -7,7 +7,8 @@ export type GreenView =
   | 'actions'
   | 'feeds'
   | 'report'
-  | 'charter';
+  | 'charter'
+  | 'admin';
 
 export interface ParsedRoute {
   pathname: string;
@@ -35,6 +36,9 @@ export function parseRoute(pathname: string): ParsedRoute {
   }
   if (lower === '/charter' || lower === '/piagam' || lower === '/legal') {
     return { pathname: '/charter', view: 'charter' };
+  }
+  if (lower === '/admin' || lower === '/moderasi' || lower === '/moderation') {
+    return { pathname: '/admin', view: 'admin' };
   }
 
   return { pathname: '/', view: 'home' };

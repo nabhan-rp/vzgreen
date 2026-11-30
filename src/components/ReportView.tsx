@@ -9,12 +9,14 @@ import {
   Search,
   Send,
   ShieldAlert,
+  ShieldCheck,
   Sparkles,
   Trash2,
 } from 'lucide-react';
 import { UI_COPY, type Language } from '../data/i18n';
 import type { GreenIdentity } from '../hooks/useGreenIdentity';
 import {
+  fetchPublicReports,
   lookupReportStatus,
   submitEcologyReport,
   uploadEvidencePhoto,
@@ -98,6 +100,25 @@ export function ReportView({ lang, identity, onOpenSsoModal }: ReportViewProps) 
   const [lookupResult, setLookupResult] = useState<ReportReceipt | null>(null);
   const [lookupError, setLookupError] = useState<string | null>(null);
   const [recentTickets, setRecentTickets] = useState<ReportReceipt[]>(() => readRecentTickets());
+  const [publicDigest, setPublicDigest] = useState<ReportReceipt[]>([]);
+  const [loadingDigest, setLoadingDigest] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    fetchPublicReports()
+      .then((rows) => {
+        if (active) setPublicDigest(rows);
+      })
+      .catch(() => {
+        if (active) setPublicDigest([]);
+      })
+      .finally(() => {
+        if (active) setLoadingDigest(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!isAnonymous && identity.mode === 'sso' && identity.email && !reporterContact) {
@@ -657,7 +678,7 @@ export function ReportView({ lang, identity, onOpenSsoModal }: ReportViewProps) 
             )}
 
             {lookupResult && (
-              <div className="p-4 rounded-lg bg-[#FAFAFA] dark:bg-[#0D1016] border border-slate-200 dark:border-[#232732] space-y-1.5 text-xs sm:text-sm">
+              <div className="p-4 rounded-lg bg-[#FAFAFA] dark:bg-[#0D1016] border border-slate-200 dark:border-[#232732] space-y-2 text-xs sm:text-sm">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-mono font-bold text-slate-900 dark:text-white">
                     {lookupResult.referenceCode}
@@ -669,6 +690,16 @@ export function ReportView({ lang, identity, onOpenSsoModal }: ReportViewProps) 
                 <p className="text-xs text-slate-600 dark:text-slate-300">
                   {lookupResult.locationText}
                 </p>
+                {lookupResult.publicNote && (
+                  <div className="pt-2 border-t border-slate-200/80 dark:border-[#232732] space-y-0.5">
+                    <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
+                      {t.moderatorNoteLabel}
+                    </p>
+                    <p className="text-xs text-slate-700 dark:text-slate-200 leading-relaxed">
+                      {lookupResult.publicNote}
+                    </p>
+                  </div>
+                )}
                 <p className="font-mono text-[11px] text-slate-400 dark:text-slate-500">
                   {lookupResult.evidenceCount} {lang === 'id' ? 'bukti foto R2' : 'R2 photos'} ·{' '}
                   {lookupResult.createdAt.slice(0, 10)}
@@ -733,6 +764,71 @@ export function ReportView({ lang, identity, onOpenSsoModal }: ReportViewProps) 
           </div>
         </div>
       </div>
+      {/* Public Verified Reports Digest (Anonymous, Zero PII) */}
+      <section className="pt-6 border-t border-slate-200 dark:border-[#232732] space-y-4">
+        <div className="max-w-3xl space-y-1">
+          <div className="flex items-center gap-2 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
+            <ShieldCheck className="w-4 h-4" />
+            <span>
+              {lang === 'id'
+                ? 'Transparansi Publik · Tanpa Data Pribadi'
+                : 'Public Transparency · Zero Personal Data'}
+            </span>
+          </div>
+          <h2 className="font-display text-lg sm:text-xl font-bold text-slate-900 dark:text-white">
+            {t.publicDigestTitle}
+          </h2>
+          <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+            {t.publicDigestSubtitle}
+          </p>
+        </div>
+
+        {loadingDigest ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {[0, 1].map((idx) => (
+              <div
+                key={idx}
+                className="h-28 rounded-xl bg-white dark:bg-[#13161C] border border-slate-200 dark:border-[#232732] animate-pulse"
+              />
+            ))}
+          </div>
+        ) : publicDigest.length === 0 ? (
+          <div className="p-6 rounded-xl bg-white dark:bg-[#13161C] border border-slate-200 dark:border-[#232732] text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+            {t.publicDigestEmpty}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {publicDigest.map((item) => (
+              <article
+                key={item.referenceCode}
+                className="p-5 rounded-xl bg-white dark:bg-[#13161C] border border-slate-200 dark:border-[#232732] space-y-2.5"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="font-mono font-bold text-slate-900 dark:text-white tabular-nums">
+                    {item.referenceCode}
+                  </span>
+                  <span className="font-semibold text-emerald-700 dark:text-emerald-400">
+                    {t.statusLabels[item.status]}
+                  </span>
+                </div>
+                <p className="text-xs font-medium text-slate-800 dark:text-slate-200">
+                  {t.categories[item.category as keyof typeof t.categories] || item.category}
+                </p>
+                <p className="text-xs text-slate-600 dark:text-slate-300">{item.locationText}</p>
+                {item.publicNote && (
+                  <p className="text-xs text-slate-700 dark:text-slate-200 pt-2 border-t border-slate-100 dark:border-[#1E232D] leading-relaxed">
+                    {item.publicNote}
+                  </p>
+                )}
+                <p className="font-mono text-[11px] text-slate-400 dark:text-slate-500 tabular-nums">
+                  {item.evidenceCount} {lang === 'id' ? 'bukti foto R2' : 'R2 photos'} ·{' '}
+                  {(item.updatedAt || item.createdAt).slice(0, 10)}
+                </p>
+              </article>
+            ))}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

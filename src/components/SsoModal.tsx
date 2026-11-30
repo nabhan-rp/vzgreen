@@ -24,6 +24,7 @@ interface SsoModalProps {
   onLogoutSso: () => Promise<void>;
   onSaveGuestAlias: (alias: string) => string;
   onClearGuestAlias: () => void;
+  onNavigate?: (to: string) => void;
   onClose: () => void;
 }
 
@@ -36,6 +37,7 @@ export function SsoModal({
   onLogoutSso,
   onSaveGuestAlias,
   onClearGuestAlias,
+  onNavigate,
   onClose,
 }: SsoModalProps) {
   const [aliasInput, setAliasInput] = useState(identity.guestAlias || '');
@@ -191,6 +193,21 @@ export function SsoModal({
               <span>{t.openMyAccount}</span>
               <ArrowUpRight className="w-4 h-4" />
             </a>
+            {onNavigate && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onNavigate('/admin');
+                }}
+                className="w-full py-2.5 px-4 inline-flex items-center justify-center gap-2 text-xs sm:text-sm font-medium text-emerald-700 dark:text-emerald-300 border border-slate-200 dark:border-[#2A303E] hover:border-emerald-600/60 rounded-lg transition-colors cursor-pointer"
+              >
+                <ShieldCheck className="w-4 h-4" />
+                <span>
+                  {lang === 'id' ? 'Panel Moderasi Tim (/admin)' : 'Team Moderation Panel (/admin)'}
+                </span>
+              </button>
+            )}
             <button
               type="button"
               disabled={busyAction !== null}

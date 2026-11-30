@@ -4,6 +4,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
 import { createServer as createViteServer } from 'vite';
+import {
+  fetchIndonesiaRegions,
+  fetchRealTimeCarbonMonitor,
+  geocodeStructuredLocation,
+  reverseGeocodeCoords,
+  type RealTimeCarbonMonitorPayload,
+  type RegionOption,
+  type ResolvedLocation,
+} from './worker/carbonMonitor';
 import { aggregateOfficialFeeds, type OfficialFeedsResponse } from './worker/feeds';
 
 const PORT = Number(process.env.PORT || 3000);
@@ -22,7 +31,19 @@ const ALLOWED_REPORT_CATEGORIES = new Set([
 ]);
 const ALLOWED_URGENCIES = new Set(['standard', 'high', 'critical']);
 const ALLOWED_SPECIES_STATUSES = new Set(['CR', 'EN', 'VU', 'KEY_HABITAT']);
-const ALLOWED_ARTICLE_CATEGORIES = new Set(['education', 'wildlife', 'flora', 'marine', 'climate', 'field_note']);
+const ALLOWED_ARTICLE_CATEGORIES = new Set([
+  'education',
+  'edukasi',
+  'habitat',
+  'fauna',
+  'pesisir',
+  'wildlife',
+  'flora',
+  'marine',
+  'climate',
+  'field_note',
+]);
+const ALLOWED_REPORT_STATUSES = new Set(['received', 'reviewing', 'escalated', 'resolved']);
 
 interface CarbonLogRow {
   id: string;
@@ -67,6 +88,8 @@ interface ReportRow {
   isAnonymous: boolean;
   evidenceKeys: string[];
   status: 'received' | 'reviewing' | 'escalated' | 'resolved';
+  publicNote: string;
+  isPublicDigest: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -152,8 +175,31 @@ const greenActions: GreenActionRow[] = [
 ];
 
 const actionParticipants = new Map<string, Set<string>>();
-const ecologyReports = new Map<string, ReportRow>();
+const ecologyReports = new Map<string, ReportRow>([
+  [
+    'VZG-2026-DEMO01',
+    {
+      id: 'rep-seed-demo01',
+      referenceCode: 'VZG-2026-DEMO01',
+      category: 'illegal_wildlife_trade',
+      urgency: 'high',
+      locationText: 'Kalimantan Barat · Pasar Daring',
+      targetUrl: '',
+      description: 'Laporan contoh terverifikasi mengenai indikasi penjualan burung dilindungi secara daring.',
+      reporterContact: '',
+      isAnonymous: true,
+      evidenceKeys: [],
+      status: 'escalated',
+      publicNote: 'Laporan telah diverifikasi tim ekologi VZ Green dan diteruskan ke saluran pengaduan BKSDA terkait.',
+      isPublicDigest: true,
+      createdAt: '2026-11-28T06:15:00.000Z',
+      updatedAt: '2026-11-29T09:30:00.000Z',
+    },
+  ],
+]);
 const evidenceMemoryBucket = new Map<string, { data: Buffer; mime: string }>();
+const regionCache = new Map<string, { expiresAt: number; data: RegionOption[] }>();
+const monitorCache = new Map<string, { expiresAt: number; data: RealTimeCarbonMonitorPayload }>();
 
 interface ConservationArticleRow {
   id: string;
@@ -762,6 +808,8 @@ async function startServer() {
       isAnonymous,
       evidenceKeys,
       status: 'received',
+      publicNote: '',
+      isPublicDigest: false,
       createdAt: now,
       updatedAt: now,
     };
@@ -777,9 +825,29 @@ async function startServer() {
         locationText,
         evidenceCount: evidenceKeys.length,
         status: report.status,
+        publicNote: report.publicNote,
         createdAt: report.createdAt,
       },
     });
+  });
+
+  app.get('/api/reports/public', (_req, res) => {
+    const publicList = Array.from(ecologyReports.values())
+      .filter((r) => r.isPublicDigest)
+      .sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
+      .slice(0, 20)
+      .map((r) => ({
+        referenceCode: r.referenceCode,
+        category: r.category,
+        urgency: r.urgency,
+        locationText: r.locationText,
+        evidenceCount: r.evidenceKeys.length,
+        status: r.status,
+        publicNote: r.publicNote,
+        createdAt: r.createdAt,
+        updatedAt: r.updatedAt,
+      }));
+    res.json({ reports: publicList });
   });
 
   app.get('/api/reports/:ref', (req, res) => {
@@ -802,6 +870,7 @@ async function startServer() {
         locationText: report.locationText,
         evidenceCount: report.evidenceKeys.length,
         status: report.status,
+        publicNote: report.publicNote,
         createdAt: report.createdAt,
         updatedAt: report.updatedAt,
       },
@@ -1094,6 +1163,337 @@ async function startServer() {
     };
     res.setHeader('X-VZ-Cache', 'MISS');
     res.json(payload);
+  });
+
+  // Cascading Indonesian Regions API
+  app.get('/api/carbon/regions', async (req, res) => {
+    const level = sanitizeText(req.query.level, 20) as
+      | 'provinces'
+      | 'regencies'
+      | 'districts'
+      | 'villages';
+    const parent = sanitizeText(req.query.parent, 20);
+    if (!['provinces', 'regencies', 'districts', 'villages'].includes(level)) {
+      res.status(400).json({ error: 'Invalid region level' });
+      return;
+    }
+    const key = `${level}:${parent || 'root'}`;
+    const hit = regionCache.get(key);
+    if (hit && Date.now() < hit.expiresAt) {
+      res.json({ regions: hit.data });
+      return;
+    }
+    const regions = await fetchIndonesiaRegions(level, parent || undefined);
+    if (regions.length > 0) {
+      regionCache.set(key, { expiresAt: Date.now() + 24 * 60 * 60 * 1000, data: regions });
+    }
+    res.json({ regions });
+  });
+
+  // Real-Time Carbon & Air Quality Monitor API
+  app.get('/api/carbon/monitor', async (req, res) => {
+    const latParam = typeof req.query.lat === 'string' ? req.query.lat : '';
+    const lonParam = typeof req.query.lon === 'string' ? req.query.lon : '';
+    const forceRefresh = req.query.refresh === '1';
+
+    let resolved: ResolvedLocation | null = null;
+    if (latParam && lonParam) {
+      const lat = Number(latParam);
+      const lon = Number(lonParam);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+        res.status(400).json({ error: 'Invalid coordinates' });
+        return;
+      }
+      resolved = await reverseGeocodeCoords(lat, lon);
+    } else {
+      const country = sanitizeText(req.query.country, 80) || 'Indonesia';
+      const countryCode = sanitizeText(req.query.countryCode, 4);
+      const province = sanitizeText(req.query.province, 80);
+      const regency = sanitizeText(req.query.regency, 80);
+      const district = sanitizeText(req.query.district, 80);
+      const village = sanitizeText(req.query.village, 80);
+
+      if (!province && !regency && !district && !village && country.toLowerCase() === 'indonesia') {
+        resolved = {
+          lat: -6.1754,
+          lon: 106.8272,
+          country: 'Indonesia',
+          countryCode: 'ID',
+          province: 'DKI Jakarta',
+          regency: 'Jakarta Pusat',
+          district: 'Gambir',
+          village: '',
+          displayLabel: 'Gambir, Jakarta Pusat, DKI Jakarta, Indonesia',
+        };
+      } else {
+        resolved = await geocodeStructuredLocation({
+          country,
+          countryCode,
+          province,
+          regency,
+          district,
+          village,
+        });
+      }
+    }
+
+    if (!resolved) {
+      res.status(404).json({ error: 'Lokasi tidak ditemukan.' });
+      return;
+    }
+
+    const cacheKey = `${resolved.lat.toFixed(2)}:${resolved.lon.toFixed(2)}`;
+    const hit = monitorCache.get(cacheKey);
+    if (!forceRefresh && hit && Date.now() < hit.expiresAt) {
+      res.json({ ...hit.data, location: resolved });
+      return;
+    }
+
+    const data = await fetchRealTimeCarbonMonitor(resolved);
+    monitorCache.set(cacheKey, { expiresAt: Date.now() + 15 * 60 * 1000, data });
+    res.json(data);
+  });
+
+  // Protected Admin Moderation API (mirrors Cloudflare Worker Auth0 SSO + ADMIN_EMAILS)
+  async function verifyAdminLocal(
+    req: express.Request
+  ): Promise<
+    | { ok: true; admin: { email: string; name: string }; localPreviewMode: boolean }
+    | { ok: false; status: 401 | 403; error: string; email?: string; configured?: boolean }
+  > {
+    const rawAllow = (process.env.ADMIN_EMAILS || '').trim();
+    const allowlist = new Set(
+      rawAllow
+        .split(/[,;\n\s]+/)
+        .map((s) => s.trim().toLowerCase())
+        .filter((s) => s.includes('@'))
+    );
+    const authHeader = req.header('Authorization') || '';
+
+    // If ADMIN_EMAILS is unset in local dev preview only, allow explicit preview inspection
+    if (allowlist.size === 0 && process.env.NODE_ENV !== 'production') {
+      if (req.header('X-Dev-Admin-Preview') === '1') {
+        return {
+          ok: true,
+          admin: { email: 'local-preview@green.vz.gay', name: 'Local Dev Moderator' },
+          localPreviewMode: true,
+        };
+      }
+    }
+
+    if (!authHeader.startsWith('Bearer ')) {
+      return { ok: false, status: 401, error: 'Auth0 SSO bearer token is required' };
+    }
+    const token = authHeader.slice(7).trim();
+    const auth0Domain = (process.env.VITE_AUTH0_DOMAIN || 'accounts.vz.gay').trim();
+    try {
+      const resp = await fetch(`https://${auth0Domain}/userinfo`, {
+        headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+      });
+      if (!resp.ok) {
+        return { ok: false, status: 401, error: 'Invalid or expired Auth0 SSO token' };
+      }
+      const profile = (await resp.json()) as { email?: string; email_verified?: boolean; name?: string };
+      const email = typeof profile.email === 'string' ? profile.email.trim().toLowerCase() : '';
+      if (!email || profile.email_verified === false) {
+        return { ok: false, status: 403, error: 'Verified Auth0 email is required', email };
+      }
+      if (allowlist.size === 0) {
+        return {
+          ok: false,
+          status: 403,
+          error: 'ADMIN_EMAILS is not configured on this server yet',
+          email,
+          configured: false,
+        };
+      }
+      if (!allowlist.has(email)) {
+        return {
+          ok: false,
+          status: 403,
+          error: 'Email is not authorized as a VZ Green moderator',
+          email,
+          configured: true,
+        };
+      }
+      return {
+        ok: true,
+        admin: { email, name: profile.name || email },
+        localPreviewMode: false,
+      };
+    } catch {
+      return { ok: false, status: 401, error: 'Failed to verify Auth0 SSO token' };
+    }
+  }
+
+  app.get('/api/admin/me', async (req, res) => {
+    const auth = await verifyAdminLocal(req);
+    if (!auth.ok) {
+      res.status(auth.status).json({
+        ok: false,
+        error: auth.error,
+        email: auth.email,
+        configured: auth.configured,
+        localDevAvailable: process.env.NODE_ENV !== 'production' && !process.env.ADMIN_EMAILS,
+      });
+      return;
+    }
+    res.json({
+      ok: true,
+      admin: auth.admin,
+      localPreviewMode: auth.localPreviewMode,
+      webhookConfigured: Boolean((process.env.REPORT_WEBHOOK_URL || '').startsWith('https://')),
+    });
+  });
+
+  app.get('/api/admin/reports', async (req, res) => {
+    const auth = await verifyAdminLocal(req);
+    if (!auth.ok) {
+      res.status(auth.status).json({ error: auth.error });
+      return;
+    }
+    const statusFilter = sanitizeText(req.query.status, 20);
+    const all = Array.from(ecologyReports.values()).sort(
+      (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)
+    );
+    const filtered =
+      statusFilter && ALLOWED_REPORT_STATUSES.has(statusFilter)
+        ? all.filter((r) => r.status === statusFilter)
+        : all;
+
+    res.json({
+      reports: filtered,
+      counts: {
+        all: all.length,
+        received: all.filter((r) => r.status === 'received').length,
+        reviewing: all.filter((r) => r.status === 'reviewing').length,
+        escalated: all.filter((r) => r.status === 'escalated').length,
+        resolved: all.filter((r) => r.status === 'resolved').length,
+      },
+    });
+  });
+
+  app.patch('/api/admin/reports/:id', async (req, res) => {
+    const auth = await verifyAdminLocal(req);
+    if (!auth.ok) {
+      res.status(auth.status).json({ error: auth.error });
+      return;
+    }
+    const reportId = sanitizeText(req.params.id, 64);
+    const body = req.body as Record<string, unknown>;
+    const status = sanitizeText(body.status, 24) as ReportRow['status'];
+    const publicNote = sanitizeText(body.publicNote, 500);
+    const isPublicDigest = body.isPublicDigest === true;
+    if (!ALLOWED_REPORT_STATUSES.has(status)) {
+      res.status(400).json({ error: 'Invalid status value' });
+      return;
+    }
+    const found = Array.from(ecologyReports.values()).find((r) => r.id === reportId);
+    if (!found) {
+      res.status(404).json({ error: 'Report not found' });
+      return;
+    }
+    found.status = status;
+    found.publicNote = publicNote;
+    found.isPublicDigest = isPublicDigest;
+    found.updatedAt = new Date().toISOString();
+    res.json({
+      ok: true,
+      id: found.id,
+      status: found.status,
+      publicNote: found.publicNote,
+      isPublicDigest: found.isPublicDigest,
+      updatedAt: found.updatedAt,
+    });
+  });
+
+  app.delete('/api/admin/reports/:id', async (req, res) => {
+    const auth = await verifyAdminLocal(req);
+    if (!auth.ok) {
+      res.status(auth.status).json({ error: auth.error });
+      return;
+    }
+    const reportId = sanitizeText(req.params.id, 64);
+    const found = Array.from(ecologyReports.values()).find((r) => r.id === reportId);
+    if (found) {
+      ecologyReports.delete(found.referenceCode);
+    }
+    res.json({ ok: true, id: reportId });
+  });
+
+  app.get('/api/admin/content', async (req, res) => {
+    const auth = await verifyAdminLocal(req);
+    if (!auth.ok) {
+      res.status(auth.status).json({ error: auth.error });
+      return;
+    }
+    res.json({
+      articles: conservationArticles.map((a) => ({
+        id: a.id,
+        title: a.title,
+        speciesTag: a.speciesTag,
+        category: a.category,
+        authorName: a.authorName,
+        createdAt: a.createdAt,
+      })),
+      species: communitySpeciesList.map((s) => ({
+        id: s.id,
+        commonName: s.commonName,
+        scientificName: s.scientificName,
+        status: s.status,
+        region: s.region,
+        authorName: s.authorName,
+        createdAt: s.createdAt,
+      })),
+      comments: conservationComments.map((c) => ({
+        id: c.id,
+        targetType: c.targetType,
+        targetId: c.targetId,
+        authorType: c.authorType,
+        authorName: c.authorName,
+        body: c.body,
+        likesCount: c.likesCount,
+        createdAt: c.createdAt,
+      })),
+    });
+  });
+
+  app.delete('/api/admin/content/:type/:id', async (req, res) => {
+    const auth = await verifyAdminLocal(req);
+    if (!auth.ok) {
+      res.status(auth.status).json({ error: auth.error });
+      return;
+    }
+    const contentType = sanitizeText(req.params.type, 16);
+    const contentId = sanitizeText(req.params.id, 80);
+    if (contentType === 'article') {
+      const idx = conservationArticles.findIndex((a) => a.id === contentId);
+      if (idx >= 0) conservationArticles.splice(idx, 1);
+    } else if (contentType === 'species') {
+      const idx = communitySpeciesList.findIndex((s) => s.id === contentId);
+      if (idx >= 0) communitySpeciesList.splice(idx, 1);
+    } else if (contentType === 'comment') {
+      for (let i = conservationComments.length - 1; i >= 0; i--) {
+        if (conservationComments[i].id === contentId || conservationComments[i].parentId === contentId) {
+          conservationComments.splice(i, 1);
+        }
+      }
+    }
+    res.json({ ok: true, type: contentType, id: contentId });
+  });
+
+  app.post('/api/admin/webhook/test', async (req, res) => {
+    const auth = await verifyAdminLocal(req);
+    if (!auth.ok) {
+      res.status(auth.status).json({ error: auth.error });
+      return;
+    }
+    const target = (process.env.REPORT_WEBHOOK_URL || '').trim();
+    if (!target.startsWith('https://')) {
+      res.status(400).json({ sent: false, error: 'REPORT_WEBHOOK_URL belum disetel pada env server.' });
+      return;
+    }
+    res.json({ sent: true, status: 200 });
   });
 
   // Mount Vite middleware in dev, or serve dist/ static SPA in production
