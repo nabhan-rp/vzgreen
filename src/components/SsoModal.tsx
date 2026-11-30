@@ -1,5 +1,17 @@
-import { useState, type FormEvent } from 'react';
-import { ArrowUpRight, LogOut, ShieldCheck, UserCheck, X } from 'lucide-react';
+import { useEffect, useState, type FormEvent } from 'react';
+import {
+  AlertCircle,
+  ArrowUpRight,
+  CheckCircle2,
+  Loader2,
+  LogIn,
+  LogOut,
+  ShieldCheck,
+  Trash2,
+  UserCheck,
+  UserPlus,
+  X,
+} from 'lucide-react';
 import { UI_COPY, type Language } from '../data/i18n';
 import type { GreenIdentity } from '../hooks/useGreenIdentity';
 
@@ -7,9 +19,11 @@ interface SsoModalProps {
   open: boolean;
   lang: Language;
   identity: GreenIdentity;
-  auth0LoginUrl: string;
-  onConnectLocalSso: (username: string) => void;
-  onDisconnectSso: () => void;
+  onLoginWithSso: () => Promise<void>;
+  onSignupWithSso: () => Promise<void>;
+  onLogoutSso: () => Promise<void>;
+  onSaveGuestAlias: (alias: string) => string;
+  onClearGuestAlias: () => void;
   onClose: () => void;
 }
 
@@ -17,21 +31,66 @@ export function SsoModal({
   open,
   lang,
   identity,
-  auth0LoginUrl,
-  onConnectLocalSso,
-  onDisconnectSso,
+  onLoginWithSso,
+  onSignupWithSso,
+  onLogoutSso,
+  onSaveGuestAlias,
+  onClearGuestAlias,
   onClose,
 }: SsoModalProps) {
-  const [handleInput, setHandleInput] = useState(identity.ssoUsername || '');
+  const [aliasInput, setAliasInput] = useState(identity.guestAlias || '');
+  const [guestFeedback, setGuestFeedback] = useState<string | null>(null);
+  const [busyAction, setBusyAction] = useState<'login' | 'signup' | 'logout' | null>(null);
   const t = UI_COPY[lang].ssoModal;
+
+  useEffect(() => {
+    if (open) {
+      setAliasInput(identity.guestAlias || '');
+      setGuestFeedback(null);
+      setBusyAction(null);
+    }
+  }, [identity.guestAlias, open]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose, open]);
 
   if (!open) return null;
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSaveAlias = (e: FormEvent) => {
     e.preventDefault();
-    if (!handleInput.trim()) return;
-    onConnectLocalSso(handleInput);
-    onClose();
+    const saved = onSaveGuestAlias(aliasInput);
+    setAliasInput(saved);
+    setGuestFeedback(saved ? t.guestSavedNotice : t.guestClearedNotice);
+  };
+
+  const handleClearAlias = () => {
+    onClearGuestAlias();
+    setAliasInput('');
+    setGuestFeedback(t.guestClearedNotice);
+  };
+
+  const handleLoginClick = async () => {
+    setBusyAction('login');
+    await onLoginWithSso();
+    setBusyAction(null);
+  };
+
+  const handleSignupClick = async () => {
+    setBusyAction('signup');
+    await onSignupWithSso();
+    setBusyAction(null);
+  };
+
+  const handleLogoutClick = async () => {
+    setBusyAction('logout');
+    await onLogoutSso();
+    setBusyAction(null);
   };
 
   return (
@@ -43,9 +102,10 @@ export function SsoModal({
       onClick={onClose}
     >
       <div
-        className="w-full max-w-md rounded-xl bg-white dark:bg-[#13161C] border border-slate-200 dark:border-[#232732] shadow-2xl p-6 space-y-5"
+        className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-xl bg-white dark:bg-[#13161C] border border-slate-200 dark:border-[#232732] shadow-2xl p-6 space-y-5"
         onClick={(e) => e.stopPropagation()}
       >
+        {/* Header */}
         <div className="flex items-start justify-between gap-4">
           <div className="space-y-1">
             <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
@@ -65,22 +125,65 @@ export function SsoModal({
           </button>
         </div>
 
-        <div className="p-4 rounded-lg bg-[#FAFAFA] dark:bg-[#0D1016] border border-slate-200 dark:border-[#232732] space-y-1">
-          <div className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
-            <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-            <span>
-              {identity.mode === 'sso' ? t.connectedAs : t.guestModeActive}
-            </span>
-          </div>
-          <p className="font-mono text-sm font-semibold text-slate-900 dark:text-white">
-            {identity.mode === 'sso' ? `@${identity.ssoUsername}` : identity.guestId}
-          </p>
+        {/* Active Identity Status Card */}
+        <div className="p-4 rounded-lg bg-[#FAFAFA] dark:bg-[#0D1016] border border-slate-200 dark:border-[#232732] space-y-2">
+          {identity.isAuthLoading ? (
+            <div className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+              <Loader2 className="w-4 h-4 animate-spin text-emerald-600 dark:text-emerald-400 shrink-0" />
+              <span>{t.checkingSession}</span>
+            </div>
+          ) : (
+            <>
+              <div className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+                <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <span>
+                  {identity.mode === 'sso' ? t.connectedAs : t.guestModeActive}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-3 pt-0.5">
+                {identity.mode === 'sso' && identity.avatarUrl && (
+                  <img
+                    src={identity.avatarUrl}
+                    alt={identity.displayName}
+                    referrerPolicy="no-referrer"
+                    className="w-10 h-10 rounded-full object-cover border border-slate-200 dark:border-[#2A303E] shrink-0"
+                  />
+                )}
+                <div className="min-w-0">
+                  <p className="font-mono text-sm font-semibold text-slate-900 dark:text-white truncate">
+                    {identity.mode === 'sso'
+                      ? `@${identity.ssoUsername}`
+                      : identity.guestAlias || identity.guestId}
+                  </p>
+                  {identity.mode === 'sso' && identity.email && (
+                    <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+                      {identity.email}
+                    </p>
+                  )}
+                  {identity.mode === 'guest' && identity.guestAlias && (
+                    <p className="font-mono text-[11px] text-slate-400 dark:text-slate-500 truncate">
+                      ID: {identity.guestId}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </>
+          )}
         </div>
+
+        {/* Auth0 Error Callout (Non-blocking; Guest mode still works) */}
+        {identity.authError && (
+          <div className="p-3 rounded-lg bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 flex items-start gap-2 text-xs text-rose-700 dark:text-rose-300">
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+            <span className="leading-relaxed">{identity.authError}</span>
+          </div>
+        )}
 
         {identity.mode === 'sso' ? (
           <div className="space-y-2.5">
             <a
-              href="https://myaccount.vz.gay"
+              href={identity.accountPortalUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="w-full py-2.5 px-4 inline-flex items-center justify-center gap-2 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600 dark:text-slate-950 rounded-lg transition-colors"
@@ -90,55 +193,128 @@ export function SsoModal({
             </a>
             <button
               type="button"
-              onClick={() => {
-                onDisconnectSso();
-                onClose();
-              }}
-              className="w-full py-2.5 px-4 inline-flex items-center justify-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-200 bg-slate-100 hover:bg-slate-200 dark:bg-[#1A1F29] dark:hover:bg-[#232A38] rounded-lg transition-colors cursor-pointer"
+              disabled={busyAction !== null}
+              onClick={handleLogoutClick}
+              className="w-full py-2.5 px-4 inline-flex items-center justify-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-200 bg-slate-100 hover:bg-slate-200 dark:bg-[#1A1F29] dark:hover:bg-[#232A38] rounded-lg transition-colors cursor-pointer disabled:opacity-60"
             >
-              <LogOut className="w-4 h-4" />
+              {busyAction === 'logout' ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <LogOut className="w-4 h-4" />
+              )}
               <span>{t.signOutButton}</span>
             </button>
           </div>
         ) : (
-          <div className="space-y-4">
-            <form onSubmit={handleSubmit} className="space-y-3">
-              <div>
-                <label
-                  htmlFor="vz-sso-handle"
-                  className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5"
-                >
-                  {t.usernameLabel}
-                </label>
-                <input
-                  id="vz-sso-handle"
-                  type="text"
-                  value={handleInput}
-                  onChange={(e) => setHandleInput(e.target.value)}
-                  placeholder={t.usernamePlaceholder}
-                  required
-                  className="w-full px-3.5 py-2.5 text-sm rounded-lg bg-[#FAFAFA] dark:bg-[#0B0D11] border border-slate-300 dark:border-[#2A303E] text-slate-900 dark:text-white focus:outline-none focus:border-emerald-600 dark:focus:border-emerald-500"
-                />
+          <div className="space-y-5">
+            {/* Section 1: Official Auth0 SSO Direct to accounts.vz.gay */}
+            <div className="space-y-3">
+              <div className="space-y-1">
+                <h3 className="text-xs font-semibold text-slate-900 dark:text-white">
+                  {t.ssoSectionTitle}
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                  {t.ssoDirectNote}
+                </p>
               </div>
-              <button
-                type="submit"
-                className="w-full py-2.5 px-4 inline-flex items-center justify-center gap-2 text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600 dark:text-slate-950 rounded-lg transition-colors cursor-pointer"
-              >
-                <UserCheck className="w-4 h-4" />
-                <span>{t.connectLocalButton}</span>
-              </button>
-            </form>
 
-            <div className="pt-3 border-t border-slate-200 dark:border-[#232732] flex flex-col gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  disabled={identity.isAuthLoading || busyAction !== null}
+                  onClick={handleLoginClick}
+                  className="py-2.5 px-3.5 inline-flex items-center justify-center gap-2 text-xs sm:text-sm font-semibold text-white bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600 dark:text-slate-950 rounded-lg transition-colors cursor-pointer disabled:opacity-60"
+                >
+                  {busyAction === 'login' ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <LogIn className="w-4 h-4 shrink-0" />
+                  )}
+                  <span>{t.loginAuth0Button}</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={identity.isAuthLoading || busyAction !== null}
+                  onClick={handleSignupClick}
+                  className="py-2.5 px-3.5 inline-flex items-center justify-center gap-2 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-[#2A303E] hover:border-emerald-600/60 dark:hover:border-emerald-500/60 rounded-lg transition-colors cursor-pointer disabled:opacity-60"
+                >
+                  {busyAction === 'signup' ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : (
+                    <UserPlus className="w-4 h-4 shrink-0" />
+                  )}
+                  <span>{t.signupAuth0Button}</span>
+                </button>
+              </div>
+
               <a
-                href={auth0LoginUrl}
+                href={identity.accountPortalUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full py-2.5 px-4 inline-flex items-center justify-center gap-2 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-[#2A303E] hover:border-emerald-600/60 dark:hover:border-emerald-500/60 rounded-lg transition-colors"
+                className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 dark:text-emerald-400 hover:underline"
               >
-                <span>{identity.hasAuth0Client ? t.connectAuth0Button : t.openMyAccount}</span>
+                <span>{t.openMyAccount}</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
               </a>
+            </div>
+
+            {/* Section 2: Local Guest Alias in localStorage (No SSO Required) */}
+            <div className="pt-4 border-t border-slate-200 dark:border-[#232732] space-y-3">
+              <div className="space-y-1">
+                <h3 className="text-xs font-semibold text-slate-900 dark:text-white">
+                  {t.guestSectionTitle}
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                  {t.guestSectionDesc}
+                </p>
+              </div>
+
+              <form onSubmit={handleSaveAlias} className="space-y-2.5">
+                <div>
+                  <label
+                    htmlFor="vz-guest-alias"
+                    className="block text-xs font-medium text-slate-700 dark:text-slate-300 mb-1.5"
+                  >
+                    {t.guestAliasLabel}
+                  </label>
+                  <input
+                    id="vz-guest-alias"
+                    type="text"
+                    maxLength={36}
+                    value={aliasInput}
+                    onChange={(e) => setAliasInput(e.target.value)}
+                    placeholder={t.guestAliasPlaceholder}
+                    className="w-full px-3.5 py-2 text-sm rounded-lg bg-[#FAFAFA] dark:bg-[#0B0D11] border border-slate-300 dark:border-[#2A303E] text-slate-900 dark:text-white focus:outline-none focus:border-emerald-600 dark:focus:border-emerald-500"
+                  />
+                </div>
+
+                {guestFeedback && (
+                  <div className="flex items-center gap-1.5 text-xs text-emerald-700 dark:text-emerald-400">
+                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                    <span>{guestFeedback}</span>
+                  </div>
+                )}
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="submit"
+                    className="flex-1 py-2 px-3.5 inline-flex items-center justify-center gap-1.5 text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-100 bg-slate-100 hover:bg-slate-200 dark:bg-[#1B202C] dark:hover:bg-[#242B3A] rounded-lg transition-colors cursor-pointer"
+                  >
+                    <UserCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                    <span>{t.saveGuestButton}</span>
+                  </button>
+                  {identity.guestAlias && (
+                    <button
+                      type="button"
+                      onClick={handleClearAlias}
+                      className="py-2 px-3 inline-flex items-center justify-center gap-1 text-xs font-medium text-rose-600 dark:text-rose-400 border border-slate-200 dark:border-[#2A303E] hover:border-rose-500/50 rounded-lg transition-colors cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>{t.clearGuestButton}</span>
+                    </button>
+                  )}
+                </div>
+              </form>
             </div>
           </div>
         )}

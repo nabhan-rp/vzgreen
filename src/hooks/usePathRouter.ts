@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 
-export type GreenView = 'home' | 'carbon' | 'conservation' | 'actions' | 'report' | 'charter';
+export type GreenView =
+  | 'home'
+  | 'carbon'
+  | 'conservation'
+  | 'actions'
+  | 'feeds'
+  | 'report'
+  | 'charter';
 
 export interface ParsedRoute {
   pathname: string;
@@ -19,6 +26,9 @@ export function parseRoute(pathname: string): ParsedRoute {
   }
   if (lower === '/actions' || lower === '/aksi') {
     return { pathname: '/actions', view: 'actions' };
+  }
+  if (lower === '/feeds' || lower === '/kabar' || lower === '/berita') {
+    return { pathname: '/feeds', view: 'feeds' };
   }
   if (lower === '/report' || lower === '/lapor') {
     return { pathname: '/report', view: 'report' };

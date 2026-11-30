@@ -148,3 +148,73 @@ INSERT OR IGNORE INTO green_actions (
     'open',
     'system'
   );
+
+-- Artikel edukasi konservasi yang dipublikasikan oleh pengguna login Auth0 SSO
+CREATE TABLE IF NOT EXISTS conservation_articles (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  species_tag TEXT NOT NULL DEFAULT '',
+  category TEXT NOT NULL DEFAULT 'education',
+  summary TEXT NOT NULL,
+  content TEXT NOT NULL,
+  image_url TEXT NOT NULL DEFAULT '',
+  source_url TEXT NOT NULL DEFAULT '',
+  author_actor_key TEXT NOT NULL,
+  author_name TEXT NOT NULL,
+  author_avatar TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_conservation_articles_created
+  ON conservation_articles (created_at DESC);
+
+-- Profil spesies / habitat dilindungi tambahan kiriman komunitas Auth0 SSO
+CREATE TABLE IF NOT EXISTS community_species (
+  id TEXT PRIMARY KEY,
+  scientific_name TEXT NOT NULL,
+  common_name TEXT NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('CR', 'EN', 'VU', 'KEY_HABITAT')),
+  region TEXT NOT NULL,
+  population TEXT NOT NULL DEFAULT '',
+  summary TEXT NOT NULL,
+  threats_json TEXT NOT NULL DEFAULT '[]',
+  protection_steps_json TEXT NOT NULL DEFAULT '[]',
+  image_url TEXT NOT NULL DEFAULT '',
+  source_url TEXT NOT NULL DEFAULT '',
+  author_actor_key TEXT NOT NULL,
+  author_name TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_community_species_created
+  ON community_species (created_at DESC);
+
+-- Komentar & balasan berjenjang (nested threaded comments) pada spesies dan artikel
+CREATE TABLE IF NOT EXISTS conservation_comments (
+  id TEXT PRIMARY KEY,
+  target_type TEXT NOT NULL CHECK (target_type IN ('species', 'article')),
+  target_id TEXT NOT NULL,
+  parent_id TEXT DEFAULT NULL,
+  root_id TEXT DEFAULT NULL,
+  depth INTEGER NOT NULL DEFAULT 0,
+  author_actor_key TEXT NOT NULL,
+  author_type TEXT NOT NULL CHECK (author_type IN ('guest', 'sso')),
+  author_name TEXT NOT NULL,
+  author_avatar TEXT NOT NULL DEFAULT '',
+  body TEXT NOT NULL,
+  likes_count INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_conservation_comments_target
+  ON conservation_comments (target_type, target_id, created_at ASC);
+
+CREATE TABLE IF NOT EXISTS comment_likes (
+  id TEXT PRIMARY KEY,
+  comment_id TEXT NOT NULL,
+  actor_key TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(comment_id, actor_key),
+  FOREIGN KEY (comment_id) REFERENCES conservation_comments(id) ON DELETE CASCADE
+);
+

@@ -31,6 +31,13 @@ export function Footer({ lang, onNavigate }: FooterProps) {
 
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5">
           <a
+            href="/feeds"
+            onClick={(e) => handleRouteClick(e, '/feeds')}
+            className="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap"
+          >
+            {t.feedsLink}
+          </a>
+          <a
             href="/charter"
             onClick={(e) => handleRouteClick(e, '/charter')}
             className="hover:text-slate-900 dark:hover:text-white transition-colors whitespace-nowrap"

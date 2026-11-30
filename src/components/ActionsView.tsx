@@ -47,7 +47,7 @@ export function ActionsView({ lang, identity }: ActionsViewProps) {
     return d.toISOString().slice(0, 10);
   });
   const [organizer, setOrganizer] = useState(
-    identity.mode === 'sso' ? `@${identity.ssoUsername}` : ''
+    identity.mode === 'sso' ? `@${identity.ssoUsername}` : identity.guestAlias
   );
   const [targetVolunteers, setTargetVolunteers] = useState(50);
   const [description, setDescription] = useState('');
@@ -55,6 +55,14 @@ export function ActionsView({ lang, identity }: ActionsViewProps) {
   const [turnstileReset, setTurnstileReset] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!organizer) {
+      const suggested =
+        identity.mode === 'sso' ? `@${identity.ssoUsername}` : identity.guestAlias;
+      if (suggested) setOrganizer(suggested);
+    }
+  }, [identity.guestAlias, identity.mode, identity.ssoUsername, organizer]);
 
   useEffect(() => {
     let active = true;

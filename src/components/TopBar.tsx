@@ -4,6 +4,7 @@ import {
   ChevronRight,
   Globe,
   Leaf,
+  Loader2,
   Menu,
   Monitor,
   Moon,
@@ -74,16 +75,21 @@ export function TopBar({
     { view: 'carbon', path: '/carbon', label: navCopy.carbon },
     { view: 'conservation', path: '/conservation', label: navCopy.conservation },
     { view: 'actions', path: '/actions', label: navCopy.actions },
+    { view: 'feeds', path: '/feeds', label: navCopy.feeds },
     { view: 'report', path: '/report', label: navCopy.report },
   ];
 
   const primaryCtaLabel =
-    identity.mode === 'sso' ? `@${identity.ssoUsername}` : navCopy.ssoCta;
+    identity.mode === 'sso'
+      ? `@${identity.ssoUsername}`
+      : identity.guestAlias
+        ? identity.guestAlias
+        : navCopy.ssoCta;
 
   return (
     <>
       <header className="sticky top-0 z-40 border-b border-slate-200/80 dark:border-[#232732] bg-[#FAFAFA]/95 dark:bg-[#0B0D11]/95 backdrop-blur-md">
-        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-8">
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-6">
           {/* Zone 1: Single-line Brand Wordmark */}
           <a
             href="/"
@@ -93,10 +99,10 @@ export function TopBar({
             green.vz.gay
           </a>
 
-          {/* Zone 2: Desktop Primary Navigation (5 concise single-line links) */}
+          {/* Zone 2: Desktop Primary Navigation (6 concise single-line links) */}
           <nav
             aria-label="Primary Navigation"
-            className="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600 dark:text-slate-300"
+            className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600 dark:text-slate-300"
           >
             {navItems.map((item) => {
               const isActive = route.view === item.view;
@@ -123,9 +129,20 @@ export function TopBar({
             <button
               type="button"
               onClick={onOpenSsoModal}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600 dark:text-slate-950 rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0 max-w-[160px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#0B0D11]"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600 dark:text-slate-950 rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0 max-w-[175px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#0B0D11]"
             >
-              <User className="w-3.5 h-3.5 shrink-0" />
+              {identity.isAuthLoading ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+              ) : identity.mode === 'sso' && identity.avatarUrl ? (
+                <img
+                  src={identity.avatarUrl}
+                  alt={identity.displayName}
+                  referrerPolicy="no-referrer"
+                  className="w-4 h-4 rounded-full object-cover shrink-0"
+                />
+              ) : (
+                <User className="w-3.5 h-3.5 shrink-0" />
+              )}
               <span className="truncate">{primaryCtaLabel}</span>
             </button>
 

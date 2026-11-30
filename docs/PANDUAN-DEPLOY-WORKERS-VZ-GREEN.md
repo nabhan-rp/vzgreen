@@ -41,3 +41,11 @@ Pada Dashboard Cloudflare → **Workers & Pages** → Worker **`vzgreen`** → *
 ## 5. Routing `green.vz.gay/*` via Workers Route (Hemat Kuota DNS)
 
 `wrangler.toml` sudah diselaraskan memakai `name = "vzgreen"`, `workers_dev = false`, `preview_urls = false`, dan top-level `routes = [{ pattern = "green.vz.gay/*", zone_name = "vz.gay" }]`. Route akan otomatis terpasang di tab **Domains** pada Worker **`vzgreen`** saat deploy GitHub selesai tanpa menambah DNS record baru (memanfaatkan wildcard `*.vz.gay` → `AAAA 100::`). Bila sebelumnya sempat terbentuk Worker terpisah bernama `vz-green`, hapus Worker tersebut agar tidak terjadi konflik kepemilikan route.
+
+## 6. Autentikasi Auth0 SSO (`accounts.vz.gay`) & Mode Tamu Lokal
+
+- **Custom Domain Eksklusif**: Frontend SPA (`@auth0/auth0-react`) hanya memakai custom domain **`accounts.vz.gay`** dan SPA Client ID publik (`VITE_AUTH0_CLIENT_ID`), tanpa mengekspos domain tenant asal di kode maupun konfigurasi build.
+- **Alur Langsung + Portal Akun**: Login dan registrasi diarahkan langsung dari `green.vz.gay` ke `accounts.vz.gay` (PKCE, penyimpanan token di memori), sedangkan **`myaccount.vz.gay`** ditampilkan sebagai tautan pengelolaan profil ekosistem VZ.
+- **Mode Tamu Tetap Terbuka**: Pengunjung tanpa SSO tetap dapat menyimpan nama alias lokal di `localStorage`, mencatat jejak karbon, berikrar konservasi, mengikuti aksi hijau, mengunggah bukti foto ke R2, dan mengirim laporan anonim.
+- **Catatan Pengujian Lokal**: Di dashboard Auth0 untuk aplikasi SPA Anda, produksi `https://green.vz.gay` dan `https://green.vz.gay/` sudah valid. Jika menguji login Auth0 secara lokal, pastikan entri `localhost:3000/` memakai skema `http://` (`http://localhost:3000/` dan `http://localhost:3000`).
+

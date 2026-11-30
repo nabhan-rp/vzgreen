@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="Bekantan Kalimantan (Nasalis larvatus) Riverine Forest Field Plate">
+  <defs>
+    <linearGradient id="bg-bekantan" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0f291e"/>
+      <stop offset="60%" stop-color="#143d2c"/>
+      <stop offset="100%" stop-color="#0b2530"/>
+    </linearGradient>
+    <linearGradient id="water-kalimantan" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0e3a47"/>
+      <stop offset="50%" stop-color="#155e75"/>
+      <stop offset="100%" stop-color="#0c2d3a"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="600" fill="url(#bg-bekantan)"/>
+  <!-- Peatland river horizon -->
+  <rect x="0" y="455" width="800" height="145" fill="url(#water-kalimantan)" opacity="0.85"/>
+  <path d="M60 495 H260 M420 520 H690 M180 555 H460" stroke="#67e8f9" stroke-width="2" stroke-linecap="round" opacity="0.22"/>
+  <!-- Riverbank mangrove canopy -->
+  <g fill="#065f46" opacity="0.6">
+    <circle cx="110" cy="140" r="115"/>
+    <circle cx="680" cy="130" r="130"/>
+    <circle cx="580" cy="95" r="95"/>
+  </g>
+  <!-- Branch perch -->
+  <path d="M0 390 Q240 345 480 375 T800 325" stroke="#5c3a21" stroke-width="24" fill="none" stroke-linecap="round"/>
+  <!-- Bekantan (Proboscis Monkey) silhouette & warm chestnut coat -->
+  <g transform="translate(245 130)">
+    <!-- Long pale tail -->
+    <path d="M98 228 C58 285 68 365 92 412" stroke="#e2e8f0" stroke-width="14" fill="none" stroke-linecap="round"/>
+    <!-- Body -->
+    <path d="M92 224 C86 150 132 108 192 110 C246 112 276 164 268 228 C258 272 192 288 124 276 Z" fill="#c2652a"/>
+    <!-- Pale cream belly & limbs -->
+    <path d="M168 158 C210 156 240 192 234 244 C204 262 166 258 148 232 Z" fill="#f1e4d1"/>
+    <!-- Reaching arm -->
+    <path d="M226 160 C272 174 302 204 316 244" stroke="#9ca3af" stroke-width="22" stroke-linecap="round" fill="none"/>
+    <!-- Head & distinctive reddish-brown cap -->
+    <circle cx="206" cy="92" r="46" fill="#d97736"/>
+    <!-- Pale neck ruff -->
+    <path d="M162 118 C184 142 228 144 252 122 C230 106 184 104 162 118 Z" fill="#f8fafc"/>
+    <!-- Pinkish-tan face & iconic pendulous nose -->
+    <ellipse cx="226" cy="96" rx="28" ry="26" fill="#f2b89b"/>
+    <path d="M242 94 C268 92 282 112 270 134 C260 144 242 138 238 122 Z" fill="#e59876"/>
+    <circle cx="224" cy="88" r="4.5" fill="#1e293b"/>
+    <circle cx="239" cy="88" r="4.5" fill="#1e293b"/>
+  </g>
+  <!-- Foreground mangrove leaves -->
+  <g fill="#10b981" opacity="0.72">
+    <path d="M510 374 C548 318 625 322 612 370 C578 384 540 384 510 374 Z"/>
+    <path d="M120 372 C152 316 216 318 206 364 C174 378 146 380 120 372 Z"/>
+  </g>
+</svg>

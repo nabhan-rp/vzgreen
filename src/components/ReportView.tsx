@@ -9,9 +9,11 @@ import {
   Search,
   Send,
   ShieldAlert,
+  Sparkles,
   Trash2,
 } from 'lucide-react';
 import { UI_COPY, type Language } from '../data/i18n';
+import type { GreenIdentity } from '../hooks/useGreenIdentity';
 import {
   lookupReportStatus,
   submitEcologyReport,
@@ -19,10 +21,18 @@ import {
   type EvidenceUploadResult,
   type ReportReceipt,
 } from '../lib/api';
+import {
+  COMPRESSION_PRESETS,
+  compressImageForUpload,
+  formatBytes,
+  type CompressionPreset,
+} from '../lib/imageCompression';
 import { TurnstileWidget } from './TurnstileWidget';
 
 interface ReportViewProps {
   lang: Language;
+  identity: GreenIdentity;
+  onOpenSsoModal: () => void;
 }
 
 const LOCAL_REPORTS_KEY = 'vz_green_report_history_v1';
@@ -30,6 +40,9 @@ const LOCAL_REPORTS_KEY = 'vz_green_report_history_v1';
 interface UploadedPhotoItem extends EvidenceUploadResult {
   localPreviewUrl: string;
   fileName: string;
+  compressionLabel: string;
+  originalBytes: number;
+  savedPercent: number;
 }
 
 function readRecentTickets(): ReportReceipt[] {
@@ -53,7 +66,7 @@ function saveRecentTicket(ticket: ReportReceipt): ReportReceipt[] {
   return updated;
 }
 
-export function ReportView({ lang }: ReportViewProps) {
+export function ReportView({ lang, identity, onOpenSsoModal }: ReportViewProps) {
   const t = UI_COPY[lang].report;
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -63,7 +76,11 @@ export function ReportView({ lang }: ReportViewProps) {
   const [targetUrl, setTargetUrl] = useState('');
   const [description, setDescription] = useState('');
   const [isAnonymous, setIsAnonymous] = useState(false);
-  const [reporterContact, setReporterContact] = useState('');
+  const [reporterContact, setReporterContact] = useState(() =>
+    identity.mode === 'sso' ? identity.email : ''
+  );
+  const [compressionPreset, setCompressionPreset] = useState<CompressionPreset>('webp_standard');
+  const [compressionNotice, setCompressionNotice] = useState<string | null>(null);
   const [photos, setPhotos] = useState<UploadedPhotoItem[]>([]);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
@@ -83,6 +100,12 @@ export function ReportView({ lang }: ReportViewProps) {
   const [recentTickets, setRecentTickets] = useState<ReportReceipt[]>(() => readRecentTickets());
 
   useEffect(() => {
+    if (!isAnonymous && identity.mode === 'sso' && identity.email && !reporterContact) {
+      setReporterContact(identity.email);
+    }
+  }, [identity.email, identity.mode, isAnonymous, reporterContact]);
+
+  useEffect(() => {
     return () => {
       photos.forEach((p) => URL.revokeObjectURL(p.localPreviewUrl));
     };
@@ -93,6 +116,7 @@ export function ReportView({ lang }: ReportViewProps) {
     if (!file) return;
     e.target.value = '';
     setPhotoError(null);
+    setCompressionNotice(null);
 
     if (photos.length >= 3) {
       setPhotoError(
@@ -103,29 +127,61 @@ export function ReportView({ lang }: ReportViewProps) {
       return;
     }
 
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+    const lower = file.name.toLowerCase();
+    const allowed =
+      ['image/jpeg', 'image/png', 'image/webp', 'image/avif', 'image/jxl'].includes(file.type) ||
+      lower.endsWith('.avif') ||
+      lower.endsWith('.jxl');
+    if (!allowed) {
       setPhotoError(
         lang === 'id'
-          ? 'Hanya format foto JPG, PNG, atau WebP yang diperbolehkan.'
-          : 'Only JPG, PNG, or WebP images are permitted.'
+          ? 'Hanya format foto JPG, PNG, WebP, AVIF, atau JPEG XL (JXL) yang diperbolehkan.'
+          : 'Only JPG, PNG, WebP, AVIF, or JPEG XL (JXL) images are permitted.'
       );
       return;
     }
 
-    if (file.size > 5 * 1024 * 1024) {
+    if (file.size > 12 * 1024 * 1024) {
       setPhotoError(
         lang === 'id'
-          ? 'Ukuran foto melebihi batas maksimal 5 MB.'
-          : 'Image size exceeds the 5 MB limit.'
+          ? 'Ukuran foto mentah melebihi batas 12 MB sebelum kompresi.'
+          : 'Raw image exceeds the 12 MB limit before compression.'
       );
       return;
     }
 
     setUploadingPhoto(true);
     try {
-      const uploaded = await uploadEvidencePhoto(file);
-      const localPreviewUrl = URL.createObjectURL(file);
-      setPhotos((prev) => [...prev, { ...uploaded, localPreviewUrl, fileName: file.name }]);
+      const compressed = await compressImageForUpload(file, compressionPreset);
+      if (compressed.file.size > 5 * 1024 * 1024) {
+        throw new Error(
+          lang === 'id'
+            ? 'Hasil kompresi masih melebihi batas 5 MB. Gunakan WebP Standar atau AVIF.'
+            : 'Compressed image still exceeds 5 MB. Try WebP Standard or AVIF.'
+        );
+      }
+
+      const uploaded = await uploadEvidencePhoto(compressed.file);
+      const localPreviewUrl = URL.createObjectURL(compressed.file);
+      setPhotos((prev) => [
+        ...prev,
+        {
+          ...uploaded,
+          localPreviewUrl,
+          fileName: compressed.file.name,
+          compressionLabel: compressed.actualLabel,
+          originalBytes: compressed.originalBytes,
+          savedPercent: compressed.savedPercent,
+        },
+      ]);
+
+      if (compressed.fallbackUsed) {
+        setCompressionNotice(
+          lang === 'id'
+            ? `Browser ini belum mendukung encoding kanvas ${compressed.requestedPreset.toUpperCase()} langsung, foto dikonversi otomatis ke ${compressed.actualLabel}. File .avif/.jxl siap-pakai tetap diterima langsung.`
+            : `This browser lacks native ${compressed.requestedPreset.toUpperCase()} canvas encoding; converted safely to ${compressed.actualLabel}. Pre-encoded .avif/.jxl files are accepted natively.`
+        );
+      }
     } catch (err) {
       setPhotoError(err instanceof Error ? err.message : 'Upload failed');
     } finally {
@@ -364,16 +420,50 @@ export function ReportView({ lang }: ReportViewProps) {
             />
           </div>
 
-          {/* R2 Photo Evidence Uploader */}
-          <div className="space-y-2.5 pt-2 border-t border-slate-100 dark:border-[#1E232D]">
+          {/* R2 Photo Evidence Uploader + 4-Type Compression */}
+          <div className="space-y-3 pt-2 border-t border-slate-100 dark:border-[#1E232D]">
             <label className="block text-xs font-medium text-slate-700 dark:text-slate-300">
               {t.evidenceLabel}
             </label>
+
+            <div className="space-y-1.5">
+              <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                <span>
+                  {lang === 'id'
+                    ? 'Pilih Mode Kompresi Sebelum Unggah ke R2:'
+                    : 'Choose Auto-Compression Preset Before R2 Upload:'}
+                </span>
+              </p>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+                {COMPRESSION_PRESETS.map((preset) => {
+                  const active = compressionPreset === preset.id;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => setCompressionPreset(preset.id)}
+                      className={`text-left p-2 rounded-lg border transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-500 text-slate-900 dark:text-white'
+                          : 'bg-[#FAFAFA] dark:bg-[#0D1016] border-slate-200 dark:border-[#242A37] text-slate-600 dark:text-slate-400 hover:border-slate-300'
+                      }`}
+                    >
+                      <div className="text-xs font-semibold">{preset.label}</div>
+                      <div className="text-[10px] opacity-80 leading-tight mt-0.5">
+                        {lang === 'id' ? preset.shortDescId : preset.shortDescEn}
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             <div className="flex flex-wrap items-center gap-3">
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/jpeg,image/png,image/webp"
+                accept="image/jpeg,image/png,image/webp,image/avif,image/jxl,.avif,.jxl"
                 onChange={handleFileChange}
                 className="hidden"
               />
@@ -395,12 +485,18 @@ export function ReportView({ lang }: ReportViewProps) {
               </span>
             </div>
 
+            {compressionNotice && (
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                {compressionNotice}
+              </p>
+            )}
+
             {photoError && (
               <p className="text-xs text-rose-600 dark:text-rose-400">{photoError}</p>
             )}
 
             {photos.length > 0 && (
-              <div className="grid grid-cols-3 gap-3 pt-2">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
                 {photos.map((photo) => (
                   <div
                     key={photo.key}
@@ -411,6 +507,15 @@ export function ReportView({ lang }: ReportViewProps) {
                       alt={photo.fileName}
                       className="w-full h-24 object-cover"
                     />
+                    <div className="px-2 py-1.5 bg-white dark:bg-[#101319] border-t border-slate-200/80 dark:border-[#232732] text-[10px] font-mono text-slate-600 dark:text-slate-300 tabular-nums">
+                      <div className="font-semibold text-emerald-700 dark:text-emerald-400 truncate">
+                        {photo.compressionLabel}
+                      </div>
+                      <div className="truncate">
+                        {formatBytes(photo.originalBytes)} → {formatBytes(photo.size)}
+                        {photo.savedPercent > 0 ? ` (-${photo.savedPercent}%)` : ''}
+                      </div>
+                    </div>
                     <button
                       type="button"
                       onClick={() => handleRemovePhoto(photo.key)}
@@ -427,6 +532,35 @@ export function ReportView({ lang }: ReportViewProps) {
 
           {/* Anonymity & Contact */}
           <div className="space-y-3 pt-2 border-t border-slate-100 dark:border-[#1E232D]">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+              <span>
+                {identity.mode === 'sso'
+                  ? lang === 'id'
+                    ? `Masuk via SSO: @${identity.ssoUsername} (tetap bisa melapor anonim)`
+                    : `Signed in via SSO: @${identity.ssoUsername} (anonymous option available)`
+                  : identity.guestAlias
+                    ? lang === 'id'
+                      ? `Mode Tamu Lokal: ${identity.guestAlias} · Unggah bukti & lapor tanpa SSO`
+                      : `Local Guest Mode: ${identity.guestAlias} · Evidence upload & reporting open without SSO`
+                    : lang === 'id'
+                      ? 'Mode Tamu Aktif · Pelaporan anonim & unggah foto R2 terbuka tanpa SSO'
+                      : 'Guest Mode Active · Anonymous reporting & R2 photo uploads open without SSO'}
+              </span>
+              <button
+                type="button"
+                onClick={onOpenSsoModal}
+                className="font-medium text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
+              >
+                {identity.mode === 'sso'
+                  ? lang === 'id'
+                    ? 'Info Akun'
+                    : 'Account'
+                  : lang === 'id'
+                    ? 'Atur Alias / SSO'
+                    : 'Set Alias / SSO'}
+              </button>
+            </div>
+
             <label className="flex items-center gap-2.5 text-xs sm:text-sm text-slate-700 dark:text-slate-200 cursor-pointer">
               <input
                 type="checkbox"

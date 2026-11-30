@@ -4,10 +4,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import express from 'express';
 import { createServer as createViteServer } from 'vite';
+import { aggregateOfficialFeeds, type OfficialFeedsResponse } from './worker/feeds';
 
 const PORT = Number(process.env.PORT || 3000);
 const MAX_EVIDENCE_BYTES = 5 * 1024 * 1024;
-const EVIDENCE_KEY_REGEX = /^evidence\/\d{4}\/\d{2}\/[a-zA-Z0-9-]{8,64}\.(jpg|png|webp)$/;
+const EVIDENCE_KEY_REGEX = /^evidence\/\d{4}\/\d{2}\/[a-zA-Z0-9-]{8,64}\.(jpg|png|webp|avif|jxl)$/;
 const ACTOR_KEY_REGEX = /^[a-zA-Z0-9:_-]{4,96}$/;
 const REF_CODE_REGEX = /^VZG-\d{4}-[A-Z0-9]{6}$/;
 
@@ -20,6 +21,8 @@ const ALLOWED_REPORT_CATEGORIES = new Set([
   'vz_ecosystem_content',
 ]);
 const ALLOWED_URGENCIES = new Set(['standard', 'high', 'critical']);
+const ALLOWED_SPECIES_STATUSES = new Set(['CR', 'EN', 'VU', 'KEY_HABITAT']);
+const ALLOWED_ARTICLE_CATEGORIES = new Set(['education', 'wildlife', 'flora', 'marine', 'climate', 'field_note']);
 
 interface CarbonLogRow {
   id: string;
@@ -152,6 +155,109 @@ const actionParticipants = new Map<string, Set<string>>();
 const ecologyReports = new Map<string, ReportRow>();
 const evidenceMemoryBucket = new Map<string, { data: Buffer; mime: string }>();
 
+interface ConservationArticleRow {
+  id: string;
+  title: string;
+  speciesTag: string;
+  category: string;
+  summary: string;
+  content: string;
+  imageUrl: string;
+  sourceUrl: string;
+  authorActorKey: string;
+  authorName: string;
+  authorAvatar: string;
+  createdAt: string;
+}
+
+interface CommunitySpeciesRow {
+  id: string;
+  scientificName: string;
+  commonName: string;
+  status: 'CR' | 'EN' | 'VU' | 'KEY_HABITAT';
+  region: string;
+  population: string;
+  summary: string;
+  threats: string[];
+  protectionSteps: string[];
+  imageUrl: string;
+  sourceUrl: string;
+  authorActorKey: string;
+  authorName: string;
+  createdAt: string;
+}
+
+interface CommentRow {
+  id: string;
+  targetType: 'species' | 'article';
+  targetId: string;
+  parentId: string | null;
+  rootId: string | null;
+  depth: number;
+  authorActorKey: string;
+  authorType: 'guest' | 'sso';
+  authorName: string;
+  authorAvatar: string;
+  body: string;
+  likesCount: number;
+  createdAt: string;
+}
+
+const conservationArticles: ConservationArticleRow[] = [
+  {
+    id: 'art-koridor-orangutan-2026',
+    title: 'Mengapa Koridor Pohon Pakan Vital bagi Kelangsungan Orangutan Kalimantan',
+    speciesTag: 'Orangutan Kalimantan',
+    category: 'wildlife',
+    summary:
+      'Menyambung kembali fragmen hutan dengan pohon buah asli seperti durian hutan dan ara mencegah konflik satwa sekaligus mempercepat regenerasi kanopi.',
+    content:
+      'Fragmentasi hutan akibat pembukaan akses jalan dan kebakaran gambut memaksa satwa arboreal turun ke tanah, meningkatkan risiko konflik maupun perburuan liar. Melalui pemetaan koridor ekologis bersama desa penyangga, penanaman kembali pohon pakan lokal seperti ara (Ficus spp.), durian hutan, dan meranti terbukti membantu pergerakan aman satwa lintas blok hutan.\n\nSetiap warga dapat berkontribusi nyata dengan mendukung produk bebas deforestasi, memantau transparansi asal kertas/kemasan, serta melaporkan indikasi perdagangan satwa liar secara aman melalui kanal /report VZ Green.',
+    imageUrl: '',
+    sourceUrl: 'https://ksdae.kehutanan.go.id',
+    authorActorKey: 'sso_vzgreen_editorial',
+    authorName: 'Tim Ekologi VZ Green',
+    authorAvatar: '',
+    createdAt: '2026-11-26T09:00:00.000Z',
+  },
+];
+
+const communitySpeciesList: CommunitySpeciesRow[] = [];
+const conservationComments: CommentRow[] = [
+  {
+    id: 'cmt-seed-1',
+    targetType: 'species',
+    targetId: 'orangutan-kalimantan',
+    parentId: null,
+    rootId: null,
+    depth: 0,
+    authorActorKey: 'sso_vzgreen_editorial',
+    authorName: 'Tim Ekologi VZ Green',
+    authorType: 'sso',
+    authorAvatar: '',
+    body: 'Selamat datang di ruang diskusi konservasi! Bagikan pengalaman lapangan, referensi penelitian, atau ide aksi perlindungan habitat di sini.',
+    likesCount: 4,
+    createdAt: '2026-11-27T08:00:00.000Z',
+  },
+  {
+    id: 'cmt-seed-2',
+    targetType: 'species',
+    targetId: 'orangutan-kalimantan',
+    parentId: 'cmt-seed-1',
+    rootId: 'cmt-seed-1',
+    depth: 1,
+    authorActorKey: 'guest_sahabat_rimba',
+    authorName: 'Sahabat Rimba',
+    authorType: 'guest',
+    authorAvatar: '',
+    body: 'Setuju sekali! Edukasi warga sekitar kawasan penyangga juga sangat penting agar tidak ada lagi kasus pemeliharaan satwa dilindungi.',
+    likesCount: 2,
+    createdAt: '2026-11-27T09:30:00.000Z',
+  },
+];
+const commentLikesMap = new Map<string, Set<string>>();
+let cachedFeeds: { expiresAt: number; payload: OfficialFeedsResponse } | null = null;
+
 function sanitizeText(value: unknown, maxLen: number): string {
   if (typeof value !== 'string') return '';
   return value.trim().slice(0, maxLen);
@@ -177,7 +283,27 @@ function validateSafeUrl(raw: string): string | null {
   }
 }
 
-function detectImageType(bytes: Buffer): { ext: 'jpg' | 'png' | 'webp'; mime: string } | null {
+function validateSafeMediaUrl(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  if (trimmed.startsWith('/api/evidence/')) {
+    const key = trimmed.slice('/api/evidence/'.length);
+    return EVIDENCE_KEY_REGEX.test(key) ? trimmed : null;
+  }
+  if (trimmed.length > 1024) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:') return null;
+    if (parsed.username || parsed.password) return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+
+function detectImageType(
+  bytes: Buffer
+): { ext: 'jpg' | 'png' | 'webp' | 'avif' | 'jxl'; mime: string } | null {
   if (bytes.length < 12) return null;
   if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
     return { ext: 'jpg', mime: 'image/jpeg' };
@@ -205,6 +331,34 @@ function detectImageType(bytes: Buffer): { ext: 'jpg' | 'png' | 'webp'; mime: st
     bytes[11] === 0x50
   ) {
     return { ext: 'webp', mime: 'image/webp' };
+  }
+  if (
+    (bytes[0] === 0xff && bytes[1] === 0x0a) ||
+    (bytes[0] === 0x00 &&
+      bytes[1] === 0x00 &&
+      bytes[2] === 0x00 &&
+      bytes[3] === 0x0c &&
+      bytes[4] === 0x4a &&
+      bytes[5] === 0x58 &&
+      bytes[6] === 0x4c &&
+      bytes[7] === 0x20 &&
+      bytes[8] === 0x0d &&
+      bytes[9] === 0x0a &&
+      bytes[10] === 0x87 &&
+      bytes[11] === 0x0a)
+  ) {
+    return { ext: 'jxl', mime: 'image/jxl' };
+  }
+  if (
+    bytes[4] === 0x66 &&
+    bytes[5] === 0x74 &&
+    bytes[6] === 0x79 &&
+    bytes[7] === 0x70
+  ) {
+    const headerAscii = bytes.subarray(8, Math.min(bytes.length, 32)).toString('ascii');
+    if (headerAscii.includes('avif') || headerAscii.includes('avis')) {
+      return { ext: 'avif', mime: 'image/avif' };
+    }
   }
   return null;
 }
@@ -502,7 +656,17 @@ async function startServer() {
   // Evidence photo upload (raw binary image matching Worker /api/evidence/upload)
   app.post(
     '/api/evidence/upload',
-    express.raw({ type: ['image/jpeg', 'image/png', 'image/webp', 'application/octet-stream'], limit: '5mb' }),
+    express.raw({
+      type: [
+        'image/jpeg',
+        'image/png',
+        'image/webp',
+        'image/avif',
+        'image/jxl',
+        'application/octet-stream',
+      ],
+      limit: '5mb',
+    }),
     (req, res) => {
       const buf = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
       if (buf.byteLength === 0 || buf.byteLength > MAX_EVIDENCE_BYTES) {
@@ -512,7 +676,7 @@ async function startServer() {
 
       const detected = detectImageType(buf);
       if (!detected) {
-        res.status(400).json({ error: 'Only valid JPEG, PNG, or WebP images are permitted' });
+        res.status(400).json({ error: 'Only valid JPEG, PNG, WebP, AVIF, or JPEG XL images are permitted' });
         return;
       }
 
@@ -642,6 +806,294 @@ async function startServer() {
         updatedAt: report.updatedAt,
       },
     });
+  });
+
+  // SSO Conservation Articles
+  app.get('/api/conservation/articles', (_req, res) => {
+    res.json({ articles: conservationArticles });
+  });
+
+  app.post('/api/conservation/articles', async (req, res) => {
+    const body = req.body as Record<string, unknown>;
+    const actorKey = sanitizeText(body.actorKey, 96);
+    const actorType = body.actorType === 'sso' ? 'sso' : 'guest';
+    if (actorType !== 'sso' || !actorKey.startsWith('sso_') || !ACTOR_KEY_REGEX.test(actorKey)) {
+      res.status(403).json({ error: 'Auth0 SSO sign-in (accounts.vz.gay) is required to publish articles' });
+      return;
+    }
+
+    const turnstileToken = sanitizeText(body.turnstileToken, 2048);
+    const verified = await verifyTurnstileLocal(turnstileToken, req.ip);
+    if (!verified) {
+      res.status(403).json({ error: 'Turnstile verification failed' });
+      return;
+    }
+
+    const title = sanitizeText(body.title, 140);
+    const speciesTag = sanitizeText(body.speciesTag, 80);
+    const categoryRaw = sanitizeText(body.category, 32);
+    const category = ALLOWED_ARTICLE_CATEGORIES.has(categoryRaw) ? categoryRaw : 'education';
+    const summary = sanitizeText(body.summary, 320);
+    const content = sanitizeText(body.content, 8000);
+    const authorName = sanitizeText(body.authorName, 64) || 'VZ Member';
+    const imageUrl = validateSafeMediaUrl(typeof body.imageUrl === 'string' ? body.imageUrl : '');
+    const sourceUrl = validateSafeUrl(typeof body.sourceUrl === 'string' ? body.sourceUrl : '');
+    const authorAvatar =
+      validateSafeMediaUrl(typeof body.authorAvatar === 'string' ? body.authorAvatar : '') || '';
+
+    if (
+      title.length < 6 ||
+      summary.length < 15 ||
+      content.length < 40 ||
+      imageUrl === null ||
+      sourceUrl === null
+    ) {
+      res.status(400).json({ error: 'Please complete all required article fields with valid URLs' });
+      return;
+    }
+
+    const article: ConservationArticleRow = {
+      id: `art-${crypto.randomUUID().slice(0, 12)}`,
+      title,
+      speciesTag,
+      category,
+      summary,
+      content,
+      imageUrl,
+      sourceUrl,
+      authorActorKey: actorKey,
+      authorName,
+      authorAvatar,
+      createdAt: new Date().toISOString(),
+    };
+    conservationArticles.unshift(article);
+    res.status(201).json({ ok: true, article });
+  });
+
+  // SSO Community Species Profiles
+  app.get('/api/conservation/species', (_req, res) => {
+    res.json({ species: communitySpeciesList });
+  });
+
+  app.post('/api/conservation/species', async (req, res) => {
+    const body = req.body as Record<string, unknown>;
+    const actorKey = sanitizeText(body.actorKey, 96);
+    const actorType = body.actorType === 'sso' ? 'sso' : 'guest';
+    if (actorType !== 'sso' || !actorKey.startsWith('sso_') || !ACTOR_KEY_REGEX.test(actorKey)) {
+      res.status(403).json({ error: 'Auth0 SSO sign-in (accounts.vz.gay) is required to add species profiles' });
+      return;
+    }
+
+    const turnstileToken = sanitizeText(body.turnstileToken, 2048);
+    const verified = await verifyTurnstileLocal(turnstileToken, req.ip);
+    if (!verified) {
+      res.status(403).json({ error: 'Turnstile verification failed' });
+      return;
+    }
+
+    const commonName = sanitizeText(body.commonName, 100);
+    const scientificName = sanitizeText(body.scientificName, 100);
+    const status = sanitizeText(body.status, 24) as CommunitySpeciesRow['status'];
+    const region = sanitizeText(body.region, 140);
+    const population = sanitizeText(body.population, 120) || 'Data komunitas terverifikasi';
+    const summary = sanitizeText(body.summary, 420);
+    const authorName = sanitizeText(body.authorName, 64) || 'VZ Member';
+    const imageUrl = validateSafeMediaUrl(typeof body.imageUrl === 'string' ? body.imageUrl : '');
+    const sourceUrl = validateSafeUrl(typeof body.sourceUrl === 'string' ? body.sourceUrl : '');
+    const threats = (Array.isArray(body.threats) ? body.threats : [])
+      .map((item) => sanitizeText(item, 200))
+      .filter(Boolean)
+      .slice(0, 6);
+    const protectionSteps = (Array.isArray(body.protectionSteps) ? body.protectionSteps : [])
+      .map((item) => sanitizeText(item, 200))
+      .filter(Boolean)
+      .slice(0, 6);
+
+    if (
+      commonName.length < 3 ||
+      scientificName.length < 3 ||
+      !ALLOWED_SPECIES_STATUSES.has(status) ||
+      region.length < 3 ||
+      summary.length < 20 ||
+      imageUrl === null ||
+      sourceUrl === null
+    ) {
+      res.status(400).json({ error: 'Please complete all required species fields' });
+      return;
+    }
+
+    const slugBase = commonName
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 26);
+
+    const record: CommunitySpeciesRow = {
+      id: `sp-${slugBase || 'entry'}-${crypto.randomUUID().slice(0, 6)}`,
+      scientificName,
+      commonName,
+      status,
+      region,
+      population,
+      summary,
+      threats: threats.length > 0 ? threats : ['Kerusakan habitat & tekanan perubahan iklim'],
+      protectionSteps:
+        protectionSteps.length > 0
+          ? protectionSteps
+          : ['Laporkan perdagangan ilegal dan dukung konservasi habitat alami'],
+      imageUrl,
+      sourceUrl,
+      authorActorKey: actorKey,
+      authorName,
+      createdAt: new Date().toISOString(),
+    };
+    communitySpeciesList.unshift(record);
+    res.status(201).json({ ok: true, species: record });
+  });
+
+  // Nested / Threaded Comments
+  app.get('/api/conservation/comments', (req, res) => {
+    const targetType = sanitizeText(req.query.targetType, 16);
+    const targetId = sanitizeText(req.query.targetId, 64);
+    const actorKey = sanitizeText(req.query.actorKey, 96);
+
+    if (
+      (targetType !== 'species' && targetType !== 'article') ||
+      !/^[a-zA-Z0-9_-]{2,64}$/.test(targetId)
+    ) {
+      res.status(400).json({ error: 'Invalid comment target' });
+      return;
+    }
+
+    const comments = conservationComments
+      .filter((c) => c.targetType === targetType && c.targetId === targetId)
+      .map((c) => ({
+        ...c,
+        likedByMe: ACTOR_KEY_REGEX.test(actorKey)
+          ? Boolean(commentLikesMap.get(c.id)?.has(actorKey))
+          : false,
+      }));
+    res.json({ comments });
+  });
+
+  app.post('/api/conservation/comments', (req, res) => {
+    const body = req.body as Record<string, unknown>;
+    const targetType = sanitizeText(body.targetType, 16) as 'species' | 'article';
+    const targetId = sanitizeText(body.targetId, 64);
+    const parentId = sanitizeText(body.parentId, 64) || null;
+    const actorKey = sanitizeText(body.actorKey, 96);
+    const actorType = body.actorType === 'sso' && actorKey.startsWith('sso_') ? 'sso' : 'guest';
+    const authorName = sanitizeText(body.authorName, 64) || 'Guest';
+    const authorAvatar =
+      validateSafeMediaUrl(typeof body.authorAvatar === 'string' ? body.authorAvatar : '') || '';
+    const commentBody = sanitizeText(body.body, 1500);
+
+    if (
+      (targetType !== 'species' && targetType !== 'article') ||
+      !/^[a-zA-Z0-9_-]{2,64}$/.test(targetId) ||
+      !ACTOR_KEY_REGEX.test(actorKey) ||
+      commentBody.length < 2
+    ) {
+      res.status(400).json({ error: 'Invalid comment fields' });
+      return;
+    }
+
+    let depth = 0;
+    let rootId: string | null = null;
+    let resolvedParentId: string | null = parentId;
+    if (parentId) {
+      const parent = conservationComments.find(
+        (c) => c.id === parentId && c.targetType === targetType && c.targetId === targetId
+      );
+      if (parent) {
+        depth = Math.min(3, parent.depth + 1);
+        rootId = parent.rootId || parent.id;
+      } else {
+        resolvedParentId = null;
+      }
+    }
+
+    const comment: CommentRow = {
+      id: `cmt-${crypto.randomUUID().slice(0, 12)}`,
+      targetType,
+      targetId,
+      parentId: resolvedParentId,
+      rootId,
+      depth,
+      authorActorKey: actorKey,
+      authorType: actorType,
+      authorName,
+      authorAvatar,
+      body: commentBody,
+      likesCount: 0,
+      createdAt: new Date().toISOString(),
+    };
+    conservationComments.push(comment);
+    res.status(201).json({ ok: true, comment: { ...comment, likedByMe: false } });
+  });
+
+  app.post('/api/conservation/comments/:id/like', (req, res) => {
+    const commentId = sanitizeText(req.params.id, 64);
+    const body = req.body as Record<string, unknown>;
+    const actorKey = sanitizeText(body.actorKey, 96);
+    if (!ACTOR_KEY_REGEX.test(actorKey)) {
+      res.status(400).json({ error: 'Invalid actor key' });
+      return;
+    }
+    const comment = conservationComments.find((c) => c.id === commentId);
+    if (!comment) {
+      res.status(404).json({ error: 'Comment not found' });
+      return;
+    }
+    const set = commentLikesMap.get(commentId) ?? new Set<string>();
+    let liked = true;
+    if (set.has(actorKey)) {
+      set.delete(actorKey);
+      liked = false;
+      comment.likesCount = Math.max(0, comment.likesCount - 1);
+    } else {
+      set.add(actorKey);
+      liked = true;
+      comment.likesCount += 1;
+    }
+    commentLikesMap.set(commentId, set);
+    res.json({ ok: true, liked, likesCount: comment.likesCount });
+  });
+
+  app.delete('/api/conservation/comments/:id', (req, res) => {
+    const commentId = sanitizeText(req.params.id, 64);
+    const actorKey = sanitizeText(
+      req.query.actorKey || req.header('X-Actor-Key') || '',
+      96
+    );
+    if (!ACTOR_KEY_REGEX.test(actorKey)) {
+      res.status(400).json({ error: 'Invalid actor key' });
+      return;
+    }
+    const idx = conservationComments.findIndex(
+      (c) => c.id === commentId && c.authorActorKey === actorKey
+    );
+    if (idx >= 0) {
+      conservationComments.splice(idx, 1);
+    }
+    res.json({ ok: true, id: commentId });
+  });
+
+  // Real-time Official Conservation & Disaster Feeds
+  app.get('/api/feeds', async (req, res) => {
+    const forceRefresh = req.query.refresh === '1';
+    if (!forceRefresh && cachedFeeds && Date.now() < cachedFeeds.expiresAt) {
+      res.setHeader('X-VZ-Cache', 'HIT');
+      res.json(cachedFeeds.payload);
+      return;
+    }
+    const payload = await aggregateOfficialFeeds();
+    cachedFeeds = {
+      expiresAt: Date.now() + 10 * 60 * 1000,
+      payload,
+    };
+    res.setHeader('X-VZ-Cache', 'MISS');
+    res.json(payload);
   });
 
   // Mount Vite middleware in dev, or serve dist/ static SPA in production

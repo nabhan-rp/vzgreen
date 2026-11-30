@@ -257,3 +257,217 @@ export async function lookupReportStatus(referenceCode: string): Promise<ReportR
   const data = (await res.json()) as { report: ReportReceipt };
   return data.report;
 }
+
+export interface ConservationArticle {
+  id: string;
+  title: string;
+  speciesTag: string;
+  category: string;
+  summary: string;
+  content: string;
+  imageUrl: string;
+  sourceUrl: string;
+  authorActorKey: string;
+  authorName: string;
+  authorAvatar: string;
+  createdAt: string;
+}
+
+export interface CommunitySpeciesItem {
+  id: string;
+  scientificName: string;
+  commonName: string;
+  status: 'CR' | 'EN' | 'VU' | 'KEY_HABITAT';
+  region: string;
+  population: string;
+  summary: string;
+  threats: string[];
+  protectionSteps: string[];
+  imageUrl: string;
+  sourceUrl: string;
+  authorActorKey: string;
+  authorName: string;
+  createdAt: string;
+}
+
+export interface ConservationComment {
+  id: string;
+  targetType: 'species' | 'article';
+  targetId: string;
+  parentId: string | null;
+  rootId: string | null;
+  depth: number;
+  authorActorKey: string;
+  authorType: 'guest' | 'sso';
+  authorName: string;
+  authorAvatar: string;
+  body: string;
+  likesCount: number;
+  likedByMe: boolean;
+  createdAt: string;
+}
+
+export interface OfficialFeedItem {
+  id: string;
+  sourceId: string;
+  sourceName: string;
+  scope: 'national_gov' | 'national_conservation' | 'international';
+  title: string;
+  summary: string;
+  url: string;
+  publishedAt: string;
+  category: string;
+}
+
+export interface OfficialFeedSourceStatus {
+  id: string;
+  name: string;
+  scope: 'national_gov' | 'national_conservation' | 'international';
+  portalUrl: string;
+  status: 'live' | 'unavailable';
+  count: number;
+}
+
+export interface OfficialFeedsPayload {
+  fetchedAt: string;
+  items: OfficialFeedItem[];
+  sources: OfficialFeedSourceStatus[];
+}
+
+export async function fetchConservationArticles(): Promise<ConservationArticle[]> {
+  const res = await fetch('/api/conservation/articles');
+  if (!res.ok) return [];
+  const data = (await res.json()) as { articles?: ConservationArticle[] };
+  return Array.isArray(data.articles) ? data.articles : [];
+}
+
+export async function createConservationArticle(payload: {
+  title: string;
+  speciesTag: string;
+  category: string;
+  summary: string;
+  content: string;
+  imageUrl: string;
+  sourceUrl: string;
+  actorKey: string;
+  actorType: 'guest' | 'sso';
+  authorName: string;
+  authorAvatar: string;
+  turnstileToken: string;
+}): Promise<ConservationArticle> {
+  const res = await fetch('/api/conservation/articles', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(err.error || 'Failed to publish conservation article');
+  }
+  const data = (await res.json()) as { article: ConservationArticle };
+  return data.article;
+}
+
+export async function fetchCommunitySpecies(): Promise<CommunitySpeciesItem[]> {
+  const res = await fetch('/api/conservation/species');
+  if (!res.ok) return [];
+  const data = (await res.json()) as { species?: CommunitySpeciesItem[] };
+  return Array.isArray(data.species) ? data.species : [];
+}
+
+export async function createCommunitySpecies(payload: {
+  scientificName: string;
+  commonName: string;
+  status: 'CR' | 'EN' | 'VU' | 'KEY_HABITAT';
+  region: string;
+  population: string;
+  summary: string;
+  threats: string[];
+  protectionSteps: string[];
+  imageUrl: string;
+  sourceUrl: string;
+  actorKey: string;
+  actorType: 'guest' | 'sso';
+  authorName: string;
+  turnstileToken: string;
+}): Promise<CommunitySpeciesItem> {
+  const res = await fetch('/api/conservation/species', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(err.error || 'Failed to publish species profile');
+  }
+  const data = (await res.json()) as { species: CommunitySpeciesItem };
+  return data.species;
+}
+
+export async function fetchComments(
+  targetType: 'species' | 'article',
+  targetId: string,
+  actorKey: string
+): Promise<ConservationComment[]> {
+  const params = new URLSearchParams({ targetType, targetId, actorKey });
+  const res = await fetch(`/api/conservation/comments?${params.toString()}`);
+  if (!res.ok) return [];
+  const data = (await res.json()) as { comments?: ConservationComment[] };
+  return Array.isArray(data.comments) ? data.comments : [];
+}
+
+export async function createComment(payload: {
+  targetType: 'species' | 'article';
+  targetId: string;
+  parentId?: string | null;
+  actorKey: string;
+  actorType: 'guest' | 'sso';
+  authorName: string;
+  authorAvatar: string;
+  body: string;
+}): Promise<ConservationComment> {
+  const res = await fetch('/api/conservation/comments', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(err.error || 'Failed to post comment');
+  }
+  const data = (await res.json()) as { comment: ConservationComment };
+  return data.comment;
+}
+
+export async function toggleCommentLike(
+  commentId: string,
+  actorKey: string
+): Promise<{ liked: boolean; likesCount: number }> {
+  const res = await fetch(`/api/conservation/comments/${encodeURIComponent(commentId)}/like`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ actorKey }),
+  });
+  if (!res.ok) {
+    throw new Error('Failed to update like');
+  }
+  return (await res.json()) as { liked: boolean; likesCount: number };
+}
+
+export async function deleteComment(commentId: string, actorKey: string): Promise<void> {
+  const res = await fetch(
+    `/api/conservation/comments/${encodeURIComponent(commentId)}?actorKey=${encodeURIComponent(actorKey)}`,
+    { method: 'DELETE' }
+  );
+  if (!res.ok) {
+    throw new Error('Failed to delete comment');
+  }
+}
+
+export async function fetchOfficialFeeds(forceRefresh = false): Promise<OfficialFeedsPayload> {
+  const url = forceRefresh ? '/api/feeds?refresh=1' : '/api/feeds';
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('Failed to load official conservation feeds');
+  return (await res.json()) as OfficialFeedsPayload;
+}
+

@@ -25,6 +25,11 @@ const LazyActionsView = lazy(async () => {
   return { default: mod.ActionsView };
 });
 
+const LazyFeedsView = lazy(async () => {
+  const mod = await import('./components/FeedsView');
+  return { default: mod.FeedsView };
+});
+
 const LazyReportView = lazy(async () => {
   const mod = await import('./components/ReportView');
   return { default: mod.ReportView };
@@ -56,7 +61,14 @@ export default function App() {
   const { theme, setTheme } = useTheme();
   const { lang, setLang } = useLanguage();
   const { route, navigate } = usePathRouter();
-  const { identity, connectLocalSso, disconnectSso, getAuth0LoginUrl } = useGreenIdentity();
+  const {
+    identity,
+    loginWithSso,
+    signupWithSso,
+    logoutSso,
+    saveGuestAlias,
+    clearGuestAlias,
+  } = useGreenIdentity();
   const [ssoModalOpen, setSsoModalOpen] = useState(false);
 
   useEffect(() => {
@@ -68,6 +80,8 @@ export default function App() {
       pageTitle = `${t.conservation.title} — green.vz.gay`;
     } else if (route.view === 'actions') {
       pageTitle = `${t.actions.title} — green.vz.gay`;
+    } else if (route.view === 'feeds') {
+      pageTitle = `${t.feeds.title} — green.vz.gay`;
     } else if (route.view === 'report') {
       pageTitle = `${t.report.title} — green.vz.gay`;
     } else if (route.view === 'charter') {
@@ -120,12 +134,25 @@ export default function App() {
               />
             )}
             {route.view === 'conservation' && (
-              <LazyConservationView lang={lang} identity={identity} />
+              <LazyConservationView
+                lang={lang}
+                identity={identity}
+                onOpenSsoModal={() => setSsoModalOpen(true)}
+              />
             )}
             {route.view === 'actions' && (
               <LazyActionsView lang={lang} identity={identity} />
             )}
-            {route.view === 'report' && <LazyReportView lang={lang} />}
+            {route.view === 'feeds' && (
+              <LazyFeedsView lang={lang} onNavigate={navigate} />
+            )}
+            {route.view === 'report' && (
+              <LazyReportView
+                lang={lang}
+                identity={identity}
+                onOpenSsoModal={() => setSsoModalOpen(true)}
+              />
+            )}
             {route.view === 'charter' && (
               <LazyCharterView lang={lang} onNavigate={navigate} />
             )}
@@ -139,9 +166,11 @@ export default function App() {
         open={ssoModalOpen}
         lang={lang}
         identity={identity}
-        auth0LoginUrl={getAuth0LoginUrl()}
-        onConnectLocalSso={connectLocalSso}
-        onDisconnectSso={disconnectSso}
+        onLoginWithSso={loginWithSso}
+        onSignupWithSso={signupWithSso}
+        onLogoutSso={logoutSso}
+        onSaveGuestAlias={saveGuestAlias}
+        onClearGuestAlias={clearGuestAlias}
         onClose={() => setSsoModalOpen(false)}
       />
     </div>
