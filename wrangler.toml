@@ -33,23 +33,24 @@ VITE_SUPPORT_TURNSTILE_SITE_KEY = "0x4AAAAAAGWaOorjmzmCqhEP"
 #    npx wrangler d1 execute vz_green_db --remote --file=./cloudflare/schema.sql
 # 3. Simpan secret Turnstile (JANGAN pernah taruh secret di wrangler.toml):
 #    npx wrangler secret put TURNSTILE_SECRET_KEY
-# 4. Pasang custom domain green.vz.gay di Dashboard Workers -> Triggers -> Custom Domains
+# 4. Routing memakai Workers Route (green.vz.gay/*) memanfaatkan wildcard DNS *.vz.gay (AAAA 100::)
+#    agar tidak menambah record DNS baru maupun memakai jatah batas 200 DNS Free Plan.
 # ==============================================================================
 
 [[d1_databases]]
 binding = "GREEN_DB"
 database_name = "vz_green_db"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "8e272582-edf8-4120-a2d4-fac0ec94339e"
 
 [[kv_namespaces]]
 binding = "GREEN_KV"
-id = "00000000000000000000000000000000"
+id = "25b1aef954a6428da90b6e2d8ac1fe7d"
 
 [[r2_buckets]]
 binding = "EVIDENCE_BUCKET"
 bucket_name = "vz-green-evidence"
 
-# Custom Domain Route (aktifkan setelah domain green.vz.gay diarahkan ke akun Cloudflare ini)
-# [[routes]]
-# pattern = "green.vz.gay"
-# custom_domain = true
+# Workers Route (menggunakan wildcard DNS *.vz.gay -> AAAA 100:: tanpa menambah DNS record baru)
+[[routes]]
+pattern = "green.vz.gay/*"
+zone_name = "vz.gay"

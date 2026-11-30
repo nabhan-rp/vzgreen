@@ -38,6 +38,6 @@ npm run build
 npx wrangler deploy
 ```
 
-## 5. Hubungkan Custom Domain `green.vz.gay`
+## 5. Routing `green.vz.gay/*` via Workers Route (Hemat Kuota DNS)
 
-Di Cloudflare Dashboard → **Compute (Workers & Pages)** → pilih Worker `vz-green` → **Settings** → **Domains & Routes** → tambahkan Custom Domain `green.vz.gay`. Setelah aktif, ubah `ALLOW_WORKERS_DEV_DIRECT = "false"` di `wrangler.toml` bila ingin membatasi akses langsung via `*.workers.dev`.
+`wrangler.toml` sudah dikonfigurasi menggunakan **Workers Route** (`pattern = "green.vz.gay/*"`, `zone_name = "vz.gay"`) sehingga langsung memanfaatkan record wildcard `*.vz.gay` (`AAAA 100::`) yang sudah ada tanpa memakai Custom Domain dan tanpa menambah record DNS baru pada batas 200 DNS Free Plan. Setelah route aktif, ubah `ALLOW_WORKERS_DEV_DIRECT = "false"` di `wrangler.toml` bila ingin menutup akses langsung via `*.workers.dev`.
