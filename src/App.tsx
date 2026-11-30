@@ -1,0 +1,149 @@
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { Footer } from './components/Footer';
+import { HomeView } from './components/HomeView';
+import { SsoModal } from './components/SsoModal';
+import { TopBar } from './components/TopBar';
+import { UtilityBar } from './components/UtilityBar';
+import { UI_COPY } from './data/i18n';
+import { useGreenIdentity } from './hooks/useGreenIdentity';
+import { useLanguage } from './hooks/useLanguage';
+import { usePathRouter } from './hooks/usePathRouter';
+import { useTheme } from './hooks/useTheme';
+
+const LazyCarbonTrackerView = lazy(async () => {
+  const mod = await import('./components/CarbonTrackerView');
+  return { default: mod.CarbonTrackerView };
+});
+
+const LazyConservationView = lazy(async () => {
+  const mod = await import('./components/ConservationView');
+  return { default: mod.ConservationView };
+});
+
+const LazyActionsView = lazy(async () => {
+  const mod = await import('./components/ActionsView');
+  return { default: mod.ActionsView };
+});
+
+const LazyReportView = lazy(async () => {
+  const mod = await import('./components/ReportView');
+  return { default: mod.ReportView };
+});
+
+const LazyCharterView = lazy(async () => {
+  const mod = await import('./components/CharterView');
+  return { default: mod.CharterView };
+});
+
+function RouteLoadingSkeleton() {
+  return (
+    <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-12">
+      <div className="h-7 w-64 rounded-lg bg-slate-200/70 dark:bg-[#191E28] animate-pulse" />
+      <div className="mt-3 h-4 w-96 max-w-full rounded-lg bg-slate-200/50 dark:bg-[#151922] animate-pulse" />
+      <div className="mt-8 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        {[0, 1, 2].map((item) => (
+          <div
+            key={item}
+            className="h-52 rounded-xl bg-white dark:bg-[#13161C] border border-slate-200 dark:border-[#232732]"
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+export default function App() {
+  const { theme, setTheme } = useTheme();
+  const { lang, setLang } = useLanguage();
+  const { route, navigate } = usePathRouter();
+  const { identity, connectLocalSso, disconnectSso, getAuth0LoginUrl } = useGreenIdentity();
+  const [ssoModalOpen, setSsoModalOpen] = useState(false);
+
+  useEffect(() => {
+    const t = UI_COPY[lang];
+    let pageTitle = 'VZ Green (green.vz.gay) — Edukasi Lingkungan, Jejak Karbon & Konservasi';
+    if (route.view === 'carbon') {
+      pageTitle = `${t.carbon.title} — green.vz.gay`;
+    } else if (route.view === 'conservation') {
+      pageTitle = `${t.conservation.title} — green.vz.gay`;
+    } else if (route.view === 'actions') {
+      pageTitle = `${t.actions.title} — green.vz.gay`;
+    } else if (route.view === 'report') {
+      pageTitle = `${t.report.title} — green.vz.gay`;
+    } else if (route.view === 'charter') {
+      pageTitle = `${t.charter.title} — green.vz.gay`;
+    }
+    document.title = pageTitle;
+
+    const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+    if (canonical) {
+      canonical.href = `https://green.vz.gay${route.pathname === '/' ? '/' : route.pathname}`;
+    }
+  }, [lang, route.pathname, route.view]);
+
+  return (
+    <div className="min-h-screen flex flex-col bg-[#FAFAFA] text-slate-900 dark:bg-[#0B0D11] dark:text-slate-100">
+      <TopBar
+        lang={lang}
+        onChangeLang={setLang}
+        theme={theme}
+        onChangeTheme={setTheme}
+        route={route}
+        onNavigate={navigate}
+        identity={identity}
+        onOpenSsoModal={() => setSsoModalOpen(true)}
+      />
+
+      <UtilityBar
+        lang={lang}
+        onChangeLang={setLang}
+        theme={theme}
+        onChangeTheme={setTheme}
+        route={route}
+        onNavigate={navigate}
+      />
+
+      <main className="flex-1">
+        {route.view === 'home' ? (
+          <HomeView
+            lang={lang}
+            actorKey={identity.actorKey}
+            onNavigate={navigate}
+          />
+        ) : (
+          <Suspense fallback={<RouteLoadingSkeleton />}>
+            {route.view === 'carbon' && (
+              <LazyCarbonTrackerView
+                lang={lang}
+                identity={identity}
+                onOpenSsoModal={() => setSsoModalOpen(true)}
+              />
+            )}
+            {route.view === 'conservation' && (
+              <LazyConservationView lang={lang} identity={identity} />
+            )}
+            {route.view === 'actions' && (
+              <LazyActionsView lang={lang} identity={identity} />
+            )}
+            {route.view === 'report' && <LazyReportView lang={lang} />}
+            {route.view === 'charter' && (
+              <LazyCharterView lang={lang} onNavigate={navigate} />
+            )}
+          </Suspense>
+        )}
+      </main>
+
+      <Footer lang={lang} onNavigate={navigate} />
+
+      <SsoModal
+        open={ssoModalOpen}
+        lang={lang}
+        identity={identity}
+        auth0LoginUrl={getAuth0LoginUrl()}
+        onConnectLocalSso={connectLocalSso}
+        onDisconnectSso={disconnectSso}
+        onClose={() => setSsoModalOpen(false)}
+      />
+    </div>
+  );
+}

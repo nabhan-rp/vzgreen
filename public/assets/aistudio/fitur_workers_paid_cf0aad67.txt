@@ -1,0 +1,1451 @@
+Secure billing
+Upgrade to Workers Paid
+Order summary
+Workers Paid Plan
+
+Gemini
+Percakapan baru
+Koleksi
+Gambar
+Dijadwalkan
+Pelajar
+
+Skip to main content
+Remix vz.gay -> VZ AI Landingpage
+Gemini
+Remixed "vz.gay"
+Checkpoint
+Buat untuk 1 layanan lagi, kali ini untuk ai.vz.gay, namun ini membuatnya dalam bentuk landing page simple / minimalis saja duu, karena nati portal untuk UI chat sama ai nya di subdomain chat.ai.vz.gay (sama seperti pertamakali peluncuran chatgpt pakai domain openai) untuk saat ini sama statusnya masih dalam pegembangan, tapi bikin aja dulu landing page nya suapay tidak 404 atau 522
+Gemini 4 Hydrogen
+Ran for 32s
+
+Action history
+Which visual aesthetic should the ai.vz.gay landing page use?
+Lewati ke konten utamaBantuan aksesibilitas
+Mode AI
+Semua
+Gambar
+Video
+Berita
+Lainnya
+
+
+
+Rangkaian percakapan baru
+
+Telusuri rangkaian pesan
+Langsung ke setelan
+Notebook
+
+Tambahkan notebook
+
+Notebook UNUL-Lang
+
+Untitled notebook
+
+Epistemology and Cultural Hegemony in PMII Student Resistance
+
+Tampilkan lebih banyak
+Terbaru
+
+Peertube Alternative Serverless
+
+
+Peertube Serverless
+
+
+Berapa Limit Cloudflare Send Mail
+
+
+Berapa Limit Cloudflare Send Mail
+
+
+Aplikasi Untuk Anak Ekonomi
+
+
+Apa Itu Lisensi Mit
+
+
+Apakah Open Street Map Berbayar
+
+
+Apakah Open Street Map Gratis
+
+
+Wowonder Installation Size
+
+
+Limit Verif Device Antigravity
+
+Setelan
+peertube alternative serverless
+Untuk menggantikan PeerTube dengan arsitektur serverless (tanpa perlu mengelola atau menyewa VPS permanen yang menyala 24/7), pilihan terbaiknya bergantung pada apakah Anda menginginkan solusi open-source yang di-deploy sendiri ke object storage atau layanan managed berbasis API:
+Jika tujuan utama Anda adalah biaya murah dan kendali penuh tanpa server, gunakan Subatic (atau kombinasi penyimpanan S3 + static frontend), sedangkan jika Anda mengutamakan kemudahan tanpa perlu mengurus proses transcoding video, pilih Cloudflare Stream.
+1. Opsi Open-Source & Self-Hosted Serverless
+PeerTube membutuhkan PostgreSQL, Redis, dan CPU besar untuk transcoding, sehingga sulit dijalankan secara serverless. Alternatif open-source yang jauh lebih ringan:
+Subatic. Proyek open-source minimalis yang dirancang khusus untuk berjalan secara serverless di atas object storage yang kompatibel dengan S3 (seperti Cloudflare R2, Backblaze B2, atau AWS S3). Video di-transcode menjadi format HLS terlebih dahulu, lalu di-host sebagai file statis yang bisa langsung di-embed atau diputar tanpa backend aktif. 
+
+Reddit
+·r/selfhosted
+Arsitektur Statis (S3 / Cloudflare R2 + Video.js / Plyr). Jika tidak membutuhkan fitur sosial atau federasi ActivityPub milik PeerTube, Anda cukup mengunggah file video (MP4 atau HLS .m3u8) ke Cloudflare R2 (gratis biaya egress/bandwidth) dan menampilkannya lewat static site generator dengan pemutar video HTML5 standar.
+2. Opsi Managed Serverless Video (Pay-as-you-go)
+Jika tidak ingin repot mengurus encoding video secara lokal sebelum diunggah, layanan berikut menangani penyimpanan, transcoding, hingga CDN secara otomatis tanpa manajemen server:
+Cloudflare Stream. Layanan video streaming serverless yang menggabungkan penyimpanan, encoding otomatis, dan pengiriman CDN global berlatensi rendah. Anda hanya membayar berdasarkan menit video yang disimpan dan ditonton. 
+
+WebCatalog
+ +1
+Bunny Stream. Alternatif berbiaya sangat terjangkau dengan sistem penyimpanan terintegrasi, transcoding otomatis ke berbagai resolusi, dan pemutar video siap pakai tanpa biaya server bulanan tetap. 
+
+SmartVideo by Swarmify
+Cloudinary. Platform manajemen media berbasis API yang mengotomatiskan konversi video dan distribusi global tanpa perlu mengelola infrastruktur server. 
+
+Cloudinary
+3. Opsi Terdesentralisasi (Tanpa Server Pribadi)
+Odysee / LBRY. Platform berbagi video open-source berbasis jaringan peer-to-peer dan blockchain yang memungkinkan Anda mengunggah dan mendistribusikan video tanpa perlu menyewa atau merawat server sendiri. 
+Perbandingan Singkat
+Alternatif 
+Tipe	Biaya Infrastruktur	Dukungan Federasi (ActivityPub)	Cocok Untuk
+Subatic
+Open-source (S3)	Sangat murah (bayar penyimpanan S3/R2)	Tidak	Self-hosting minimalis tanpa VPS
+Cloudflare Stream
+Managed Serverless	Pay-as-you-go (per menit)	Tidak	Aplikasi web & embed skala global
+Bunny Stream
+Managed Serverless	Pay-as-you-go (per GB)	Tidak	Hosting video budget rendah tanpa maintenance
+Odysee
+Terdesentralisasi	Gratis	Tidak (Jaringan LBRY)	Publikasi publik tanpa mengelola infrastruktur
+Bisa beri tahu saya kebutuhan utama Anda, seperti:
+Apakah wajib open-source / self-hosted atau boleh layanan managed berbayar?
+Apakah membutuhkan fitur federasi (ActivityPub) atau cukup untuk embed dan streaming video biasa?
+Saya bisa bantu merancang arsitektur atau merekomendasikan setup yang paling pas dengan anggaran Anda.
+
+
+
+
+
+
+
++2
+
+SmartVideo by Swarmify
+How to Host Videos Without YouTube (2026 Alternatives)
+April 30, 2026 — # How to Host Videos Without YouTube: 7 Real Alternatives for 2026 * How Do You Self-Host Video on Your Own Site? * What Are the T...
+
+
+Reddit
+·
+r/selfhosted
+Subatic : Extremely simple video sharing platform
+August 5, 2024 — Subatic is a tool for self-hosting videos to share across the internet. It's still in its early stages, but offers many features, ...
+
+WebCatalog
+Top PeerTube alternatives
+Explore similar apps and alternatives, ranked based on their features, categories, and use cases. * 네이버 TV Naver TV lets users dis...
+
+Tampilkan semua
+apakah odysee bisa custom domain , self host , atau whitelable?
+Secara bawaan (native), Odysee.com tidak menyediakan fitur custom domain maupun white-label di dalam pengaturan akun kreatornya. Namun, karena seluruh kode sumber Odysee bersifat open-source (lisensi MIT), Anda bisa melakukan self-host, mengganti branding (white-label), dan memasang domain sendiri secara teknis. 
+
+GitHub
+ +1
+Rincian untuk masing-masing kebutuhan Anda adalah sebagai berikut:
+1. Custom Domain & White-Label (Lewat Self-Hosting Frontend)
+Jika Anda menggunakan platform resmi odysee.com, alamat channel Anda akan selalu berada di bawah domain mereka (misalnya ://odysee.com), dan tampilan pemutar (embed) tetap membawa logo Odysee.
+Untuk mendapatkan custom domain dan tampilan white-label penuh:
+Deploy Frontend Sendiri. Anda bisa mengunduh kode antarmuka resmi dari repositori Odysee Frontend di GitHub. 
+Kustomisasi Tampilan. Kode frontend tersebut ditulis menggunakan TypeScript/React. Anda bebas mengubah logo, warna, nama platform, hingga menyaring konten agar hanya menampilkan video dari channel Anda saja, lalu menghostingnya di domain pribadi (misalnya ://domainanda.com). 
+
+GitHub
+ +2
+Tanpa Perlu Simpan File Video. Frontend buatan Anda ini tetap bisa terhubung langsung ke jaringan terdesentralisasi LBRY / backend Odysee untuk menarik streaming video, sehingga Anda tidak perlu menyewa penyimpanan besar. 
+
+GitHub
+ +1
+2. Self-Host Infrastruktur Penuh (Full Stack)
+Jika tujuan Anda adalah memisahkan diri sepenuhnya dari server Odysee resmi:
+Tidak lagi Serverless. Meskipun kode API (Odysee API di GitHub) dan server pemutar (Odysee Player Server di GitHub) tersedia secara terbuka, menjalankannya secara penuh membutuhkan VPS atau dedicated server dengan kapasitas penyimpanan besar (disk cache hingga ratusan GB) serta node blockchain LBRY.
+Kompleksitas Tinggi. Menjalankan full stack Odysee jauh lebih rumit dan memakan biaya server dibandingkan menjalankan PeerTube. 
+
+GitHub
+ +1
+Kesimpulan Praktis
+Jika Anda ingin tetap serverless namun butuh custom domain dan white-label, Odysee kurang cocok kecuali Anda mau repot memodifikasi kode React frontend-nya dan tetap bergantung pada jaringan publik LBRY (di mana semua video bersifat publik dan tidak bisa diprivasi). 
+
+GitHub
+ +2
+Untuk kontrol penuh, privasi video, custom domain, dan arsitektur serverless yang sesungguhnya, mengunggah video ke Cloudflare R2 / Bunny Stream lalu menampilkannya di web statis Anda sendiri tetap jauh lebih praktis.
+Beri tahu saya jika Anda ingin membahas lebih lanjut mengenai:
+Sifat konten (video publik bebas akses atau video privat/berbayar seperti kursus)
+Kebutuhan interaksi (apakah butuh kolom komentar, sistem akun pengguna, atau cukup pemutar video saja)
+Saya bisa bantu pilihkan kombinasi tools yang paling efisien untuk skenario tersebut.
+
+
+
+
+
+
++3
+
+GitHub
+GitHub - OdyseeTeam/odysee
+Customization and troubleshooting * Create a server with a domain name and a reverse proxy. Clone this repo. * Make any customizat...
+
+
+GitHub
+OdyseeTeam/odysee-api: API server for Odysee
+This is the API server used by Odysee, mostly acting as a bridge between web and the blockchain.
+
+
+GitHub
+CONTRIBUTING.md - OdyseeTeam/odysee-frontend
+This application is primarily written in JavaScript, utilizing React and Redux for UI and application state. The project comes wit...
+
+Kalau tidak perlu full yang fronte end nya doang dari odysee itu berari file disimpan di odysee ? berarti tidak perlu s3 storage dan bisa serverless? seperti di cloudflare workers atau pages dan ga perlu binding r2, d1, kv?
+Ya, tepat sekali. Jika Anda hanya menjalankan bagian frontend-nya saja, file video tetap tersimpan di jaringan LBRY/Odysee dan Anda tidak perlu menyewa S3, R2, D1, maupun KV sama sekali.
+Namun, ada satu catatan teknis penting mengenai cara deploy-nya ke Cloudflare:
+1. Cara Kerja Penyimpanan & Database
+Penyimpanan Video Gratis: Saat Anda mengunggah video ke akun Odysee biasa, file tersebut didistribusikan ke jaringan peer-to-peer LBRY dan di-cache oleh CDN milik Odysee. Frontend Anda hanya memanggil alamat stream-nya saja, sehingga nol biaya storage di sisi Anda.
+Tanpa Database (D1 / KV): Semua metadata video, judul, deskripsi, jumlah tayangan, hingga komentar ditarik langsung melalui API publik milik Odysee (api.odysee.com / jaringan LBRY) langsung dari browser pengunjung. Anda tidak butuh D1 atau KV.
+2. Bisakah di-Deploy ke Cloudflare Pages / Workers?
+Secara teknis bisa berjalan serverless, tetapi butuh sedikit penyesuaian pada kode repositori resmi:
+Kendala Bawaan (Node.js Server): Berdasarkan dokumentasi resmi di Odysee Frontend GitHub, setelah proses build selesai, aplikasi ini secara bawaan menjalankan server Node.js kecil (./web/index.js di port 1337) untuk menangani routing dan menyuntikkan tag SEO (OpenGraph/meta tags saat link video dibagikan ke media sosial). 
+
+GitHub
+Solusi untuk Cloudflare Pages (Statis Penuh): Anda bisa memodifikasi konfigurasi build (Webpack) agar menghasilkan file statis murni (HTML/JS/CSS SPA) yang bisa langsung di-deploy gratis ke Cloudflare Pages tanpa server apa pun. Konsekuensinya, fitur preview thumbnail/judul otomatis saat link dibagikan ke WhatsApp atau X tidak akan muncul karena tidak ada proses Server-Side Rendering (SSR). 
+
+YouTube
+·IdeaSpot
+Solusi dengan Cloudflare Workers: Jika tetap ingin preview link media sosial berfungsi, Anda bisa memindahkan logika penyuntikan meta tag dari ./web/index.js ke dalam script Cloudflare Workers yang tetap berjalan 100% serverless dan gratis (dalam batas kuota harian Workers).
+3. Batasan yang Perlu Diingat
+Meskipun arsitektur ini benar-benar gratis dan serverless, perlu diingat bahwa:
+Semua video yang diunggah ke jaringan Odysee bersifat publik (siapa saja bisa mencarinya di odysee.com utama, bukan hanya di domain Anda).
+Anda bergantung pada kebijakan serta ketersediaan server API dan CDN milik Odysee di masa depan.
+Apakah Anda berencana membangun situs portal video penuh (dengan halaman beranda, pencarian, dan daftar channel seperti Odysee) atau cukup halaman katalog sederhana yang menampilkan video dari satu channel tertentu saja?
+Jika hanya untuk satu channel, saya bisa buatkan contoh kode frontend ringan (HTML/JS statis) yang langsung menarik video dari API Odysee tanpa perlu repot memodifikasi repositori besar mereka.
+Coba tanpa personalisasi
+
+
+
+
+
+
+
+GitHub
+OdyseeTeam/odysee-frontend: The code that runs ...
+Create a server with a domain name and a reverse proxy https to port 1337. * Install pm2 , node 22.x, and pnpm (or enable Corepack...
+
+
+YouTube
+·
+IdeaSpot
+Cloudflare Pages: Build a Static Website in Minutes (Free)
+especially for static sites, Cloudflare Pages has limits, including a 25MB file size limit and a 20,000 file limit per site. Howev...
+
+2m
+situs sosial media video sharing seperti youtube yang terdesentralisasi tapi dibangun serverless di atas infrastruktur cf
+Untuk membangun situs sosial media video sharing terdesentralisasi seperti YouTube secara 100% serverless di atas infrastruktur Cloudflare, pendekatan terbaiknya bukan menggunakan PeerTube (yang terikat arsitektur server tradisional), melainkan memanfaatkan protokol terdesentralisasi modern seperti Nostr atau AT Protocol (Bluesky).
+Jika Anda mencari aplikasi siap pakai (turnkey) atau arsitektur referensi paling matang untuk dibangun di Cloudflare, ekosistem Nostr + Blossom adalah pilihan paling praktis karena seluruh logika sosial (akun, komentar, like, subscribe) dan penyimpanan video berjalan murni tanpa server (stateless/serverless).
+1. Ekosistem Nostr + Blossom (Paling Siap & 100% Serverless)
+Nostr memisahkan identitas pengguna dan data interaksi (berupa event kriptografi) dari file media. Anda tidak perlu membuat sistem login, database pengguna, atau sistem komentar sendiri.
+Platform Referensi / Aplikasi Siap Pakai: Proyek seperti Flare atau Zap.stream adalah klien video mirip YouTube/Twitch yang berjalan di atas Nostr. Anda bisa meng-hosting frontend-nya sebagai aplikasi web statis (SPA) di Cloudflare Pages. 
+
+Cloudflare
+ +1
+Identitas & Interaksi Sosial: Pengguna login menggunakan ekstensi Nostr (seperti Alby atau nos2x). Data komentar, like, dan daftar subscribe ditarik langsung dari Nostr Relays publik. Jika ingin menjalankan relay sendiri di Cloudflare, Anda bisa men-deploy Nosflare (Nostr relay serverless yang berjalan di atas Cloudflare Workers dan Durable Objects). 
+Penyimpanan & Streaming Video (Blossom): Untuk menyimpan file video milik pengguna secara terdesentralisasi di atas Cloudflare, ekosistem Nostr menggunakan standar Blossom atau NIP-96. Layanan seperti Blosstr dan NostrMedia menggunakan jaringan CDN Cloudflare untuk menyajikan file video secara streaming via HTTP range requests tanpa perlu server transcoding rumit. Jika ingin membangun node penyimpanan sendiri, Anda cukup memasang Cloudflare Workers + R2 sebagai server Blossom. 
+2. Ekosistem AT Protocol / Bluesky (Serverless AppView)
+Jika Anda menyukai model federasi seperti Bluesky, AT Protocol memungkinkan pembuatan aplikasi video terdesentralisasi di mana data pengguna tetap tersimpan di Personal Data Server (PDS) masing-masing.
+Contoh Proyek: Dalam ekosistem ATProto, sudah ada aplikasi video seperti Spark dan Streamplace.
+Arsitektur di Cloudflare: Cloudflare memiliki panduan resmi untuk menjalankan aplikasi ATProto secara serverless (Cloudflare Serverless ATProto) menggunakan kombinasi Cloudflare Workers, D1 (untuk indexing feed video), KV, dan Durable Objects. Namun, dibanding Nostr, ATProto jauh lebih kompleks untuk diimplementasikan dari nol karena membutuhkan proses sinkronisasi firehose data jaringan. 
+
+Cloudflare Blog
+ +1
+3. Blueprint Arsitektur Jika Membangun Sendiri di Cloudflare
+Jika Anda ingin merakit platform video sosial white-label Anda sendiri sepenuhnya di ekosistem Cloudflare, berikut susunan komponen serverless-nya:
+Komponen Fitur	Layanan Cloudflare	Peran & Cara Kerja
+Antarmuka Web (UI)	Cloudflare Pages	Meng-hosting aplikasi React/Vue/Svelte (gratis bandwidth tak terbatas).
+Akun, Komentar & Sosial	Nostr Protocol (atau Workers + D1)	Menggunakan kunci kriptografi Nostr agar akun terdesentralisasi tanpa database user lokal.
+API & Logika Backend	Cloudflare Workers	Menangani otorisasi unggahan (signed URLs), moderasi konten, dan injeksi meta tag SEO.
+Penyimpanan & Streaming	Cloudflare R2 (atau Stream)	Menyimpan file video MP4/HLS dengan biaya egress (bandwidth keluar) Rp 0 di R2.
+Perbandingan Singkat: Nostr vs ATProto di Cloudflare
+Pilih Nostr + Blossom jika ingin nol biaya database, arsitektur paling ringan (bahkan bisa berjalan hanya dari Cloudflare Pages tanpa Workers/D1 jika menumpang relay & server Blossom publik), serta bebas sensor.
+Pilih AT Protocol jika membutuhkan algoritma rekomendasi feed yang kompleks dan struktur data relasional yang rapi (membutuhkan Workers, D1, dan Durable Objects). 
+
+Cloudflare Blog
+Apakah Anda berencana meng-hosting video pengguna sendiri (menggunakan kuota Cloudflare R2/Stream milik Anda) atau murni menjadi antarmuka klien (seperti Odysee/Nostr client) di mana video di-hosting oleh jaringan/pengguna lain?
+Beri tahu saya juga jika Anda ingin melihat contoh arsitektur kode untuk menggabungkan Cloudflare Pages + Nostr + R2.
+
+
+
+
+
+
+
++4
+
+Cloudflare Blog
+Serverless Statusphere: a walk through building serverless ATProto ...
+This is a full-featured atproto app running entirely on Cloudflare with zero servers and minimal ops overhead. Workers run your co...
+
+
+Cloudflare
+Cloudflare Pages - Platform Full-Stack Tanpa Server
+Diterjemahkan — Cloudflare Pages adalah platform tanpa server yang memungkinkan Anda membangun, berkolaborasi, menguji, dan menyebarkan aplikasi d...
+
+
+Cloudflare
+Cloudflare Stream | Serverless video delivery
+# Benefits of Cloudflare Stream * Unified and simplified infrastructure Store and deliver video from a single pipeline. Stream aut...
+
+Sebetulnya bebas aja sih, tidak ada batasan kalau file harus dimiliki sendiri atau tidak contohnya seperti https://files.vz.gay
+Berdasarkan contoh referensi situs VZ Files (files.vz.gay)—yang berfungsi sebagai layanan berbagi file langsung (direct file transfer/hosting minimalis)—berikut adalah cara kerja dan arsitektur paling tepat jika Anda ingin menerapkan konsep serupa untuk platform video sharing terdesentralisasi di atas Cloudflare. 
+(Catatan: Situs files.vz.gay tidak dapat diakses isinya secara penuh di luar judulnya, sehingga analisis ini didasarkan pada konsep layanan transfer/hosting file minimalis seperti situs tersebut).
+Jika Anda tidak mempermasalahkan lokasi fisik penyimpanan file video (boleh di R2 milik sendiri maupun di server publik/pihak ketiga), maka menggabungkan frontend statis (Cloudflare Pages) dengan protokol penyimpanan terdesentralisasi (seperti Blossom/Nostr atau IPFS) adalah pendekatan yang paling efisien dan bebas biaya infrastruktur besar.
+1. Konsep "Bring Your Own Storage" (BYOS) ala Blossom / Nostr
+Agar platform Anda terasa seperti YouTube yang terdesentralisasi namun tetap serverless di Cloudflare, Anda bisa menerapkan pola yang dipakai oleh klien video Nostr (seperti Flare atau Amethyst):
+Identitas & Interaksi Sosial Tanpa Server. Pengguna tidak membuat akun di server Anda, melainkan login menggunakan kunci kriptografi Nostr (browser extension seperti Alby atau nos2x). Data upload video (judul, deskripsi, thumbnail, dan tautan file) dipublikasikan sebagai event teks ringan (NIP-71 untuk video) ke jaringan Nostr Relays publik.
+Penyimpanan File Fleksibel (Bebas Lokasi). Saat pengguna mengunggah video melalui situs Anda, frontend di Cloudflare Pages langsung mengunggah file video tersebut ke Blossom Server pilihan pengguna (bisa menggunakan server publik gratis seperti blossom.primal.net, server komunitas, atau server Cloudflare R2 milik pengguna itu sendiri).
+Pemutaran Video Langsung. Situs Anda hanya membaca metadata dari Nostr Relay, mengambil tautan URL video MP4/WebM dari metadata tersebut, lalu memutarnya langsung di browser pengunjung menggunakan pemutar HTML5 standar.
+2. Perbandingan Dua Opsi Implementasi di Cloudflare
+Jika Anda ingin membangunnya sekarang, pilih salah satu dari dua jalur arsitektur berikut sesuai tingkat kontrol yang Anda inginkan:
+Aspek	Jalur A: Klien Murni (Zero Cost)	Jalur B: Hybrid (Cloudflare R2 + Nostr)
+Layanan Cloudflare	Hanya Cloudflare Pages (Statis)	Cloudflare Pages + Workers + R2
+Biaya Operasional	Rp 0 selamanya	Gratis hingga 10 GB (R2), bayar per GB setelahnya
+Tempat File Video	Server Blossom publik / IPFS / Odysee	Bucket Cloudflare R2 milik Anda (egress Rp 0)
+Moderasi Konten	Filter di sisi tampilan (client-side)	Kendali penuh (bisa hapus file & blokir upload)
+Kecepatan Streaming	Bergantung pada server pilihan pengguna	Sangat cepat (lewat jaringan CDN Cloudflare global)
+3. Alur Teknis (Jalur Hybrid: Pages + Workers + R2)
+Jika Anda ingin menyediakan fasilitas upload langsung di situs Anda mirip seperti files.vz.gay namun khusus video sosial:
+Frontend (Cloudflare Pages): Aplikasi web (React/Vue/Svelte/Vanilla JS) yang menampilkan feed video dan halaman pemutar.
+Upload Otorisasi (Cloudflare Workers): Saat pengguna memilih file video, frontend meminta Presigned URL ke Cloudflare Workers. Workers mengecek ukuran file/kunci Nostr pengguna, lalu memberikan izin unggah sementara.
+Direct Upload ke R2: Browser pengguna mengunggah file video langsung ke bucket Cloudflare R2 tanpa melewati Workers (sehingga tidak terkena batas memori/CPU Workers).
+Publikasi Sosial (Nostr Relay): Setelah unggahan ke R2 selesai, browser pengguna menandatangani pesan (Nostr Event) berisi link R2 tersebut dan mengirimkannya ke Nostr Relays. Video langsung muncul di beranda situs Anda dan bisa dikomentari oleh pengguna lain.
+Apakah Anda tertarik untuk melihat contoh kode implementasi (misalnya skrip Cloudflare Worker untuk presigned URL R2 dan integrasi upload Nostr), atau ingin rekomendasi proyek open-source siap pakai yang bisa langsung di-deploy ke Cloudflare Pages?
+
+
+
+
+lebih baik mana kalau pakai odessy buat simpan videonya atau user bisa pilih ke r2, oddesy, nostr, fembed, dll?
+Pilihan terbaik adalah membuat opsi penyimpanan yang fleksibel (multi-storage / Bring Your Own Storage) di atas protokol Nostr, di mana pengguna bisa memilih mengunggah langsung ke Cloudflare R2 (atau server Blossom/Nostr) maupun menautkan video eksternal seperti Odysee.
+Mengandalkan Odysee saja sebagai satu-satunya tempat penyimpanan kini memiliki risiko keandalan dan keterbatasan teknis, sementara sistem multi-storage memberi Anda arsitektur serverless yang tahan banting dan berbiaya sangat rendah.
+1. Kelemahan Jika Hanya Mengandalkan Odysee
+Meskipun Odysee menyediakan penyimpanan gratis tanpa batas untuk video publik, menjadikannya satu-satunya tulang punggung platform Anda memiliki beberapa kendala:
+Alur Upload yang Terputus: Odysee tidak menyediakan API terbuka yang mudah digunakan untuk unggah langsung dari web pihak ketiga tanpa autentikasi dompet LBRY yang rumit. Pengguna Anda harus membuka odysee.com, mengunggah video di sana, menyalin tautannya, lalu menempelkannya ke situs Anda.
+Ketergantungan Layanan Eksternal: Layanan streaming pihak ketiga seperti Fembed bahkan sudah lama tutup, dan platform terdesentralisasi berbasis blockchain sering mengalami perubahan kebijakan atau gangguan pada gateway CDN publiknya.
+Tidak Ada Privasi: Semua video di Odysee otomatis bersifat publik dan muncul di pencarian situs utama mereka.
+2. Keunggulan Arsitektur Multi-Storage (Nostr + R2 + External Embeds)
+Dengan menjadikan Nostr sebagai lapisan sosial (akun, komentar, like, feed) yang di-hosting di Cloudflare Pages, Anda bisa mendukung berbagai sumber video sekaligus dalam satu pemutar:
+Direct Upload ke Cloudflare R2 / Blossom: Pengguna cukup menekan tombol Upload di situs Anda. File diunggah langsung ke bucket Cloudflare R2 Anda (atau server Blossom pilihan pengguna) menggunakan Presigned URL dari Cloudflare Workers. Video langsung terputar mulus lewat pemutar HTML5 standar (Video.js / Plyr) dengan bandwidth gratis dari Cloudflare.
+Import / Embed dari Odysee & Platform Lain: Jika pengguna tidak ingin memakai kuota penyimpanan R2 atau sudah punya video di Odysee/YouTube/IPFS, mereka cukup menempelkan URL-nya. Aplikasi frontend Anda otomatis mendeteksi domain tautan tersebut dan memuat iframe embed atau aliran stream-nya.
+Perbandingan Kedua Pendekatan
+Aspek	Khusus Odysee Saja	Multi-Storage (R2 + Blossom + Odysee Embed)
+Pengalaman Upload	Harus upload di situs Odysee dulu, lalu salin link	Bisa langsung drag & drop di situs Anda, atau tempel link
+Keandalan Link	Bergantung penuh pada server & CDN Odysee	Tinggi (jika satu sumber mati, sumber lain tetap jalan)
+Biaya Infrastruktur	Rp 0	Rp 0 (menggunakan free tier R2 10 GB + server Blossom publik)
+Tampilan Pemutar	Terkunci menggunakan player bawaan Odysee	Bisa pakai player HTML5 white-label penuh untuk file R2/Nostr
+Kompleksitas Kode	Sangat mudah	Sedikit lebih kompleks (butuh logika deteksi jenis URL pemutar)
+Kesimpulan Praktis
+Gunakan Cloudflare R2 + Blossom (Nostr) sebagai opsi penyimpanan utama agar pengguna merasakan pengalaman mengunggah langsung seperti di YouTube dengan tampilan white-label penuh, lalu sediakan kolom "Tempel URL Eksternal (Odysee / MP4 / HLS)" sebagai opsi gratis tanpa batas penyimpanan bagi pengguna yang ingin meng-hosting videonya di tempat lain.
+Apakah Anda ingin saya buatkan:
+Contoh struktur kode frontend (HTML/JS) yang bisa memutar video R2/Nostr dan embed Odysee secara otomatis dalam satu pemutar?
+Panduan setup Cloudflare Workers + R2 untuk fitur direct upload tanpa biaya server?
+Beri tahu bagian mana yang ingin Anda mulai bangun lebih dulu.
+
+
+
+
+Langsung ke perintah sebelumnya
+Tanyakan apa saja
+
+
+
+
+Match vz.gay design with Light/Dark mode
+What level of interactivity should the landing page include for chat.ai.vz.gay while it is in development?
+All of this: Static chat preview mockup plus status modal 2 Minimalist hero and roadmap cards only 3 Interactive waitlist or notify-me form 4 Working live AI chat preview box. But optimize compatibility for deploy on cloudflare pages (.pages.dev) not worker (.workers.dev) biar ga makan jatah kuota penghitungan jumlah workers dan hanya untuk host static files landing page doang
+How should language support and vz.gay ecosystem links be handled?
+Keep bilingual ID/EN and vz.gay links
+Gemini 4 Hydrogen
+Ran for 54s
+Rencana implementasi landing page statis ai.vz.gay (termasuk kesiapan portal chat.ai.vz.gay dan optimasi deployment khusus Cloudflare Pages .pages.dev tanpa Workers) sudah siap untuk Anda tinjau.
+Proceed with
+
+Implementation plan
+Gemini 4 Hydrogen
+Ran for 2m 43s
+
+Action history
+Here are key actions taken for the app:
+
+Edited 32 files
+functions
+cloudflare
+src/components/AdultGateModal.tsx
+src/components/EdgeAndSsoSection.tsx
+src/components/HomeOverview.tsx
+src/components/LegalPage.tsx
+src/components/LiveAndDomainsSection.tsx
+src/components/ServiceDirectory.tsx
+src/components/ServiceIcon.tsx
+src/components/ServiceModal.tsx
+src/components/VzDeskSection.tsx
+src/components/HeroSearch.tsx
+src/data/services.ts
+src/hooks/usePathRouter.ts
+src/hooks/useSsoSession.ts
+wrangler.toml
+public/_redirects
+public/_headers
+public/robots.txt
+public/sitemap.xml
+index.html
+src/assets
+src/data/i18n.ts
+src/data/chatPreview.ts
+src/components/TopBar.tsx
+src/components/HeroSection.tsx
+src/components/ChatPreviewSection.tsx
+src/components/RoadmapSection.tsx
+src/components/WaitlistSection.tsx
+src/components/StatusModal.tsx
+src/components/Footer.tsx
+src/App.tsx
+Built
+Landing page minimalis untuk ai.vz.gay sudah selesai dibuat dengan tampilan selaras ekosistem vz.gay (mode Terang/Gelap/Sistem serta dwibahasa ID/EN), dilengkapi kotak pratinjau chat interaktif untuk chat.ai.vz.gay, modal status pengembangan, peta jalan layanan, tautan ekosistem, dan formulir daftar tunggu lokal.
+Seluruh fungsi server/Cloudflare Workers telah dihapus sehingga hasil build (npm run build → dist/) berupa file statis murni siap deploy ke Cloudflare Pages (.pages.dev) tanpa memakan kuota Workers dan mencegah galat 404/522 pada ai.vz.gay.
+Checkpoint
+ini cuma mau tanya dulu aja, fitur workers paid yang ini bagian ai papakh sama seperti ini:
+Default account (168efe)
+Account home
+Recents
+Domains
+Observability
+Build
+Compute
+AI
+Models
+Workers AI
+AI Gateway
+MCP Portals
+Vectorize
+AI Search
+Agents
+Storage & databases
+Images & Stream
+Realtime
+Protect & connect
+Application security
+Zero Trust
+Networking
+Threats & defense
+Monetize
+Delivery & performance
+Manage account
+Abuse & enforcement
+Settings
+Workers AI
+Support
+Workers AI
+Run LLM and AI inference models with the performance and reliability of Workers
+REST API
+Documentation
+Workers AI and AI Gateway
+Workers AI models run on Cloudflare. AI Gateway supports a wide range of third-party models, and helps you to optimize requests to Workers AI and other providers.
+View all models
+Build your AI application
+Build and deploy a Llama 3 Worker
+Get started with everything you need to run a Llama 3 model from a Worker.
+REST API
+Call Workers AI from any deployment using the REST API.
+Explore Workers Templates
+Speech to text app
+Parse human speech and convert voice recordings into text.
+Image Classification
+Identify and label objects found in images.
+Text Classification
+Categorize unstructured text into groups based on criteria of your choice.
+Vector Embedding App
+Convert text into mathematical vectors so that you can perform text analysis and transformations.
+Browse Model Catalog
+bria/ad-delayer
+Cloudflare
+•
+Image-to-Document
+assemblyai/universal-3-pro
+Cloudflare
+•
+Automatic Speech Recognition
+assemblyai/universal-3.5-pro
+Cloudflare
+•
+Automatic Speech Recognition
+reflection-ai/beam-1.0-501b-a23b
+Cloudflare
+•
+Text Generation
+anthropic/claude-fable-5
+Cloudflare
+•
+Text Generation
+anthropic/claude-fable-5.1
+Cloudflare
+•
+Text Generation
+Browse All Models
+Support
+System status
+Careers
+Terms of Use
+Report Security Issues
+Privacy Policy
+A blue and white pill with a checkmark and an x, representing privacy choicesCookie Preferences
+© 2026 Cloudflare, Inc.Default account (168efe)
+Account home
+Recents
+Domains
+Observability
+Build
+Compute
+AI
+Models
+Workers AI
+AI Gateway
+MCP Portals
+Vectorize
+AI Search
+Agents
+Storage & databases
+Images & Stream
+Realtime
+Protect & connect
+Application security
+Zero Trust
+Networking
+Threats & defense
+Monetize
+Delivery & performance
+Manage account
+Abuse & enforcement
+Settings
+Support
+AI Gateway
+One place to observe, control, and optimize all your AI applications. Connect any provider, track every request, and reduce costs.
+Code Examples
+Learn more
+Opens in a new tab
+A default gateway will automatically be created on your first authenticated request.
+Make a request via the
+run
+to
+workers-ai
+using
+run-curl
+Run wrangler whoami to get your account ID and set CLOUDFLARE_ACCOUNT_ID.
+Run wrangler auth token to get an API token and set CLOUDFLARE_API_TOKEN.
+curl -X POST https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/ai/run
+--header "Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+--header "cf-aig-gateway-id: default"
+--header "Content-Type: application/json"
+--data '{
+"model": "@cf/moonshotai/kimi-k2.6",
+"input": {
+"messages": [
+{ "role": "user", "content": "What is Cloudflare?" }
+]
+}
+}'
+To run the example, create a token with AI Gateway and Workers AI permissions. You can also run wrangler auth token to get an auth token for use with the API.
+Latest models
+View all models
+google
+Gemini 4 Neon
+google
+Gemini 4 Neon is a Gemini 4 model from Google for reasoning, coding and agentic work.
+black-forest-labs
+FLUX.1 Fill [pro]
+black-forest-labs
+FLUX.1 Fill [pro] is Black Forest Labs' professional inpainting and outpainting model. It repaints only the masked part of an image from a text prompt, blending seamlessly with the rest, and can also fill transparent areas or extend an image past its borders.
+topaz
+Proteus 4
+topaz
+Topaz Labs Proteus 4 (prob-4) is a general-purpose precision video enhancer that upscales, denoises and sharpens low to medium quality footage to 1080p or 4K without generating new detail. It is Topaz's recommended default model and costs far less than the generative Starlight models.
+Use a named gateway with custom settings.
+Create a custom gateway
+Add credits to your account to pay for AI usage through Cloudflare.
+Manage credits
+Support
+System status
+Careers
+Terms of Use
+Report Security Issues
+Privacy Policy
+A blue and white pill with a checkmark and an x, representing privacy choicesCookie Preferences
+© 2026 Cloudflare, Inc.Default account (168efe)
+Account home
+Recents
+Domains
+Observability
+Build
+Compute
+AI
+Models
+Workers AI
+AI Gateway
+MCP Portals
+Vectorize
+AI Search
+Agents
+Storage & databases
+Images & Stream
+Realtime
+Protect & connect
+Application security
+Zero Trust
+Networking
+Threats & defense
+Monetize
+Delivery & performance
+Manage account
+Abuse & enforcement
+Settings
+Models
+Support
+Models
+Browse and discover AI models available through Cloudflare
+Documentation
+Launch promo: Clairic 58% off
+Clairic is 58% off at $0.10 per million input tokens until December 1. Clairic Flash is also now available at $0.10 per million input tokens.
+View Clairic
+Search models
+Task Types
+Capabilities
+Authors
+Providers
+date-added
+We found 295 models
+gemini-4-neon
+Google
+Gemini 4 Neon is a Gemini 4 model from Google for reasoning, coding and agentic work.
+Text Generation
+1.048.576
+max context
+Zero data retention
+Third-party
+Terms
+flux-fill-pro
+Black Forest Labs
+FLUX.1 Fill [pro] is Black Forest Labs' professional inpainting and outpainting model. It repaints only the masked part of an image from a text prompt, blending seamlessly with the rest, and can also fill transparent areas or extend an image past its borders.
+Image-to-Image
+Third-party
+Terms
+proteus-4
+Topaz Labs
+Topaz Labs Proteus 4 (prob-4) is a general-purpose precision video enhancer that upscales, denoises and sharpens low to medium quality footage to 1080p or 4K without generating new detail. It is Topaz's recommended default model and costs far less than the generative Starlight models.
+Third-party
+vectorize
+Recraft
+Recraft Vectorize converts a raster image (PNG, JPG or WEBP) into a clean, editable SVG made of shapes. Use it to make logos, icons and illustrations scalable. V1 Pro produces higher-quality vectors.
+Image-to-Image
+Third-party
+z-image-turbo
+Pruna AI
+Z-Image Turbo is Tongyi-MAI's 6B-parameter distilled text-to-image model, served by Pruna. It generates photorealistic images in about 8 steps, renders English and Chinese text well, and supports custom sizes up to 2048×2048.
+Text-to-Image
+Third-party
+rmbg-3.0
+Bria
+Bria's RMBG 3.0 removes the background from an image and returns a PNG cutout with a transparent background, with cleaner edges than RMBG 2.0 on hair, fur, glass, smoke and other fine or see-through detail. In Bria's blind test on 234 hard images it gave the best or tied-best cutout on 185, more than Photoroom, remove.bg, Ideogram, BiRefNet or RMBG 2.0. It is trained only on licensed data and takes a few seconds per image; for speed and high volume use bria/remove-background (RMBG 2.0).
+Image-to-Image
+Third-party
+Terms
+scribe-v3
+ElevenLabs
+ElevenLabs Scribe v3 is ElevenLabs' most accurate speech recognition model for recorded audio, with 90+ languages, speaker diarization for up to 32 speakers, word-level timestamps, audio event tags, keyterm prompting, numbers as digits or words, and secondary languages for mixed-language audio.
+Automatic Speech Recognition
+Third-party
+Terms
+seedream-5.5
+ByteDance
+Seedream 5.5 is ByteDance's image generation and editing model with text prompts, up to 10 reference images, 1K, 1.5K, 2K, or custom pixel-size output, PNG or JPEG output, and native transparent backgrounds.
+Text-to-Image
+Zero data retention
+Third-party
+flux-1.1-pro
+Black Forest Labs
+FLUX1.1 [pro] is Black Forest Labs' fast, reliable text-to-image model. It follows long, detailed prompts closely, renders legible text, and generates custom sizes up to 1440×1440.
+Text-to-Image
+Zero data retention
+Third-party
+Terms
+gpt-6.2-sol
+OpenAI
+OpenAI's go-to model for everyday work, from coding to powering agents at scale. GPT-6.2 Sol offers capable reasoning and tool use across common workflows.
+Text Generation
+1.050.000
+max context
+Zero data retention
+Third-party
+Terms
+gpt-6.2-astra
+OpenAI
+OpenAI's most capable model for the hardest projects, from start to finish. GPT-6.2 Astra supports advanced reasoning, coding, and agentic workflows.
+Text Generation
+1.050.000
+max context
+Zero data retention
+Third-party
+Terms
+kling-v3-motion-control
+Kling
+Kling AI Motion Control 3.0 transfers a reference video's motion to a character image, generating 3–30 seconds when matching the video orientation or up to 10 seconds when matching the image orientation, with optional prompt guidance and 720p or 1080p output.
+Third-party
+Terms
+kling-v2-6-motion-control
+Kling
+Kling AI Motion Control 2.6 transfers a reference video's motion to a character image, generating 3–30 seconds when matching the video orientation or up to 10 seconds when matching the image orientation, with optional prompt guidance and 720p or 1080p output.
+Third-party
+Terms
+lyria-3-pro
+Google
+Google's Lyria 3 Pro model generates full-length MP3 songs from detailed text prompts and optional image prompts.
+Music Generation
+Zero data retention
+Third-party
+lyria-3
+Google
+Google's Lyria 3 model generates 30-second MP3 music clips from text and optional image prompts.
+Music Generation
+Zero data retention
+Third-party
+h3-image-highspeed
+MiniMax
+The faster version of MiniMax H3 Image, with the same text-to-image, multi-reference generation and image editing features, up to 4K output and up to 16 reference images.
+Text-to-Image
+Third-party
+Terms
+h3-image
+MiniMax
+MiniMax's open-weight image model built on H3 for text-to-image, multi-reference generation and image editing, producing realistic detail and strong prompt adherence at up to 4K with up to 16 reference images.
+Text-to-Image
+Third-party
+Terms
+seedance-1-pro-fast
+ByteDance
+A speed- and cost-optimized variant of Seedance 1.0 Pro, delivering roughly 30-60% faster inference at about 60% lower cost while keeping the same capability surface. Suited to rapid iteration, storyboarding, and platform-scale video workloads.
+Text-to-Video
+Third-party
+seedance-1.5-pro
+ByteDance
+ByteDance's joint audio-video model. A dual-branch diffusion transformer generates synchronized native audio and video in a single pass, giving millisecond-precision lip-sync across English, Mandarin, Japanese, Korean, Spanish, Portuguese, Indonesian, and Chinese dialects, plus cinematic camera control and character consistency at up to 1080p.
+Text-to-Video
+Third-party
+seedance-1-pro
+ByteDance
+ByteDance's first-generation cinematic video model. Generates 1080p video from text or images with strong prompt adherence, stable motion, and native multi-shot narrative coherence. Supports first/last-frame image-to-video and image references.
+Text-to-Video
+Third-party
+lyria-3.5
+Google
+Google's Lyria 3.5 model generates full-length MP3 songs from text prompts and optional image prompts.
+Music Generation
+Zero data retention
+Third-party
+kling-v4-image
+Kling
+Kling Image 4.0 is Kling AI's latest image model, generating 2K images from a text prompt and up to 10 reference images, in nine aspect ratios including auto.
+Text-to-Image
+Third-party
+Terms
+speech-2.6-turbo
+MiniMax
+MiniMax Speech 2.6 Turbo is a fast, lower-cost multilingual text-to-speech model with emotion control (including fluent and whisper styles) and support for cloned and designed voices.
+Text-to-Speech
+Third-party
+Terms
+eleven-text-to-sound-v3
+ElevenLabs
+Eleven Sound Effects v3 generates sound effects up to 30 seconds long from a text description, with optional seamless looping.
+Music Generation
+Third-party
+Terms
+Showing 1-24 of 295
+1
+Support
+System status
+Careers
+Terms of Use
+Report Security Issues
+Privacy Policy
+A blue and white pill with a checkmark and an x, representing privacy choicesCookie Preferences
+© 2026 Cloudflare, Inc.
+dan apakah kedepannya setelah upgrade, bisa pakai fitur AI bawaan di workers AI cf? soalnya itu gpt 6 luna murah banget
+fitur_workers_paid.txt
+Gemini 4 Hydrogen
+Ran for 20s
+
+Action history
+Ya, bisa, tetapi ada pemisahan penting antara Workers AI bawaan (Neurons) dan model Third-party di katalog Models Cloudflare yang Anda tempel:
+Yang langsung masuk ke paket Workers Paid ($5/bulan):
+Berdasarkan rincian Order summary di lampiran Anda, paket $5/bulan sudah mencakup 10 juta request/bulan dan Workers AI sebesar 10.000 Neurons/hari (kelebihannya dikenakan +$0.011 / 1.000 Neurons), plus kuota D1, R2, KV, Queues, dan Vectorize.
+Kuota 10K Neurons/hari ini berlaku untuk model native Cloudflare Workers AI (misalnya lini Llama, embedding, klasifikasi teks, speech-to-text bawaan).
+Yang TIDAK otomatis gratis dari langganan $5/bulan (Model Third-party):
+Model di katalog Models yang bertanda Third-party (seperti gpt-6.2-sol, gpt-6.2-astra, gemini-4-neon, claude-fable-5, dan model berbayar pihak ketiga lainnya) tidak dipotong dari kuota $5/bulan atau 10K Neurons/hari.
+Untuk memakai model Third-party lewat Cloudflare AI Gateway (Manage credits / Unified Billing), Anda tetap perlu isi saldo kredit prabayar (AI Gateway Credits) sesuai tarif per token masing-masing model (atau memakai API key sendiri / BYOK lewat AI Gateway).
+Catatan tambahan: untuk sekadar mengakses model katalog via AI Gateway Credits, Anda sebenarnya bahkan bisa mengisi kredit AI Gateway tanpa wajib langganan Workers Paid, namun upgrade Workers Paid ($5/bulan) tetap sangat berguna jika nanti backend chat.ai.vz.gay butuh limit Worker tinggi (10M request/bln), CPU time 30 detik, Durable Objects/D1/R2, serta kuota Workers AI harian.
+Saran untuk ai.vz.gay & chat.ai.vz.gay:
+Biarkan ai.vz.gay tetap murni statis di Cloudflare Pages (0 kuota Worker), lalu gunakan Workers Paid + AI Gateway nanti khusus di chat.ai.vz.gay untuk menggabungkan model gratis/murah berbasis Neurons dengan model Third-party pilihan Anda dalam satu endpoint.
+Checkpoint
+AI neurons di mana letak laman di cf nya?
+kemudian apa fitur2 lain yang bisa dimasimakan dari workers paid untuk VZ AI dan/atau layalan vz lainnya yang di: https://vz.gay/services
+vz ads.vz.gay menfess.vz.gay udah http 200 juga ya
+Gemini 4 Hydrogen
+Ran for 27s
+
+Action history
+Thought for 5 seconds
+Searched the web
+Cloudflare Dashboard where to view Workers AI Neurons usage metrics billing
+Fetched 4 results.Sources include:cloudflare.com, cloudflare.com, cloudflare.com and 1 more.
+Searched the web
+site:vz.gay services
+Fetched 2 results.Sources include:vz.gay, vz.gay
+Thought for 19 seconds
+1. Letak Laman Pemakaian AI Neurons di Cloudflare Dashboard
+Berdasarkan struktur menu di akun Anda (Default account), Anda bisa memantaunya di dua tempat:
+Kuota Harian & Grafik Pemakaian Neurons: Buka menu AI → Workers AI (atau lihat widget ringkasan penggunaan pada Compute → Workers & Pages / tab Observability). Di sana terlihat pemakaian terhadap jatah 10.000 Neurons/hari.
+Rincian Biaya & Overage (jika melewati 10K/hari): Buka Manage account → Billing → Billable Usage, lalu pilih Workers AI untuk melihat grafik harian, potongan kuota gratis, dan estimasi tagihan berjalan (+$0.011 / 1.000 Neurons).
+Kredit Model Pihak Ketiga (Third-party): Buka AI → AI Gateway → Manage credits serta tab Analytics / Logs untuk memantau saldo dan trafik ke model seperti GPT-6 / Gemini / Claude.
+2. Fitur Workers Paid ($5/bln) yang Paling Maksimal untuk VZ AI & Ekosistem vz.gay
+Sesuai rincian kuota pada paket Anda, fitur-fitur berikut bisa langsung dimanfaatkan secara menyeluruh (termasuk untuk ads.vz.gay dan menfess.vz.gay yang kini sudah aktif HTTP 200):
+Workers Compute (10M req/bln · CPU time 30 detik/req) & Build (6 slots · 6.000 menit/bln)
+VZ AI (chat.ai.vz.gay) & platform.vz.gay: Batas CPU 30 detik/request (paket gratis hanya 10ms) krusial untuk streaming SSE jawaban AI, orkestrasi tool-calling, dan gateway API.
+ads.vz.gay: Menyajikan skrip & pemilihan iklan kontekstual di edge dengan latensi rendah tanpa membebani origin server.
+AI Suite: Workers AI (10K Neurons/hari) + Vectorize (50M queried / 10M stored) + AI Search (5M ingestion tokens) + Agents
+menfess.vz.gay & wonderplace.vz.gay: Gunakan model klasifikasi teks ringan Workers AI (memakai jatah gratis 10K Neurons/hari) untuk moderasi otomatis & filter keselamatan TLD .gay sebelum kiriman/obrolan anonim dipublikasikan.
+chat.ai.vz.gay & support.vz.gay (AI Agents Chatbox): Kombinasikan Agents + Vectorize + AI Search untuk membangun RAG (pencarian semantik dokumentasi VZ Desk, FAQ layanan vz.gay, dan memori percakapan jangka panjang).
+search.vz.gay, library.vz.gay, codeplace.vz.gay: Indeks artikel dan katalog template memakai AI Search agar pencarian berbasis makna lebih akurat.
+Durable Objects (1M req/bln · 400K GB-s) & WebSockets
+menfess.vz.gay (ruang chat anonim), chat.vz.gay, talk.vz.gay, & chat.ai.vz.gay: Menangani koneksi WebSocket real-time, typing indicator, rate-limiting per sesi/IP yang presisi, serta state percakapan AI persisten.
+D1 Database (25B reads · 50M writes · 5 GB) & KV (10M reads · 1M writes · 1 GB)
+D1: Menyimpan kiriman menfess.vz.gay, data kampanye/penerbit ads.vz.gay, tiket support.vz.gay, tautan links.vz.gay, dan riwayat thread chat.ai.vz.gay.
+KV: Cache super cepat di edge untuk pemetaan domain klien (*.orgz.top, *.kopi.pw, *.kaca.blog), daftar blokir moderasi, dan konfigurasi iklan aktif ads.vz.gay.
+Queues (1M/bln) & Workflows (500K steps/bln)
+ads.vz.gay & metrics.vz.gay: Menampung antrean event impression / klik iklan dan analitik kunjungan lewat Queues agar pencatatan masuk ke D1 secara batch tanpa memperlambat respons pengguna.
+Workflows: Menjalankan proses latar belakang bertahap (misalnya pemrosesan ringkasan dokumen VZ Desk di chat.ai.vz.gay atau alur verifikasi transaksi pay.vz.gay).
+Browser Rendering (10 jam/bln · 10 concurrent) & Images/Transformations
+menfess.vz.gay, go-blog.vz.gay, desk.vz.gay, links.vz.gay: Menghasilkan gambar pratinjau OpenGraph (shareable menfess card), tangkapan layar link, atau ekspor PDF dari HTML langsung di edge.
+Hyperdrive (Unlimited queries) & Observability (50 GB ingestion/bln)
+Hyperdrive: Jika layanan seperti work.vz.gay, business.vz.gay, atau wiyataxlms.code.vz.gay memakai PostgreSQL/MySQL eksternal di VPS/server jajanserver.com, Hyperdrive mempercepat connection pooling dari Worker ke database Anda tanpa biaya kuota query tambahan.
+Observability: Memantau log, trace, dan galat API lintas chat.ai.vz.gay, ads.vz.gay, dan menfess.vz.gay selama 7 hari retensi.
+(Catatan: Untuk landing page ai.vz.gay di workspace ini sendiri tetap disarankan murni statis di Cloudflare Pages agar tidak menyentuh kuota Worker sama sekali. Jika ingin menambahkan ads.vz.gay dan menfess.vz.gay ke daftar ekosistem pada halaman ai.vz.gay juga, beri tahu saja agar langsung saya perbarui—sementara status resmi di vz.gay/services tentu perlu diperbarui di repo utama vz.gay.)
+Make changes, add new features, ask for anything
+
+/
+
+19
+Finished
+Selengkapnya
+Notebook baru
+Penjelasan Celupan Keamanan VZ Menfess
+Cron Ping Website di Cloudflare Containers
+Cara Menambah Mesin Telusur Custom di Chrome Android
+PeerTube dan Hosting Serverless Cloudflare
+Cara Wajibkan Tanggal Lahir Auth0
+Panduan Training AI di Colab
+Pembuatan Pamflet Promosi Vz.gay
+Casual Greeting
+Mengatasi Durasi Thinking Gemini Neon
+Email Lokal Tanpa VPS Cloudflare
+Percakapan dengan Gemini
+Apakah peertube bisa dihosting serverless di ekosistem cloudflare ?
+
+Tidak bisa dihosting secara serverless murni (seperti menggunakan Cloudflare Workers atau Pages) karena arsitektur PeerTube dirancang untuk lingkungan server tradisional (stateful) dengan beban komputasi berat.   
+Cloudflare
+
+Beberapa hambatan teknis utama yang membuat PeerTube tidak bisa berjalan di platform serverless Cloudflare meliputi:   
+joel.net - JavaScript, ReactJS, Node, Programming and More!
+
+Transcoding Video (FFmpeg): PeerTube bergantung pada biner sistem FFmpeg untuk mengonversi resolusi video dan membuat segmen HLS. Cloudflare Workers berjalan di atas V8 isolates (bukan OS Linux penuh) sehingga tidak bisa menjalankan biner eksternal maupun menangani proses rendering CPU-intensif.   
+joel.net - JavaScript, ReactJS, Node, Programming and More!
+
+Ketergantungan Database & Antrean Khusus: PeerTube mewajibkan PostgreSQL dan Redis (untuk manajemen antrean tugas BullMQ). Layanan serverless Cloudflare seperti D1 (berbasis SQLite) atau KV tidak kompatibel dengan kode bawaan PeerTube tanpa merombak ulang seluruh backend-nya.
+
+Proses Latar Belakang (Long-Running Processes): PeerTube menjalankan tracker WebTorrent dan pekerja federasi ActivityPub yang harus terus aktif (always-on), bertentangan dengan sifat fungsi serverless yang hanya aktif sesaat ketika ada permintaan HTTP.
+
+Arsitektur Hybrid yang Bisa Diterapkan dengan Cloudflare
+Meskipun tidak bisa full serverless, ekosistem Cloudflare sangat efektif digunakan untuk memangkas biaya bandwidth dan penyimpanan PeerTube dengan skema hybrid berikut:
+
+Penyimpanan Video di Cloudflare R2: PeerTube mendukung penuh penyimpanan objek S3. Anda bisa menyewa VPS kecil (untuk menjalankan aplikasi Node.js, PostgreSQL, Redis, dan FFmpeg) lalu menyimpan seluruh file video ke Cloudflare R2 agar bebas biaya egress.
+
+Cloudflare Tunnel: Digunakan untuk menghubungkan instans PeerTube di server lokal atau VPS ke internet secara aman tanpa perlu membuka port publik atau mengonfigurasi reverse proxy yang rumit.
+
+Cloudflare Containers: Jika tetap ingin menjalankan kontainer Docker di infrastruktur Cloudflare, Anda tetap membutuhkan layanan eksternal untuk PostgreSQL dan Redis yang menyala 24/7—yang secara biaya dan pengelolaan umumnya jauh lebih mahal dibandingkan menyewa satu VPS standar yang dipadukan dengan R2.
+
+Bisa sepertinya kalau ada beberapa fitur dihilangkan kemudian pakai layanan api eksternal dan modifikasi kode pakai antigravity
+
+Secara teknis bisa dilakukan, tetapi hasilnya bukan lagi PeerTube utuh melainkan fork kustom yang memerlukan perombakan arsitektur besar-besaran. Menggunakan agentic IDE seperti Antigravity memang sangat mempercepat proses refactoring kode lintas file, namun memindahkan aplikasi monolith Node.js ke lingkungan serverless Cloudflare Workers tetap memiliki tantangan teknis dan biaya tersendiri.   
+Medium
+
+Jika Anda tetap ingin mengeksekusinya, berikut peta perubahan yang harus dilakukan pada kode PeerTube beserta risikonya:
+
+1. Pemetaan Pengganti Komponen (Layanan Eksternal & Cloudflare)
+Transcoding Video (Pengganti FFmpeg): Hapus modul pemrosesan video lokal dan ganti alur upload agar langsung menembak API Cloudflare Stream (atau Mux) yang menangani konversi resolusi dan distribusi HLS secara otomatis.
+
+Database & ORM (Pengganti PostgreSQL/Sequelize): PeerTube sangat bergantung pada fitur spesifik PostgreSQL. Anda harus mengarahkan Antigravity untuk mengganti lapisan database ke Supabase/Neon (via Cloudflare Hyperdrive agar kompatibel dengan Workers) atau menulis ulang skema query agar berjalan di Cloudflare D1 (SQLite).
+
+Antrean Tugas (Pengganti Redis/BullMQ): Ganti sistem job queue bawaan dengan Cloudflare Queues untuk menangani tugas asinkron seperti pengiriman notifikasi atau pemrosesan metadata.
+
+Pemangkasan Fitur P2P & Live: Hapus tracker WebTorrent dan server RTMP internal karena protokol stateful tersebut tidak bisa berjalan di atas Workers.
+
+2. Tantangan Utama yang Perlu Dipertimbangkan
+Kompatibilitas Runtime Workers: Meskipun Cloudflare Workers mendukung nodejs_compat, banyak pustaka bawaan PeerTube (seperti Express, manajemen filesystem lokal, dan modul kriptografi tertentu) harus ditulis ulang ke standar Web API atau framework ringan seperti Hono.
+
+Putusnya Jalur Update Resmi: Setelah kode dimodifikasi secara masif oleh agen AI, repositori Anda akan terputus dari upstream PeerTube. Setiap ada celah keamanan baru di PeerTube, Anda harus menambalnya secara manual.
+
+Biaya API Eksternal vs. VPS: Layanan seperti Cloudflare Stream mematok biaya berdasarkan menit video yang disimpan dan ditayangkan. Untuk trafik menengah ke atas, tagihan API transcoding bisa jauh melampaui biaya sewa satu VPS standar.
+
+Apabila tujuan utama Anda adalah memiliki platform berbagi video serverless yang hemat biaya di ekosistem Cloudflare tanpa membutuhkan protokol federasi ActivityPub milik PeerTube, membangun aplikasi video sharing ringan dari nol menggunakan Antigravity (berbasis Hono/Next.js + D1 + R2) umumnya jauh lebih bersih dan mudah dirawat daripada membedah dan membuang sebagian besar kode lama PeerTube.
+
+Kalau vps, berapa spesifikasi minimalnya dan bisakah pakai perlindungan ddos dan caching pakai ekosistem cloudflare
+
+Spesifikasi minimal mutlak VPS untuk PeerTube adalah 1 vCPU dan 1,5 GB RAM, dan ekosistem Cloudflare bisa digunakan sepenuhnya untuk perlindungan DDoS serta caching dengan aturan teknis tertentu.   
+JoinPeerTube
+
+1. Spesifikasi VPS PeerTube (Minimal vs. Ideal)
+Meskipun PeerTube bisa menyala di spesifikasi paling dasar, proses transcoding video (FFmpeg) sangat menguras CPU dan RAM. Berikut pembagian spesifikasinya:   
+Swify.io
+
+Minimal Mutlak (Hanya Uji Coba / Skala Kecil): 1 vCPU, 1,5 GB RAM, kecepatan unggah 20 Mbit/s, dan penyimpanan SSD minimal 30–50 GB. Pada spesifikasi ini, transcoding resolusi tinggi (1080p) berisiko mengalami out-of-memory (OOM), sehingga disarankan hanya mengunggah video yang sudah siap tayang (disable transcoding) atau membatasi resolusi ke 480p/720p.   
+JoinPeerTube
+
+Rekomendasi Praktis (Produksi Ringan): 2–4 vCPU dan 4 GB RAM dengan penyimpanan NVMe SSD minimal 80–100 GB. Spesifikasi ini cukup stabil untuk menjalankan Node.js, PostgreSQL, Redis, Nginx, serta proses transcoding satu per satu tanpa membuat server hang.   
+Swify.io
++ 1
+
+Skala Menengah / Transcoding Intensif: 8 vCPU dan 8 GB RAM jika banyak pengguna mengunggah video secara bersamaan dan konversi resolusi dilakukan langsung di dalam VPS tersebut.   
+Swify.io
+
+2. Perlindungan DDoS & Caching dengan Cloudflare
+Anda bisa memasang Cloudflare di depan VPS PeerTube dengan memanfaatkan fitur berikut:
+
+A. Perlindungan DDoS (Bisa Langsung Dipakai)
+HTTP/HTTPS (Web & API): Aktifkan Proxy (awan oranye) pada DNS domain PeerTube Anda, atau gunakan Cloudflare Tunnel. Ini akan menyembunyikan IP asli VPS Anda dan memitigasi serangan DDoS Layer 3, 4, hingga 7 secara otomatis.   
+ServerStadium
+
+Catatan Khusus Live Streaming (RTMP): Jika Anda mengaktifkan fitur live streaming PeerTube (port 1935), trafik RTMP tidak bisa melewati proxy standar Cloudflare (kecuali berlangganan Cloudflare Spectrum). Anda harus menonaktifkan fitur live atau mengarahkan subdomain khusus RTMP langsung ke IP VPS (awan abu-abu).   
+Noded Cloud
+
+B. Aturan Caching Video (Penting untuk Menghindari Blokir ToS)
+Cloudflare memiliki aturan ketat terkait caching file video berdasarkan lokasi penyimpanan asal (origin):   
+Cloudflare Docs
+
+Jika Video Disimpan di dalam Disk VPS:
+
+Jangan melakukan cache file video di Cloudflare. Terms of Service (CDN Terms) Cloudflare melarang penggunaan CDN gratis/Pro untuk menyimpan cache file video dalam jumlah besar yang berasal dari server eksternal, karena dapat menyebabkan akun dibatasi (throttled) atau ditangguhkan.
+
+Buat Cache Rule di Cloudflare untuk mem-Bypass Cache pada jalur streaming (/static/webseed/* dan /static/streaming-playlists/*), sementara aset antarmuka seperti gambar thumbnail, CSS, dan JS tetap boleh di-cache penuh.   
+Cloudflare Docs
+
+Jika Video Disimpan di Cloudflare R2 (Sangat Disarankan):
+
+100% Diizinkan dan Legal. Berdasarkan ketentuan Developer Platform Cloudflare, menyalurkan dan melakukan cache file video (MP4 maupun segmen HLS) yang berasal dari Cloudflare R2 melalui Custom Domain sepenuhnya diperbolehkan.   
+Cloudflare Docs
+
+Selain bebas biaya egress, mengaktifkan CDN Cache di depan R2 akan memangkas biaya operasi baca (Class B operations) secara drastis karena potongan segmen video HLS (yang ukurannya di bawah batas maksimal cache 512 MB per file) akan disajikan langsung dari server edge Cloudflare terdekat ke penonton.
+
+Tapi itu kan peertopeer harusnya ga perlu banyak resources atau bikin datacenter seperti YouTube atau meta
+
+Benar, P2P di PeerTube memang memangkas kebutuhan bandwidth secara drastis sehingga Anda tidak butuh datacenter seperti YouTube, tetapi P2P hanya menghemat bandwidth distribusi—bukan beban komputasi dan penyimpanan.
+
+Secara teknis, ada tiga alasan mengapa VPS tetap membutuhkan spesifikasi yang layak meskipun memakai teknologi peer-to-peer (WebTorrent):
+
+P2P Hanya Bekerja Saat Video Ramai Ditonton: Fitur P2P di PeerTube berjalan langsung di browser penonton melalui WebRTC. Artinya, penonton hanya ikut menyebarkan (seed) potongan video selama tab browser-nya terbuka. Jika sebuah video hanya ditonton oleh 1 orang pada waktu tertentu (atau video lama yang jarang dibuka), tidak ada peer lain yang membantu, sehingga 100% beban streaming tetap ditarik dari server/R2 Anda.
+
+Proses Transcoding Tetap Dikerjakan Server: Perangkat penonton tidak ikut memproses konversi video. Saat kreator mengunggah satu file mentah (misalnya 1080p ukuran 1 GB), server Anda tetap harus bekerja keras menjalankan FFmpeg untuk memecahnya menjadi berbagai pilihan resolusi (720p, 480p, 360p) agar siap didistribusikan via P2P.
+
+Penyimpanan Permanen (Origin Seeder): Server atau object storage (seperti Cloudflare R2) tetap wajib menyimpan seluruh salinan file video secara permanen sebagai sumber utama (seed abadi) ketika tidak ada satupun penonton yang sedang aktif.
+
+Sebaliknya, keunggulan P2P akan sangat terasa ketika ada lonjakan trafik bersamaan (misalnya 1.000 orang menonton satu video secara serentak). Pada kondisi tersebut, 80% hingga 90% beban bandwidth akan saling ditanggung antar-penonton, sehingga satu VPS kecil pun sanggup melayani ribuan penonton tanpa down—sesuatu yang mustahil dilakukan oleh server streaming konvensional tanpa CDN mahal.
+
+Kalau pakainya disimpan di ipfs file nya ?
+
+PeerTube tidak memiliki integrasi IPFS secara bawaan (native), tetapi file videonya bisa disimpan di jaringan IPFS melalui layanan storage kompatibel S3 atau modifikasi plugin.
+
+Jika Anda ingin menghubungkan PeerTube dengan IPFS, berikut skema penerapan beserta realitas teknisnya:
+
+Cara Praktis Tanpa Ubah Kode (S3-Compatible IPFS): PeerTube mendukung penyimpanan objek berbasis S3 secara bawaan. Anda bisa menggunakan layanan seperti Filebase yang menyediakan endpoint S3 (s3.filebase.com) dengan backend IPFS. Setiap video yang diunggah ke PeerTube akan otomatis dikirim ke bucket S3 tersebut dan di-pin ke jaringan IPFS dengan CID unik.   
+Filebase
++ 1
+
+Kewajiban Pinning (Tetap Butuh Biaya/Ruang Disk): IPFS bukan penyimpanan gratis tanpa batas; file akan terhapus otomatis dari jaringan jika tidak ada node yang menahannya (pinning). Anda harus menyewa layanan pinning komersial (seperti Filebase atau Pinata), atau menjalankan node IPFS sendiri di VPS yang tetap memakan kapasitas disk dan RAM.   
+Filebase
++ 1
+
+Performa Streaming & Ketergantungan Gateway: Browser standar tidak mendukung protokol ipfs:// secara langsung. Penonton tetap memutar video melalui IPFS HTTP Gateway. Jika video jarang ditonton, pencarian node di jaringan IPFS sering menimbulkan jeda buffering awal yang jauh lebih lambat dibandingkan object storage standar.   
+Filebase
+
+Beban Komputasi Tidak Berkurang: Penyimpanan IPFS hanya memindahkan lokasi file mentah dan segmen HLS. VPS Anda tetap harus mengerjakan proses transcoding (FFmpeg), menjalankan database PostgreSQL, dan mengelola antrean Redis.   
+GitHub
++ 1
+
+Secara arsitektur, menggabungkan PeerTube dengan Cloudflare R2 jauh lebih cepat dan hemat biaya untuk streaming HLS dibandingkan IPFS, karena R2 menyalurkan potongan video langsung dari edge CDN tanpa latensi pencarian node P2P—kecuali jika proyek Anda memang mewajibkan ketahanan terhadap sensor (censorship-resistant) dan verifikasi konten berbasis hash (CID).
+
+S3 nya bisa pakai cloudflare r2?
+
+Bisa sepenuhnya secara bawaan (native) tanpa perlu mengubah kode PeerTube, karena Cloudflare R2 mendukung API Amazon S3 termasuk format virtual-hosted-style requests yang diwajibkan oleh PeerTube.   
+Cloudflare Docs
+
+Agar berjalan lancar tanpa kendala playback maupun P2P, perhatikan pengaturan berikut saat menghubungkan PeerTube ke Cloudflare R2:
+
+1. Konfigurasi di production.yaml PeerTube
+endpoint: Isi dengan <ACCOUNT_ID>.r2.cloudflarestorage.com (tanpa awalan https:// dan tanpa nama bucket).   
+Cloudflare Docs
+
+region: Isi dengan 'auto'.   
+Cloudreve
+
+base_url (Custom Domain): Hubungkan subdomain khusus (misalnya media.domainanda.com) ke bucket R2 di dashboard Cloudflare, lalu masukkan URL tersebut ke parameter base_url pada bagian videos, streaming_playlists, dan original_video_files. Ini memastikan penonton mengunduh video melalui CDN Cloudflare dengan biaya egress nol dan caching aktif, bukan langsung ke endpoint API R2.   
+Cloudflare Docs
+
+upload_acl: Biarkan kosong atau sesuaikan pengaturan publik di sisi bucket, karena R2 tidak menerapkan sistem ACL per-objek seperti AWS S3.   
+GitHub
+
+2. Pengaturan Wajib di Dashboard Cloudflare R2
+CORS Policy: Wajib diatur pada menu Settings -> CORS Policy di bucket R2 Anda. Tanpa aturan CORS yang mengizinkan metode GET dan HEAD dari domain utama PeerTube Anda, player HLS dan modul P2P WebTorrent di browser penonton akan gagal memuat segmen video.   
+Cloudreve
+
+R2 API Token: Buat token khusus di menu Manage R2 API Tokens dengan izin Object Read & Write pada bucket terkait untuk mendapatkan Access Key ID dan Secret Access Key yang akan dimasukkan ke konfigurasi PeerTube.   
+Cloudflare Docs
++ 1
+
+Tapi bisa pakai ipfs atau p2p transcoding ada platform nya?
+
+IPFS sendiri hanya berfungsi untuk penyimpanan dan distribusi file (bukan komputasi), tetapi ada jaringan P2P/decentralized transcoding khusus yang bisa dipakai, maupun mekanisme bawaan PeerTube untuk memindahkan beban transcoding keluar dari VPS utama.   
+PeerTube documentation
+
+Berikut pilihan platform dan arsitektur yang tersedia untuk offload proses transcoding:
+
+Livepeer (Jaringan Transcoding P2P/Terdesentralisasi): Livepeer adalah jaringan compute terbuka berbasis GPU yang dioperasikan oleh penyedia node komunitas di seluruh dunia. Anda bisa mengirim video mentah lewat API Livepeer untuk di-transcode menjadi berbagai resolusi HLS dengan biaya yang umumnya jauh lebih murah dibandingkan layanan cloud terpusat (seperti AWS atau Cloudflare Stream), lalu mengarahkan hasil output-nya langsung ke IPFS (via Pinata) atau Cloudflare R2.   
+PeerTube documentation
++ 2
+
+Theta Edge Network: Platform video terdesentralisasi yang memanfaatkan perangkat dan GPU pengguna sukarelawan (Edge Nodes) untuk melakukan video transcoding sekaligus distribusi streaming secara peer-to-peer.
+
+PeerTube Remote Runners (Fitur Resmi Bawaan): Jika tetap menggunakan PeerTube tanpa memodifikasi kode, Anda bisa mematikan transcoding di VPS dan menggunakan fitur Remote Runners. Dengan fitur ini:
+
+VPS Anda cukup memakai spesifikasi paling minimal (1 vCPU, 1,5 GB RAM) karena hanya bertugas menjalankan web, database, dan tracker.
+
+Anda bisa menginstal aplikasi peertube-runner di komputer/laptop pribadi di rumah (atau menyewa GPU spot sesekali). Runner tersebut akan menarik antrean video dari VPS lewat API, mengerjakannya secara lokal menggunakan CPU/GPU komputer Anda, lalu mengunggah hasilnya kembali ke VPS/R2.   
+PeerTube documentation
+
+Client-Side Transcoding (WebCodecs / FFmpeg.wasm): Jika Anda membangun platform serverless kustom di ekosistem Cloudflare dan IPFS, proses kompresi serta pemecahan resolusi video bisa dijalankan langsung di browser pengunggah sebelum file di-upload. Dengan cara ini, Anda tidak membutuhkan server transcoding maupun layanan pihak ketiga sama sekali karena seluruh komputasi ditanggung oleh perangkat pengunggah.   
+PeerTube documentation
+
+Berarti itu bisa pakai full cloudflare workers paid? biar sekalian $5 nya cuma buat cloudflare workers paid aja ga langganan vps wkwk
+
+Bisa banget! Dengan modal $5/bulan (Cloudflare Workers Paid) saja, Anda sudah bisa menjalankan platform video sharing penuh tanpa menyewa VPS sama sekali—asalkan Anda membangun aplikasinya dari nol (bukan memaksakan kode asli PeerTube) dengan bantuan Antigravity.
+
+Berikut arsitektur full serverless yang semuanya masuk dalam paket $5/bulan tersebut:
+
+Backend & Frontend (Cloudflare Workers / Pages): Menangani tampilan web, autentikasi, dan API. Paket $5 sudah mencakup 10 juta request per bulan.
+
+Database (Cloudflare D1): Menyimpan data pengguna, judul video, komentar, dan daftar playlist HLS. Kuota bawaan di paket Paid (25 miliar rows read & 50 juta rows written per bulan) sangat lega untuk skala awal hingga menengah.
+
+Penyimpanan Video (Cloudflare R2): Menyimpan segmen video HLS (.m3u8 dan .ts/.m4s) serta thumbnail. Gratis 10 GB pertama setiap bulan, bebas biaya bandwidth (egress $0), dan selebihnya hanya $0,015/GB.
+
+Transcoding Tanpa Server ($0): Gunakan Client-Side Transcoding (WebCodecs atau FFmpeg.wasm) langsung di browser pengunggah sebelum file di-upload ke R2 menggunakan Presigned URL. Server tidak perlu bekerja sama sekali.
+
+Fitur P2P Opsional (Durable Objects): Jika tetap ingin ada fitur peer-to-peer seperti PeerTube agar hemat kuota baca (Class B operations) R2 saat video viral, Anda bisa membuat WebTorrent tracker berbasis WebSocket menggunakan Cloudflare Durable Objects yang juga sudah masuk dalam paket $5.
+
+Satu-satunya catatan realistis dari skema hemat ini ada di sisi client-side transcoding: proses konversi video di browser sangat bergantung pada kekuatan perangkat pengunggah. Kalau videonya berdurasi pendek (di bawah 10–15 menit) atau diunggah lewat PC/laptop, prosesnya lancar. Namun, jika pengguna mengunggah video 1 jam beresolusi 4K lewat HP kentang, browser mereka bisa lag atau gagal. Untuk menyiasatinya, Anda tinggal membatasi ukuran/durasi upload atau hanya menerima format MP4 (H.264/AAC) yang sudah siap putar tanpa perlu di-transcode ulang.
+
+Coba cari github pre built yang menyajikan layanan video sharing swrverlessn
+
+
+
+supaya irit kredit ai dan mwmpercepat pwnulisan kode manual di ai antigravity
+
+Beberapa repositori GitHub open-source berikut sudah dibangun menggunakan ekosistem Cloudflare (Workers, R2, D1) sehingga bisa langsung di-clone sebagai pondasi awal di Antigravity tanpa membuang kredit AI untuk membuat struktur dari nol:   
+GitHub
+
+1. Paling Mendekati Full Cloudflare (Workers + R2 + D1)   
+GitHub
+jacklilyhello/cf-video-studio (TypeScript)
+Platform manajemen dan pemutaran video Cloudflare-native yang berjalan di atas Workers, R2, D1, dan Containers. Fitur bawaannya sudah mencakup secure upload, opsi pemrosesan MP4/HLS, admin dashboard, dan pelacakan penggunaan. Sangat cocok dijadikan base utama jika ingin langsung fokus memodifikasi tampilan/fitur sosialnya.
+
+ptqa/cf-video (TypeScript)
+Server streaming video serverless yang berjalan penuh di Cloudflare Workers + R2 + D1 (kompatibel dengan klien Jellyfin). Cocok dipelajari atau diadaptasi jika Anda butuh referensi struktur database D1 dan streaming langsung dari R2 tanpa server tambahan.
+
+
+GitHub
++ 1
+2. Khusus Streaming HLS + Cloudflare Worker & R2   
+GitHub
+sarvagyakrcs/http-live-streaming (Next.js, TypeScript, Go, Cloudflare Workers)
+Platform streaming HLS modern yang sudah dilengkapi antarmuka drag-and-drop uploader, bucket manager, pemutar video HLS.js, serta Cloudflare Worker Video Fetcher yang otomatis mengatur edge caching dan header CORS dari R2. (Catatan: Repo ini memakai server Go lokal untuk transcoding; Anda tinggal meminta Antigravity menghapus bagian Go tersebut dan menggantinya dengan upload langsung ke R2 atau client-side transcoding).
+
+wesbos/R2-video-streaming (TypeScript)
+Boilerplate super ringan untuk memecah video menjadi segmen HLS (.m3u8) dan memutarnya menggunakan Media Chrome serta hls-video-element dari Cloudflare R2. Sangat bersih untuk dijadikan referensi kode player dan chunking tanpa banyak bloat.
+
+
+GitHub
++ 4
+3. Basis File & Video Sharing Lengkap (Auth + D1 + R2)
+ravhirizaldi/cloudflare-r2-fileshare (Cloudflare Workers, D1, R2, KV, Vue)
+Aplikasi berbagi file serverless yang sudah punya sistem akun pengguna, validasi ukuran/tipe upload, proteksi bot Cloudflare Turnstile, dan preview video berbasis token. Jika Anda ingin fokus ke fitur video sharing publik, Anda cukup menyuruh Antigravity mengubah halaman preview dan feed-nya menjadi tampilan galeri video seperti YouTube.
+
+
+GitHub
++ 1
+Tips hemat kredit di Antigravity:
+Pilih cf-video-studio atau cloudflare-r2-fileshare sebagai fondasi karena skema wrangler.jsonc, migrasi D1, dan koneksi R2 sudah siap pakai. Setelah di-clone, cukup arahkan Antigravity untuk memodifikasi modul UI player dan menambahkan Presigned URL atau client-side transcoding agar tidak perlu merombak backend dari awal.   
+GitHub
+
+Sebaiknya memulainya dari Google ai studio kemudian export ke antigravity atau langsung ? untuk menghenat.karena saya juga ada langganan Google one
+
+Sebaiknya langsung clone repo GitHub-nya di Antigravity, bukan mulai dari fitur Build & Export di Google AI Studio—namun tetap gunakan Google AI Studio secara terpisah sebagai "ruang perencanaan" untuk menghemat kuota.   
+YouTube
+
+Alasan dan strategi hemat kuotanya seperti ini:
+
+1. Kenapa Jangan Pakai Export dari AI Studio untuk Kasus Ini?
+Fitur one-click export dari Google AI Studio ke Antigravity dirancang untuk membuat prototipe aplikasi web dari nol di sandbox cloud. Karena Anda sudah berencana memakai repo GitHub pre-built yang bergantung pada ekosistem lokal Cloudflare (wrangler, migrasi D1, dan binding R2), memaksanya lewat AI Studio justru membuat Anda kerja dua kali.   
+YouTube
+
+2. Cek Status Kuota Langganan Google One Anda
+Kuota Antigravity terikat langsung pada tingkatan paket Google AI, bukan sekadar penyimpanan Google One biasa:   
+CodeAgentSwarm
+
+Google AI Pro (atau Ultra): Kuota agen Antigravity Anda jauh lebih lega dan di-refresh setiap 5 jam hingga batas mingguan.   
+AxonBuild
+
+Google One biasa (hanya storage) atau Google AI Plus: Kuota Antigravity Anda tetap masuk hitungan Free Tier yang hanya di-refresh seminggu sekali.   
+AxonBuild
++ 1
+
+3. Alur Kerja Hybrid Paling Irit Kuota
+Karena Antigravity menghitung kuota berdasarkan beban kerja agen (work-based)—bukan sekadar jumlah chat—setiap kali agen bolak-balik membaca banyak file atau trial-and-error di terminal, kuota akan cepat terkuras. Gunakan pembagian tugas ini:   
+AxonBuild
+
+Gunakan Google AI Studio (Chat) untuk Rencana & Debugging Ringan: Sebelum menyuruh Antigravity mengubah kode, diskusikan dulu skema tabel D1, alur Presigned URL R2, atau error log di AI Studio. Minta AI Studio merumuskan instruksi teknis yang jelas dan terstruktur.
+
+Gunakan Antigravity Hanya untuk Eksekusi: Clone repo GitHub pilihan Anda di Antigravity lokal, lalu tempel instruksi matang dari AI Studio tadi agar agen bisa langsung mengeksekusi perubahan dalam sekali jalan tanpa banyak revisi.
+
+Pilih Model Flash untuk Tugas Rutin: Di panel agen Antigravity, gunakan model Gemini Flash untuk tugas refaktor massal, merapikan UI, atau menulis boilerplate agar hemat kuota. Simpan model kelas berat (Pro) khusus untuk masalah arsitektur atau bug rumit.   
+Firebase - Google
+
+Google ai studio yang langsung bikin aplikasi beserta ui (full stack developer ) bukan yang chat playgrounds
+
+Cocok dipakai untuk membangun UI (frontend) terlebih dahulu lalu di-export ke Antigravity, tetapi jangan membangun backend-nya di sana.   
+Google Blog
+
+Meskipun Google AI Studio Build Mode kini sudah mendukung pengembangan full-stack (dengan agent Antigravity dan fitur 1-click Export to Antigravity), ada batasan teknis yang membuatnya kurang cocok untuk backend Cloudflare:   
+Google Antigravity
+
+Lingkungan Backend Berbeda: Dev container di AI Studio Build Mode berjalan di atas runtime Node.js standar yang secara bawaan terintegrasi dengan Firebase/Firestore. Lingkungan ini tidak bisa menjalankan simulator lokal Cloudflare (wrangler dev) untuk menguji binding D1, R2, dan Durable Objects. Jika Anda memaksa membuat backend di AI Studio, Anda justru akan boros kredit di Antigravity nantinya karena harus merombak ulang kode Node.js/Firebase ke format Cloudflare Workers.   
+Google AI Studio
+
+Sangat Efektif untuk Hemat Kredit UI: Merancang tampilan antarmuka (halaman feed video, video player, sidebar, dark mode, hingga halaman upload) biasanya paling banyak memakan iterasi prompt. Mengerjakan bagian ini di AI Studio Build Mode terlebih dahulu akan menghemat kuota Antigravity lokal Anda secara signifikan.   
+YouTube
+
+Alur Paling Irit Kredit Berdasarkan Pilihan Anda
+Jika ingin membuat UI kustom dari nol:
+
+Buka Google AI Studio Build Mode, minta dibuatkan frontend lengkap platform video sharing (pakai React/Next.js) menggunakan mock data (data dummy) saja—tanpa menyuruhnya membuat database atau backend Firebase.
+
+Iterasi tampilan sampai benar-benar pas, lalu klik Code → Export → Export to Antigravity.   
+YouTube
+
+Di Antigravity lokal, baru arahkan agen untuk membuat backend Cloudflare Workers, skema D1, koneksi R2, dan mengganti mock data tadi dengan API asli sambil dites langsung lewat wrangler.   
+Google Blog
+
+Jika memakai repo GitHub pre-built (seperti cf-video-studio):
+
+Langsung clone di Antigravity lokal. Meskipun AI Studio Build Mode punya fitur Import from GitHub, repo berbasis Cloudflare Workers tetap tidak akan berjalan mulus di preview AI Studio karena ketiadaan binding R2/D1 lokal, sehingga lebih cepat dan hemat jika langsung dikerjakan di Antigravity.
+
+Saya sudah Google ai pro, coba cek.
+
+
+
+sama ini di antaranya beberapa aplikasi full stack yang dibuat pakai ai studio games.vs.gay, desk.vz.gay, mail.vz.gay builder.vz.gay go-blog.vz.gay links.vz.gay di bawah *.vz.gay
+
+Langganan Google AI Pro (5 TB) Anda sudah aktif sejak 24 November 2026. Artinya, kuota agen Antigravity Anda sudah masuk ke tier Pro yang di-refresh setiap 5 jam, jadi Anda punya ruang gerak yang jauh lebih lega dibandingkan batas mingguan Free Tier.
+
+Daftar aplikasi di bawah ekosistem *.vz.gay (desk, mail, builder, go-blog, links, dan games—sepertinya games.vs.gay tadi typo dari vz.gay) menunjukkan kalau workflow Anda membangun aplikasi full-stack lewat AI Studio sudah sangat matang. (Saya tidak bisa membuka langsung halaman live-nya karena belum terindeks di pencarian, tapi dari ragam layanannya terlihat Anda sudah membangun ekosistem suite sendiri).
+
+Karena Anda sudah punya ritme kerja yang nyaman di AI Studio dan kuota Antigravity Anda sudah di-backup Google AI Pro, untuk proyek video sharing berikutnya (misalnya tube.vz.gay atau video.vz.gay), Anda tetap bisa memakai pola andalan Anda:
+
+Bangun UI & alur utama di AI Studio seperti yang biasa Anda lakukan untuk aplikasi *.vz.gay lainnya sampai tampilannya sesuai selera.
+
+Export ke Antigravity khusus untuk tahap integrasi infrastruktur Cloudflare—menghubungkan R2 (Presigned URL + HLS) dan D1 lewat wrangler agar penyimpanan videonya tetap hemat di paket $5/bulan.
+
+Kalau nanti sudah mulai export dan butuh bantuan merancang skema tabel D1 atau alur upload langsung ke R2 biar tidak membebani Worker, tinggal kabari saja.
+
+Butuh cloudflare containers juga?
+
+Tidak wajib, tetapi bisa menjadi tambahan yang sangat berguna jika Anda ingin fitur transcoding otomatis di sisi server tanpa menyewa VPS—karena kuota Cloudflare Containers sudah termasuk di dalam paket Workers Paid $5/bulan.
+
+Keputusan memakainya atau tidak bergantung pada cara Anda menangani file video yang diunggah:
+
+1. Tidak Butuh Containers Jika:
+Anda hanya menerima format video siap putar (MP4 H.264/AAC) yang langsung diunggah ke R2.
+
+Atau Anda memakai client-side transcoding (WebCodecs / FFmpeg.wasm) di browser pengunggah.
+
+Untuk skenario ini, kombinasi Workers + D1 + R2 saja sudah 100% cukup dan paling aman dari risiko tagihan tak terduga.
+
+2. Butuh Containers Jika:
+Anda ingin server-side FFmpeg transcoding (memecah video unggahan ke berbagai resolusi HLS seperti 720p/480p/360p secara otomatis) tanpa membebani perangkat pengunggah dan tanpa membayar API pihak ketiga seperti Cloudflare Stream.
+
+Keunggulannya, Cloudflare Containers mendukung scale-to-zero dengan hitungan per 10 milidetik. Kontainer FFmpeg hanya akan bangun saat ada pengguna yang mengunggah video, mengonversinya lalu menyimpannya ke R2, kemudian langsung sleep (biaya berhenti) setelah selesai.
+
+Kuota Bawaan Containers di Paket $5/Bulan
+Tanpa menambah biaya langganan dasar, paket Workers Paid $5 sudah memberi jatah bulanan:
+
+CPU Aktif: 375 vCPU-menit (6,25 jam vCPU).
+
+Memori: 25 GiB-jam.
+
+Disk: 200 GB-jam.
+
+Network Egress: 500 GB (untuk wilayah di luar Amerika Utara/Eropa, termasuk Indonesia).
+
+Untuk skala awal atau proyek pribadi dengan frekuensi upload ringan, jatah 375 vCPU-menit ini cukup untuk memproses puluhan video pendek secara gratis di dalam paket $5. Namun, jika pengguna sering mengunggah video panjang beresolusi tinggi, kuota CPU tersebut akan cepat habis dan mulai terkena tarif overage (pay-as-you-go). Jadi, pendekatan paling aman adalah memulai tanpa Containers dulu (Workers + D1 + R2), lalu menambahkannya belakangan jika memang butuh transcoding otomatis.
+
+Cukup dengan jatah dari workers paid atau biisa lebih kalau untuk transcoding ?
+
+Cukup untuk penggunaan ringan (skala pribadi atau awal), tetapi akan cepat habis jika rutin menerima upload video panjang—kabar baiknya, tarif kelebihannya (overage) tergolong sangat murah.
+
+Dalam transcoding FFmpeg di Cloudflare Containers, yang paling cepat menghabiskan kuota biasanya bukan hanya CPU, melainkan alokasi RAM (karena RAM dihitung berdasarkan ukuran instance yang dipilih selama kontainer menyala).
+
+Simulasi Jatah Gratis di Paket $5/Bulan
+Dengan jatah bawaan 375 vCPU-menit (6,25 jam vCPU) dan 25 GiB-jam RAM, berikut perkiraan kapasitas transcoding FFmpeg (preset veryfast ke HLS) sebelum terkena biaya tambahan:
+
+Pakai instance basic (0,25 vCPU, 1 GiB RAM): Kontainer bisa menyala hingga 25 jam/bulan (total 6,25 jam vCPU). Cocok untuk video pendek/menengah resolusi 720p, tapi proses render-nya agak lambat.
+
+Pakai instance standard-2 (1 vCPU, 6 GiB RAM): Lebih kencang untuk 1080p, namun karena RAM-nya 6 GiB, jatah 25 GiB-jam RAM akan habis dalam ~4,1 jam waktu transcoding (sekitar 15–25 video berdurasi 10 menit).
+
+Kalau Lewat Kuota, Berapa Biaya Tambahannya?
+Jika trafik upload Anda meningkat dan melewati jatah $5, tarif pay-as-you-go Cloudflare Containers masih jauh lebih hemat daripada menyewa VPS khusus transcoding:
+
+CPU tambahan: $0,072 per vCPU-jam ($0,000020/detik)
+
+RAM tambahan: $0,009 per GiB-jam ($0,0000025/detik)
+
+Disk tambahan: $0,000252 per GB-jam
+
+Contoh hitungan: Jika Anda butuh tambahan 10 jam transcoding penuh di luar kuota menggunakan instance standard-2 (1 vCPU, 6 GiB RAM, 12 GB Disk), biaya tambahannya hanya sekitar $1,29 (sekitar Rp20 ribuan).
+
+Cara Supaya Tetap Muat di Jatah $5
+Gunakan Remuxing (-c copy) Jika Memungkinkan: Jika video yang diunggah sudah berformat MP4 (H.264/AAC), cukup suruh FFmpeg memecahnya menjadi segmen HLS tanpa re-encode. Proses ini hanya butuh hitungan detik dan hampir tidak memakan CPU.
+
+Atur Timeout Tidur Secepat Mungkin: Set parameter sleepAfter serendah mungkin (misalnya 30–60 detik setelah job selesai) agar kontainer langsung scale-to-zero dan tidak terus menyedot kuota RAM saat sedang menganggur.
+
+Yang 256MB ga bisa ya?
+
+Bisa untuk remuxing (-c copy) dan bikin thumbnail, tetapi tidak kuat untuk transcoding (ubah resolusi/re-encode).
+
+Instance lite (256 MiB RAM) di Cloudflare Containers memiliki spesifikasi 1/16 vCPU (0,0625 vCPU), 256 MiB RAM, dan 2 GB Disk. Berikut batas kemampuannya jika dipakai untuk FFmpeg:
+
+Bisa (Aman di 256 MiB):
+
+Remuxing ke HLS (-c copy): Memecah file MP4 (H.264/AAC) yang sudah jadi ke format segmen .m3u8/.ts tanpa mengonversi ulang videonya. Proses ini ringan, cepat, dan irit RAM.
+
+Ekstraksi thumbnail & metadata (ffprobe): Hanya memakan sedikit memori dan selesai dalam hitungan detik.
+
+Gagal / Tidak Disarankan di 256 MiB:
+
+Transcoding / Re-encode (libx264): Sisa RAM setelah dipotong OS kontainer (Alpine) dan runtime server (Node/Go) tinggal sekitar 150–200 MiB. Encoder H.264 untuk resolusi 720p/1080p mudah sekali melewati batas ini dan langsung dimatikan sistem (Out of Memory / OOM).
+
+Super Lambat: Kalaupun dipaksa untuk resolusi kecil (360p/480p) agar muat di RAM, tenaga 1/16 vCPU membuat proses render sangat lambat—video berdurasi 5 menit bisa memakan waktu puluhan menit.
+
+Batas Disk 2 GB: Kapasitas ini sudah terpotong image Docker + biner FFmpeg, sehingga ruang sisa untuk menampung file video mentah sekaligus hasil pecahannya sangat sempit (hanya aman untuk file video ukuran beberapa ratus MB).
+
+Jika memang ingin menekan biaya serendah mungkin di instance lite (256 MiB), gunakan kontainer tersebut khusus untuk remuxing (-c copy) + bikin thumbnail, dan batasi pengguna agar hanya mengunggah video MP4 standar (atau gunakan client-side transcoding di browser untuk mengubah formatnya sebelum di-upload).
+
+Itu situs-situs web ekosistem *.vz.gay tidak bisa dibuka kah/http 200 tidak?
+
+Saya tidak bisa mengecek status live (HTTP 200) secara langsung karena tidak memiliki fitur untuk melakukan request HTTP atau membuka URL secara real-time.
+
+Satu-satunya pengecekan yang bisa saya lakukan adalah melalui indeks pencarian Google (site:vz.gay), dan saat ini hasilnya masih kosong. Namun, belum terindeks di Google bukan berarti situsnya down atau tidak bisa dibuka—biasanya hal itu terjadi karena situsnya masih baru, belum didaftarkan di Google Search Console, memakai tag noindex, atau dilindungi login/Cloudflare Access.
+
+Untuk memastikan apakah semua subdomain Anda mengembalikan status HTTP 200 dari jaringan publik, Anda bisa menjalankan perintah singkat ini di terminal (Linux/macOS/Git Bash):
+
+Bash
+for sub in games desk mail builder go-blog links; do
+  echo -n "https://$sub.vz.gay -> "
+  curl -o /dev/null -s -w "%{http_code}\n" "https://$sub.vz.gay"
+done
+Jika hasilnya 200 (atau 301/302 untuk redirect ke halaman login), berarti situs-situs tersebut aktif dan bisa diakses normal.
+
+
+
+
+
+Gemini adalah AI dan dapat membuat kesalahan.
+
+$5 / month
+Included features
+Select a product to view included usage and overage rates
+Requests
+10M/month
++$0.30/million
+CPU time
+30s per request, 30M ms/month
++$0.02/million ms
+Unique Dynamic Workers
+1,000/month
++$0.002/Worker/day
+Build slots
+6
+Build minutes
+6,000/month
++$0.005/minute
+Steps
+500K/month
++$0.80/100,000
+Storage
+1 GB-month
++$0.20/GB-month
+Requests
+1M/month
++$0.15/million
+Duration
+400K GB-s/month
++$12.50/million GB-s
+Rows read
+25B/month
++$0.001/million
+Rows written
+50M/month
++$1.00/million
+Storage
+5 GB-month
++$0.20/GB-month
+Reads
+10M/month
++$0.50/million
+Writes
+1M/month
++$5.00/million
+Deletes
+1M/month
++$5.00/million
+Lists
+1M/month
++$5.00/million
+Storage
+1 GB
++$0.50/GB-month
+Rows read
+25B/month
++$0.001/million
+Rows written
+50M/month
++$1.00/million
+Storage
+5 GB
++$0.75/GB-month
+Queues
+1M/month
++$0.40/million
+Workers AI
+10K Neurons/day
++$0.011/1,000 Neurons
+Queried dimensions
+50M/month
++$0.01/million
+Stored dimensions
+10M
++$0.05/100 million
+Billing starts
+December 1, 2026
+Ingestion tokens
+5M/month
++$0.75/million tokens
+Image processing
+Uses ingestion tokens
++$0.50/million tokens
+Storage
+10 GB-month
++$2.00/GB-month
+Semantic queries
+1,000/month
++$0.75/1,000
+Full-text queries
+1,000/month
++$0.10/1,000
+Billing starts
+November 12, 2026
+Operations
+10K/month
++$0.15/1,000
+Storage
+1 GB-month
++$0.50/GB-month
+Memory
+25 GiB-hours/month
++$0.0000025/GiB-second
+CPU
+375 vCPU-minutes/month
++$0.000020/vCPU-second
+Disk
+200 GB-hours/month
++$0.00000007/GB-second
+Network egress
+500 GB-1 TB/month by region
++$0.025-$0.05/GB
+Browser hours
+10/month
++$0.09/hour
+Concurrent browsers
+10, averaged monthly
++$2.00/browser
+Events
+20M/month
++$0.60/million
+Retention period
+7 days
+Requests
+10M/month
++$0.05/million
+Hyperdrive
+Unlimited queries
+Workers Assets
+Overage rates
+Applies when you exceed included allowance
+Image & video transformations
+$0.50/thousand
+Observability
+Usage-based pricing
+Included features
+Logs and traces for your Cloudflare applications
+Ingestion
+50 GB/month included
+Storage
+10 GB-month included
+Cloudflare Images & Stream
+$0 / month
+Overage rates
+Applies when you exceed included allowance
+Ingestion
+$0.25/GB
+Storage
+$0.10/GB-month
+Due today*
+$5/month
+Base fee charged today. Additional usage beyond included allowance billed monthly.
+
+Payment method
+Card ending in 2059
+
+I agree to the Terms of Service and Privacy Policy.
+
+I authorize Cloudflare to charge this card for usage that exceeds free limits each month until cancellation. Cancellation is effective at the end of the current billing period. Contact us via the Cloudflare Dashboard.
+Support
+System status
+Careers
+Terms of Use
+Report Security Issues
+Privacy Policy
+A blue and white pill with a checkmark and an x, representing privacy choicesCookie Preferences
+© 2026 Cloudflare, Inc.

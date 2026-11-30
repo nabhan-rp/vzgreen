@@ -1,0 +1,55 @@
+#:schema node_modules/wrangler/config-schema.json
+name = "vz-green"
+main = "worker/index.ts"
+compatibility_date = "2025-05-01"
+workers_dev = true
+
+# Cloudflare Workers Static Assets (menggantikan Cloudflare Pages)
+# Seluruh rute /api/* dijalankan terlebih dahulu oleh Worker, sisanya disajikan sebagai SPA dari dist/
+[assets]
+directory = "dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*"]
+
+[vars]
+APP_DOMAIN = "green.vz.gay"
+PORTAL_URL = "https://vz.gay"
+AUTH0_DOMAIN = "accounts.vz.gay"
+ACCOUNT_DASHBOARD_URL = "https://myaccount.vz.gay"
+SUPPORT_URL = "https://support.vz.gay"
+SPONSOR_DOMAIN = "jajanserver.com"
+ALLOWED_ORIGINS = "https://green.vz.gay,https://vz.gay"
+ALLOW_WORKERS_DEV_DIRECT = "true"
+VITE_SUPPORT_TURNSTILE_SITE_KEY = "0x4AAAAAAGWaOorjmzmCqhEP"
+
+# ==============================================================================
+# Binding Cloudflare Workers untuk VZ Green (D1 + KV + R2)
+# 1. Buat resource via Wrangler CLI:
+#    npx wrangler d1 create vz_green_db
+#    npx wrangler kv namespace create GREEN_KV
+#    npx wrangler r2 bucket create vz-green-evidence
+# 2. Jalankan migrasi skema D1:
+#    npx wrangler d1 execute vz_green_db --remote --file=./cloudflare/schema.sql
+# 3. Simpan secret Turnstile (JANGAN pernah taruh secret di wrangler.toml):
+#    npx wrangler secret put TURNSTILE_SECRET_KEY
+# 4. Pasang custom domain green.vz.gay di Dashboard Workers -> Triggers -> Custom Domains
+# ==============================================================================
+
+[[d1_databases]]
+binding = "GREEN_DB"
+database_name = "vz_green_db"
+database_id = "00000000-0000-0000-0000-000000000000"
+
+[[kv_namespaces]]
+binding = "GREEN_KV"
+id = "00000000000000000000000000000000"
+
+[[r2_buckets]]
+binding = "EVIDENCE_BUCKET"
+bucket_name = "vz-green-evidence"
+
+# Custom Domain Route (aktifkan setelah domain green.vz.gay diarahkan ke akun Cloudflare ini)
+# [[routes]]
+# pattern = "green.vz.gay"
+# custom_domain = true
