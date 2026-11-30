@@ -31,13 +31,13 @@ Simpan Secret Key Turnstile khusus di sisi server Worker (jangan pernah menaruhn
 npx wrangler secret put TURNSTILE_SECRET_KEY
 ```
 
-## 4. Build & Deploy Worker
+## 4. Pengaturan Cloudflare Workers Builds (GitHub Auto-Deploy)
 
-```bash
-npm run build
-npx wrangler deploy
-```
+Pada Dashboard Cloudflare → **Workers & Pages** → Worker **`vzgreen`** → **Settings** → **Build**:
+
+- **Build command**: `npm run build`
+- **Deploy command**: `npx wrangler deploy` *(pastikan bukan `npx wrangler versions upload`, karena `versions upload` tidak menerapkan `routes` dari `wrangler.toml`)*
 
 ## 5. Routing `green.vz.gay/*` via Workers Route (Hemat Kuota DNS)
 
-`wrangler.toml` sudah dikonfigurasi menggunakan **Workers Route** (`pattern = "green.vz.gay/*"`, `zone_name = "vz.gay"`) sehingga langsung memanfaatkan record wildcard `*.vz.gay` (`AAAA 100::`) yang sudah ada tanpa memakai Custom Domain dan tanpa menambah record DNS baru pada batas 200 DNS Free Plan. Setelah route aktif, ubah `ALLOW_WORKERS_DEV_DIRECT = "false"` di `wrangler.toml` bila ingin menutup akses langsung via `*.workers.dev`.
+`wrangler.toml` sudah diselaraskan memakai `name = "vzgreen"`, `workers_dev = false`, `preview_urls = false`, dan top-level `routes = [{ pattern = "green.vz.gay/*", zone_name = "vz.gay" }]`. Route akan otomatis terpasang di tab **Domains** pada Worker **`vzgreen`** saat deploy GitHub selesai tanpa menambah DNS record baru (memanfaatkan wildcard `*.vz.gay` → `AAAA 100::`). Bila sebelumnya sempat terbentuk Worker terpisah bernama `vz-green`, hapus Worker tersebut agar tidak terjadi konflik kepemilikan route.

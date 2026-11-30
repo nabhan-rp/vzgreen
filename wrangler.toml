@@ -1,8 +1,14 @@
 #:schema node_modules/wrangler/config-schema.json
-name = "vz-green"
+name = "vzgreen"
 main = "worker/index.ts"
 compatibility_date = "2025-05-01"
-workers_dev = true
+workers_dev = false
+preview_urls = false
+
+# Workers Route top-level (memanfaatkan wildcard DNS *.vz.gay -> AAAA 100:: tanpa menambah DNS record baru)
+routes = [
+  { pattern = "green.vz.gay/*", zone_name = "vz.gay" }
+]
 
 # Cloudflare Workers Static Assets (menggantikan Cloudflare Pages)
 # Seluruh rute /api/* dijalankan terlebih dahulu oleh Worker, sisanya disajikan sebagai SPA dari dist/
@@ -20,21 +26,18 @@ ACCOUNT_DASHBOARD_URL = "https://myaccount.vz.gay"
 SUPPORT_URL = "https://support.vz.gay"
 SPONSOR_DOMAIN = "jajanserver.com"
 ALLOWED_ORIGINS = "https://green.vz.gay,https://vz.gay"
-ALLOW_WORKERS_DEV_DIRECT = "true"
+ALLOW_WORKERS_DEV_DIRECT = "false"
 VITE_SUPPORT_TURNSTILE_SITE_KEY = "0x4AAAAAAGWaOorjmzmCqhEP"
 
 # ==============================================================================
-# Binding Cloudflare Workers untuk VZ Green (D1 + KV + R2)
-# 1. Buat resource via Wrangler CLI:
-#    npx wrangler d1 create vz_green_db
-#    npx wrangler kv namespace create GREEN_KV
-#    npx wrangler r2 bucket create vz-green-evidence
-# 2. Jalankan migrasi skema D1:
+# Binding Cloudflare Workers untuk VZ Green (Worker: vzgreen · D1 + KV + R2)
+# 1. Migrasi skema D1:
 #    npx wrangler d1 execute vz_green_db --remote --file=./cloudflare/schema.sql
-# 3. Simpan secret Turnstile (JANGAN pernah taruh secret di wrangler.toml):
+# 2. Simpan secret Turnstile di Cloudflare Dashboard / CLI (JANGAN taruh di wrangler.toml):
 #    npx wrangler secret put TURNSTILE_SECRET_KEY
-# 4. Routing memakai Workers Route (green.vz.gay/*) memanfaatkan wildcard DNS *.vz.gay (AAAA 100::)
-#    agar tidak menambah record DNS baru maupun memakai jatah batas 200 DNS Free Plan.
+# 3. Pengaturan Cloudflare Workers Builds (GitHub):
+#    - Build command  : npm run build
+#    - Deploy command : npx wrangler deploy
 # ==============================================================================
 
 [[d1_databases]]
@@ -49,8 +52,3 @@ id = "25b1aef954a6428da90b6e2d8ac1fe7d"
 [[r2_buckets]]
 binding = "EVIDENCE_BUCKET"
 bucket_name = "vz-green-evidence"
-
-# Workers Route (menggunakan wildcard DNS *.vz.gay -> AAAA 100:: tanpa menambah DNS record baru)
-[[routes]]
-pattern = "green.vz.gay/*"
-zone_name = "vz.gay"
