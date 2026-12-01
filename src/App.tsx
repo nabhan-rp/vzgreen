@@ -20,6 +20,11 @@ const LazyConservationView = lazy(async () => {
   return { default: mod.ConservationView };
 });
 
+const LazyCommunityView = lazy(async () => {
+  const mod = await import('./components/community/CommunityView');
+  return { default: mod.CommunityView };
+});
+
 const LazyActionsView = lazy(async () => {
   const mod = await import('./components/ActionsView');
   return { default: mod.ActionsView };
@@ -84,6 +89,10 @@ export default function App() {
       pageTitle = `${t.carbon.title} — green.vz.gay`;
     } else if (route.view === 'conservation') {
       pageTitle = `${t.conservation.title} — green.vz.gay`;
+    } else if (route.view === 'community') {
+      pageTitle = route.profileHandle
+        ? `@${route.profileHandle} · Paspor Hijau — green.vz.gay`
+        : `${t.community.title} — green.vz.gay`;
     } else if (route.view === 'actions') {
       pageTitle = `${t.actions.title} — green.vz.gay`;
     } else if (route.view === 'feeds') {
@@ -101,7 +110,7 @@ export default function App() {
     if (canonical) {
       canonical.href = `https://green.vz.gay${route.pathname === '/' ? '/' : route.pathname}`;
     }
-  }, [lang, route.pathname, route.view]);
+  }, [lang, route.pathname, route.profileHandle, route.view]);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAFAFA] text-slate-900 dark:bg-[#0B0D11] dark:text-slate-100">
@@ -145,6 +154,17 @@ export default function App() {
               <LazyConservationView
                 lang={lang}
                 identity={identity}
+                onOpenSsoModal={() => setSsoModalOpen(true)}
+              />
+            )}
+            {route.view === 'community' && (
+              <LazyCommunityView
+                lang={lang}
+                route={route}
+                identity={identity}
+                getAccessToken={getAccessToken}
+                saveGuestAlias={saveGuestAlias}
+                onNavigate={navigate}
                 onOpenSsoModal={() => setSsoModalOpen(true)}
               />
             )}

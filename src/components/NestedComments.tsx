@@ -17,12 +17,14 @@ import {
   toggleCommentLike,
   type ConservationComment,
 } from '../lib/api';
+import { TurnstileWidget } from './TurnstileWidget';
 
 interface NestedCommentsProps {
-  targetType: 'species' | 'article';
+  targetType: 'species' | 'article' | 'timeline';
   targetId: string;
   lang: Language;
   identity: GreenIdentity;
+  getAccessToken?: () => Promise<string>;
   onOpenSsoModal: () => void;
 }
 
@@ -100,6 +102,7 @@ export function NestedComments({
   targetId,
   lang,
   identity,
+  getAccessToken,
   onOpenSsoModal,
 }: NestedCommentsProps) {
   const [comments, setComments] = useState<ConservationComment[]>([]);
@@ -116,6 +119,10 @@ export function NestedComments({
   const [expandedThreads, setExpandedThreads] = useState<Record<string, boolean>>({});
   const [likingId, setLikingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileNonce, setTurnstileNonce] = useState(0);
+
+  const requiresGuestTurnstile = targetType === 'timeline' && identity.mode !== 'sso';
 
   useEffect(() => {
     let active = true;
@@ -181,21 +188,39 @@ export function NestedComments({
     e?.preventDefault();
     const trimmed = newBody.trim();
     if (trimmed.length < 2 || postingRoot) return;
+    if (requiresGuestTurnstile && !turnstileToken) {
+      setErrorMsg(
+        lang === 'id'
+          ? 'Selesaikan verifikasi Cloudflare Turnstile terlebih dahulu atau masuk via Auth0 SSO (bebas captcha).'
+          : 'Complete Cloudflare Turnstile verification first or sign in via Auth0 SSO (captcha-free).'
+      );
+      return;
+    }
     setPostingRoot(true);
     setErrorMsg(null);
     try {
-      const created = await createComment({
-        targetType,
-        targetId,
-        parentId: null,
-        actorKey: identity.actorKey,
-        actorType: identity.mode,
-        authorName: identity.mode === 'sso' ? `@${identity.ssoUsername}` : identity.displayName,
-        authorAvatar: identity.avatarUrl || '',
-        body: trimmed,
-      });
+      const accessToken =
+        identity.mode === 'sso' && getAccessToken ? await getAccessToken() : undefined;
+      const created = await createComment(
+        {
+          targetType,
+          targetId,
+          parentId: null,
+          actorKey: identity.actorKey,
+          actorType: identity.mode,
+          authorName: identity.mode === 'sso' ? `@${identity.ssoUsername}` : identity.displayName,
+          authorAvatar: identity.avatarUrl || '',
+          body: trimmed,
+          turnstileToken: requiresGuestTurnstile ? turnstileToken : undefined,
+        },
+        accessToken
+      );
       setComments((prev) => [...prev, created]);
       setNewBody('');
+      if (requiresGuestTurnstile) {
+        setTurnstileToken('');
+        setTurnstileNonce((n) => n + 1);
+      }
     } catch (err) {
       setErrorMsg(
         err instanceof Error
@@ -214,23 +239,41 @@ export function NestedComments({
     if (!replyingTo) return;
     const trimmed = replyBody.trim();
     if (trimmed.length < 2 || postingReply) return;
+    if (requiresGuestTurnstile && !turnstileToken) {
+      setErrorMsg(
+        lang === 'id'
+          ? 'Selesaikan verifikasi Cloudflare Turnstile pada panel komentar di atas, atau masuk Auth0 SSO.'
+          : 'Complete the Cloudflare Turnstile check above, or sign in via Auth0 SSO.'
+      );
+      return;
+    }
     setPostingReply(true);
     setErrorMsg(null);
     try {
-      const created = await createComment({
-        targetType,
-        targetId,
-        parentId: replyingTo.id,
-        actorKey: identity.actorKey,
-        actorType: identity.mode,
-        authorName: identity.mode === 'sso' ? `@${identity.ssoUsername}` : identity.displayName,
-        authorAvatar: identity.avatarUrl || '',
-        body: trimmed,
-      });
+      const accessToken =
+        identity.mode === 'sso' && getAccessToken ? await getAccessToken() : undefined;
+      const created = await createComment(
+        {
+          targetType,
+          targetId,
+          parentId: replyingTo.id,
+          actorKey: identity.actorKey,
+          actorType: identity.mode,
+          authorName: identity.mode === 'sso' ? `@${identity.ssoUsername}` : identity.displayName,
+          authorAvatar: identity.avatarUrl || '',
+          body: trimmed,
+          turnstileToken: requiresGuestTurnstile ? turnstileToken : undefined,
+        },
+        accessToken
+      );
       setComments((prev) => [...prev, created]);
       setExpandedThreads((prev) => ({ ...prev, [replyingTo.id]: true }));
       setReplyingTo(null);
       setReplyBody('');
+      if (requiresGuestTurnstile) {
+        setTurnstileToken('');
+        setTurnstileNonce((n) => n + 1);
+      }
     } catch (err) {
       setErrorMsg(
         err instanceof Error
@@ -355,8 +398,8 @@ export function NestedComments({
                     <span>SSO</span>
                   </span>
                 ) : (
-                  <span className="text-[11px] text-slate-400 dark:text-slate-500">
-                    · {lang === 'id' ? 'Tamu' : 'Guest'}
+                  <span className="font-mono text-[11px] text-slate-400 dark:text-slate-500">
+                    --guest · {lang === 'id' ? 'Pengguna Tamu' : 'Guest User'}
                   </span>
                 )}
               </div>
@@ -582,38 +625,48 @@ export function NestedComments({
             }
             className="w-full bg-transparent text-xs sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400 resize-none focus:outline-none px-1"
           />
-          <div className="mt-2 pt-2 border-t border-slate-200/70 dark:border-[#1E232E] flex flex-wrap items-center justify-between gap-2">
-            <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-              <span>
-                {identity.mode === 'sso'
-                  ? `@${identity.ssoUsername} · SSO`
-                  : `${identity.displayName} · ${lang === 'id' ? 'Tamu' : 'Guest'}`}
-              </span>
-              {identity.mode !== 'sso' && (
-                <>
-                  <span aria-hidden="true">·</span>
-                  <button
-                    type="button"
-                    onClick={onOpenSsoModal}
-                    className="font-medium text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
-                  >
-                    {lang === 'id' ? 'Masuk SSO / Ganti Alias' : 'Sign in SSO / Alias'}
-                  </button>
-                </>
-              )}
+          <div className="mt-2 pt-2 border-t border-slate-200/70 dark:border-[#1E232E] space-y-2.5">
+            {requiresGuestTurnstile && (
+              <TurnstileWidget
+                lang={lang}
+                action="community_comment"
+                resetSignal={turnstileNonce}
+                onTokenChange={setTurnstileToken}
+              />
+            )}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                <span>
+                  {identity.mode === 'sso'
+                    ? `@${identity.ssoUsername} · SSO`
+                    : `${identity.displayName} · --guest (${lang === 'id' ? 'Pengguna Tamu' : 'Guest'})`}
+                </span>
+                {identity.mode !== 'sso' && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <button
+                      type="button"
+                      onClick={onOpenSsoModal}
+                      className="font-medium text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
+                    >
+                      {lang === 'id' ? 'Masuk SSO (Bebas Captcha)' : 'Sign in SSO (No Captcha)'}
+                    </button>
+                  </>
+                )}
+              </div>
+              <button
+                type="submit"
+                disabled={postingRoot || newBody.trim().length < 2}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:text-slate-950 text-white disabled:opacity-50 cursor-pointer"
+              >
+                {postingRoot ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Send className="w-3.5 h-3.5" />
+                )}
+                <span>{lang === 'id' ? 'Kirim' : 'Post'}</span>
+              </button>
             </div>
-            <button
-              type="submit"
-              disabled={postingRoot || newBody.trim().length < 2}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:text-slate-950 text-white disabled:opacity-50 cursor-pointer"
-            >
-              {postingRoot ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-              ) : (
-                <Send className="w-3.5 h-3.5" />
-              )}
-              <span>{lang === 'id' ? 'Kirim' : 'Post'}</span>
-            </button>
           </div>
         </div>
       </form>

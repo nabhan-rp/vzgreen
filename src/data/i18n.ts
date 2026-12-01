@@ -8,6 +8,7 @@ export const UI_COPY = {
       home: 'Beranda',
       carbon: 'Jejak Karbon',
       conservation: 'Konservasi',
+      community: 'Komunitas',
       actions: 'Aksi Hijau',
       feeds: 'Kabar Alam',
       report: 'Pelaporan',
@@ -331,6 +332,7 @@ export const UI_COPY = {
       umbrellaNote:
         'VZ Green (green.vz.gay) adalah bagian resmi ekosistem vz.gay · Berjalan di Cloudflare Workers (D1 · KV · R2).',
       portalLink: 'vz.gay',
+      communityLink: 'Komunitas',
       feedsLink: 'Kabar Alam',
       charterLink: 'Piagam Ekologi',
       reportLink: 'Lapor Satwa & Alam',
@@ -340,6 +342,9 @@ export const UI_COPY = {
       filesLink: 'files.vz.gay',
       sponsorLink: 'jajanserver.com',
       adminLink: 'Panel Tim',
+    },
+    community: {
+      title: 'Portal Komunitas & Paspor Hijau VZ Green',
     },
     admin: {
       title: 'Panel Moderasi Tim VZ Green',
@@ -354,6 +359,7 @@ export const UI_COPY = {
       home: 'Home',
       carbon: 'Carbon Index',
       conservation: 'Conservation',
+      community: 'Community',
       actions: 'Green Actions',
       feeds: 'Eco Feeds',
       report: 'Report',
@@ -677,6 +683,7 @@ export const UI_COPY = {
       umbrellaNote:
         'VZ Green (green.vz.gay) is part of the vz.gay ecosystem · Deployed on Cloudflare Workers (D1 · KV · R2).',
       portalLink: 'vz.gay',
+      communityLink: 'Community',
       feedsLink: 'Eco Feeds',
       charterLink: 'Eco Charter',
       reportLink: 'Report Wildlife & Eco',
@@ -686,6 +693,9 @@ export const UI_COPY = {
       filesLink: 'files.vz.gay',
       sponsorLink: 'jajanserver.com',
       adminLink: 'Team Panel',
+    },
+    community: {
+      title: 'VZ Green Community Portal & Eco-Passport',
     },
     admin: {
       title: 'VZ Green Team Moderation Panel',

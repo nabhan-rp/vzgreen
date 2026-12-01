@@ -243,7 +243,10 @@ export function AdminModerationView({
     }
   };
 
-  const handleDeleteContentItem = async (type: 'article' | 'species' | 'comment', id: string) => {
+  const handleDeleteContentItem = async (
+    type: 'article' | 'species' | 'comment' | 'community_post' | 'chat_message' | 'map_pin',
+    id: string
+  ) => {
     setBanner(null);
     try {
       await deleteAdminContent(activeToken, type, id, devPreview);
@@ -390,6 +393,7 @@ export function AdminModerationView({
             </p>
             <pre className="p-3 rounded-md bg-slate-900 text-emerald-300 font-mono text-[11px] overflow-x-auto leading-relaxed">
 {`npx wrangler d1 execute vz_green_db --remote --file=./cloudflare/migrate_2026_moderation.sql
+npx wrangler d1 execute vz_green_db --remote --file=./cloudflare/migrate_2026_community.sql
 npx wrangler secret put ADMIN_EMAILS
 # contoh isi: admin@vz.gay,moderator@vz.gay
 npx wrangler secret put REPORT_WEBHOOK_URL`}
@@ -976,6 +980,133 @@ npx wrangler secret put REPORT_WEBHOOK_URL`}
                               onClick={() => void handleDeleteContentItem('comment', cm.id)}
                               className="p-1.5 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer shrink-0"
                               title={lang === 'id' ? 'Hapus komentar' : 'Delete comment'}
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+
+                  {/* Community Timeline Field Posts */}
+                  <section className="rounded-xl bg-white dark:bg-[#13161C] border border-slate-200 dark:border-[#232732] p-5 space-y-3">
+                    <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
+                      {lang === 'id' ? 'Linimasa Momen Komunitas' : 'Community Field Posts'} (
+                      {contentData.communityPosts?.length ?? 0})
+                    </h2>
+                    {!contentData.communityPosts || contentData.communityPosts.length === 0 ? (
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        {lang === 'id' ? 'Belum ada kiriman linimasa.' : 'No community posts.'}
+                      </p>
+                    ) : (
+                      <div className="divide-y divide-slate-100 dark:divide-[#1E232D]">
+                        {contentData.communityPosts.map((post) => (
+                          <div
+                            key={post.id}
+                            className="py-3 flex items-start justify-between gap-3 text-xs"
+                          >
+                            <div className="min-w-0 space-y-0.5">
+                              <p className="text-slate-500 dark:text-slate-400">
+                                <span className="font-semibold text-slate-900 dark:text-white">
+                                  {post.authorName}
+                                </span>{' '}
+                                {post.authorType === 'guest' ? '(--guest)' : '(SSO)'} ·{' '}
+                                {post.category} · {post.createdAt.slice(0, 10)}
+                              </p>
+                              <p className="text-slate-700 dark:text-slate-200 line-clamp-2 break-words">
+                                {post.body}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => void handleDeleteContentItem('community_post', post.id)}
+                              className="p-1.5 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer shrink-0"
+                              title={lang === 'id' ? 'Hapus kiriman komunitas' : 'Delete community post'}
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+
+                  {/* Community Map Pins */}
+                  <section className="rounded-xl bg-white dark:bg-[#13161C] border border-slate-200 dark:border-[#232732] p-5 space-y-3">
+                    <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
+                      {lang === 'id' ? 'Pin Peta Sebaran Aksi' : 'Archipelago Map Pins'} (
+                      {contentData.mapPins?.length ?? 0})
+                    </h2>
+                    {!contentData.mapPins || contentData.mapPins.length === 0 ? (
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        {lang === 'id' ? 'Belum ada pin peta.' : 'No map pins.'}
+                      </p>
+                    ) : (
+                      <div className="divide-y divide-slate-100 dark:divide-[#1E232D]">
+                        {contentData.mapPins.map((pin) => (
+                          <div
+                            key={pin.id}
+                            className="py-3 flex items-start justify-between gap-3 text-xs"
+                          >
+                            <div className="min-w-0">
+                              <p className="font-semibold text-slate-900 dark:text-white truncate">
+                                {pin.title}
+                              </p>
+                              <p className="text-slate-500 dark:text-slate-400">
+                                {pin.province} · {pin.authorName}{' '}
+                                {pin.authorType === 'guest' ? '(--guest)' : '(SSO)'} ·{' '}
+                                {pin.createdAt.slice(0, 10)}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => void handleDeleteContentItem('map_pin', pin.id)}
+                              className="p-1.5 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer shrink-0"
+                              title={lang === 'id' ? 'Hapus pin peta' : 'Delete map pin'}
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+
+                  {/* Community Chat Lounge Messages */}
+                  <section className="lg:col-span-2 rounded-xl bg-white dark:bg-[#13161C] border border-slate-200 dark:border-[#232732] p-5 space-y-3">
+                    <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
+                      {lang === 'id' ? 'Pesan Lounge Obrolan Relawan' : 'Volunteer Lounge Chat Messages'} (
+                      {contentData.chatMessages?.length ?? 0})
+                    </h2>
+                    {!contentData.chatMessages || contentData.chatMessages.length === 0 ? (
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        {lang === 'id' ? 'Belum ada pesan obrolan.' : 'No chat messages.'}
+                      </p>
+                    ) : (
+                      <div className="divide-y divide-slate-100 dark:divide-[#1E232D]">
+                        {contentData.chatMessages.map((msg) => (
+                          <div
+                            key={msg.id}
+                            className="py-3 flex items-start justify-between gap-4 text-xs"
+                          >
+                            <div className="min-w-0 space-y-1">
+                              <p className="text-slate-500 dark:text-slate-400">
+                                <span className="font-semibold text-slate-900 dark:text-white">
+                                  {msg.authorName}
+                                </span>{' '}
+                                {msg.authorType === 'guest' ? '(--guest)' : '(SSO)'} · #{msg.roomId} ·{' '}
+                                {msg.createdAt.slice(0, 10)}
+                              </p>
+                              <p className="text-slate-700 dark:text-slate-200 break-words">
+                                {msg.body}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => void handleDeleteContentItem('chat_message', msg.id)}
+                              className="p-1.5 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 cursor-pointer shrink-0"
+                              title={lang === 'id' ? 'Hapus pesan obrolan' : 'Delete chat message'}
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>

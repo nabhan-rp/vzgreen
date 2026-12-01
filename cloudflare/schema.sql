@@ -220,3 +220,136 @@ CREATE TABLE IF NOT EXISTS comment_likes (
   FOREIGN KEY (comment_id) REFERENCES conservation_comments(id) ON DELETE CASCADE
 );
 
+-- Portal Komunitas VZ Green (Paspor Hijau, Linimasa, Ruang Obrolan, Peta Pin Nusantara, Tantangan)
+CREATE TABLE IF NOT EXISTS community_profiles (
+  handle TEXT PRIMARY KEY,
+  passport_code TEXT NOT NULL UNIQUE,
+  actor_key TEXT NOT NULL UNIQUE,
+  actor_type TEXT NOT NULL CHECK (actor_type IN ('guest', 'sso')),
+  display_name TEXT NOT NULL,
+  avatar_url TEXT NOT NULL DEFAULT '',
+  role_badge TEXT NOT NULL DEFAULT 'Relawan Lapangan',
+  region TEXT NOT NULL DEFAULT 'Indonesia',
+  bio TEXT NOT NULL DEFAULT '',
+  links_json TEXT NOT NULL DEFAULT '[]',
+  eco_points INTEGER NOT NULL DEFAULT 25,
+  visibility TEXT NOT NULL DEFAULT 'private' CHECK (visibility IN ('private', 'unlisted', 'public')),
+  share_token TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_community_profiles_points
+  ON community_profiles (eco_points DESC, updated_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_community_profiles_visibility_points
+  ON community_profiles (visibility, eco_points DESC, updated_at DESC);
+
+CREATE TABLE IF NOT EXISTS community_posts (
+  id TEXT PRIMARY KEY,
+  author_actor_key TEXT NOT NULL,
+  author_type TEXT NOT NULL CHECK (author_type IN ('guest', 'sso')),
+  author_name TEXT NOT NULL,
+  author_handle TEXT NOT NULL DEFAULT '',
+  author_avatar TEXT NOT NULL DEFAULT '',
+  category TEXT NOT NULL DEFAULT 'field_moment' CHECK (category IN ('field_moment', 'wildlife', 'zero_waste', 'restoration', 'low_carbon')),
+  location_label TEXT NOT NULL DEFAULT '',
+  body TEXT NOT NULL,
+  image_url TEXT NOT NULL DEFAULT '',
+  likes_count INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_community_posts_created
+  ON community_posts (created_at DESC);
+
+CREATE TABLE IF NOT EXISTS community_post_likes (
+  id TEXT PRIMARY KEY,
+  post_id TEXT NOT NULL,
+  actor_key TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(post_id, actor_key),
+  FOREIGN KEY (post_id) REFERENCES community_posts(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS community_post_comments (
+  id TEXT PRIMARY KEY,
+  target_id TEXT NOT NULL,
+  parent_id TEXT DEFAULT NULL,
+  root_id TEXT DEFAULT NULL,
+  depth INTEGER NOT NULL DEFAULT 0,
+  author_actor_key TEXT NOT NULL,
+  author_type TEXT NOT NULL CHECK (author_type IN ('guest', 'sso')),
+  author_name TEXT NOT NULL,
+  author_avatar TEXT NOT NULL DEFAULT '',
+  body TEXT NOT NULL,
+  likes_count INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (target_id) REFERENCES community_posts(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_community_post_comments_target
+  ON community_post_comments (target_id, created_at ASC);
+
+CREATE TABLE IF NOT EXISTS community_post_comment_likes (
+  id TEXT PRIMARY KEY,
+  comment_id TEXT NOT NULL,
+  actor_key TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(comment_id, actor_key),
+  FOREIGN KEY (comment_id) REFERENCES community_post_comments(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS community_chat_messages (
+  id TEXT PRIMARY KEY,
+  room_id TEXT NOT NULL CHECK (room_id IN ('umum-hijau', 'konservasi-satwa', 'aksi-lapangan', 'rendah-karbon')),
+  author_actor_key TEXT NOT NULL,
+  author_type TEXT NOT NULL CHECK (author_type IN ('guest', 'sso')),
+  author_name TEXT NOT NULL,
+  author_handle TEXT NOT NULL DEFAULT '',
+  author_avatar TEXT NOT NULL DEFAULT '',
+  body TEXT NOT NULL,
+  reply_to_id TEXT DEFAULT NULL,
+  reply_preview TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_community_chat_room_created
+  ON community_chat_messages (room_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS community_map_pins (
+  id TEXT PRIMARY KEY,
+  title TEXT NOT NULL,
+  category TEXT NOT NULL CHECK (category IN ('reforestation', 'marine', 'wildlife', 'zero_waste', 'education')),
+  province TEXT NOT NULL,
+  lat REAL NOT NULL,
+  lng REAL NOT NULL,
+  summary TEXT NOT NULL,
+  author_actor_key TEXT NOT NULL,
+  author_type TEXT NOT NULL CHECK (author_type IN ('guest', 'sso')),
+  author_name TEXT NOT NULL,
+  author_handle TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS idx_community_map_pins_created
+  ON community_map_pins (created_at DESC);
+
+CREATE TABLE IF NOT EXISTS community_challenge_claims (
+  id TEXT PRIMARY KEY,
+  challenge_id TEXT NOT NULL,
+  week_key TEXT NOT NULL,
+  actor_key TEXT NOT NULL,
+  actor_type TEXT NOT NULL CHECK (actor_type IN ('guest', 'sso')),
+  author_name TEXT NOT NULL,
+  author_handle TEXT NOT NULL DEFAULT '',
+  note TEXT NOT NULL DEFAULT '',
+  points INTEGER NOT NULL DEFAULT 20,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE(challenge_id, week_key, actor_key)
+);
+
+CREATE INDEX IF NOT EXISTS idx_community_challenge_week
+  ON community_challenge_claims (week_key, created_at DESC);
+
+

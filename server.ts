@@ -13,6 +13,13 @@ import {
   type RegionOption,
   type ResolvedLocation,
 } from './worker/carbonMonitor';
+import {
+  localCommunityChatMessages,
+  localCommunityPins,
+  localCommunityPosts,
+  mountLocalCommunityRoutes,
+  resolveLocalCommunityAuthor,
+} from './serverCommunity';
 import { aggregateOfficialFeeds, type OfficialFeedsResponse } from './worker/feeds';
 
 const PORT = Number(process.env.PORT || 3000);
@@ -235,7 +242,7 @@ interface CommunitySpeciesRow {
 
 interface CommentRow {
   id: string;
-  targetType: 'species' | 'article';
+  targetType: 'species' | 'article' | 'timeline';
   targetId: string;
   parentId: string | null;
   rootId: string | null;
@@ -506,7 +513,7 @@ async function startServer() {
     const logs = carbonLogs
       .filter((row) => row.actorKey === actorKey)
       .sort((a, b) => (b.logDate + b.createdAt).localeCompare(a.logDate + a.createdAt))
-      .slice(0, 30);
+      .slice(0, 365);
     res.json({ logs });
   });
 
@@ -1027,7 +1034,7 @@ async function startServer() {
     const actorKey = sanitizeText(req.query.actorKey, 96);
 
     if (
-      (targetType !== 'species' && targetType !== 'article') ||
+      (targetType !== 'species' && targetType !== 'article' && targetType !== 'timeline') ||
       !/^[a-zA-Z0-9_-]{2,64}$/.test(targetId)
     ) {
       res.status(400).json({ error: 'Invalid comment target' });
@@ -1045,25 +1052,50 @@ async function startServer() {
     res.json({ comments });
   });
 
-  app.post('/api/conservation/comments', (req, res) => {
+  app.post('/api/conservation/comments', async (req, res) => {
     const body = req.body as Record<string, unknown>;
-    const targetType = sanitizeText(body.targetType, 16) as 'species' | 'article';
+    const targetType = sanitizeText(body.targetType, 16) as 'species' | 'article' | 'timeline';
     const targetId = sanitizeText(body.targetId, 64);
     const parentId = sanitizeText(body.parentId, 64) || null;
-    const actorKey = sanitizeText(body.actorKey, 96);
-    const actorType = body.actorType === 'sso' && actorKey.startsWith('sso_') ? 'sso' : 'guest';
-    const authorName = sanitizeText(body.authorName, 64) || 'Guest';
-    const authorAvatar =
+    let actorKey = sanitizeText(body.actorKey, 96);
+    let actorType: 'guest' | 'sso' =
+      body.actorType === 'sso' && actorKey.startsWith('sso_') ? 'sso' : 'guest';
+    let authorName = sanitizeText(body.authorName, 64) || 'Guest';
+    let authorAvatar =
       validateSafeMediaUrl(typeof body.authorAvatar === 'string' ? body.authorAvatar : '') || '';
     const commentBody = sanitizeText(body.body, 1500);
 
     if (
-      (targetType !== 'species' && targetType !== 'article') ||
+      (targetType !== 'species' && targetType !== 'article' && targetType !== 'timeline') ||
       !/^[a-zA-Z0-9_-]{2,64}$/.test(targetId) ||
-      !ACTOR_KEY_REGEX.test(actorKey) ||
       commentBody.length < 2
     ) {
       res.status(400).json({ error: 'Invalid comment fields' });
+      return;
+    }
+
+    if (targetType === 'timeline') {
+      const resolved = await resolveLocalCommunityAuthor(req, body, {
+        sanitizeText,
+        validateSafeMediaUrl,
+        verifyTurnstileLocal,
+        countPostComments: (pid) =>
+          conservationComments.filter((c) => c.targetType === 'timeline' && c.targetId === pid)
+            .length,
+      });
+      if (!resolved.ok) {
+        res.status(resolved.status).json({ error: resolved.error });
+        return;
+      }
+      actorKey = resolved.author.actorKey;
+      actorType = resolved.author.actorType;
+      authorName =
+        resolved.author.actorType === 'sso'
+          ? `@${resolved.author.authorHandle}`
+          : resolved.author.authorName;
+      authorAvatar = resolved.author.authorAvatar;
+    } else if (!ACTOR_KEY_REGEX.test(actorKey)) {
+      res.status(400).json({ error: 'Invalid actor key' });
       return;
     }
 
@@ -1083,7 +1115,10 @@ async function startServer() {
     }
 
     const comment: CommentRow = {
-      id: `cmt-${crypto.randomUUID().slice(0, 12)}`,
+      id:
+        targetType === 'timeline'
+          ? `tcmt-${crypto.randomUUID().slice(0, 12)}`
+          : `cmt-${crypto.randomUUID().slice(0, 12)}`,
       targetType,
       targetId,
       parentId: resolvedParentId,
@@ -1421,6 +1456,16 @@ async function startServer() {
     res.json({ ok: true, id: reportId });
   });
 
+  // Mount Community Portal Local Dev Routes (/api/community/*)
+  mountLocalCommunityRoutes(app, {
+    sanitizeText,
+    validateSafeMediaUrl,
+    verifyTurnstileLocal,
+    countPostComments: (postId) =>
+      conservationComments.filter((c) => c.targetType === 'timeline' && c.targetId === postId)
+        .length,
+  });
+
   app.get('/api/admin/content', async (req, res) => {
     const auth = await verifyAdminLocal(req);
     if (!auth.ok) {
@@ -1455,6 +1500,35 @@ async function startServer() {
         likesCount: c.likesCount,
         createdAt: c.createdAt,
       })),
+      communityPosts: localCommunityPosts.map((p) => ({
+        id: p.id,
+        authorType: p.authorType,
+        authorName: p.authorName,
+        category: p.category,
+        locationLabel: p.locationLabel,
+        body: p.body,
+        createdAt: p.createdAt,
+      })),
+      chatMessages: localCommunityChatMessages
+        .slice(-50)
+        .reverse()
+        .map((m) => ({
+          id: m.id,
+          roomId: m.roomId,
+          authorType: m.authorType,
+          authorName: m.authorName,
+          body: m.body,
+          createdAt: m.createdAt,
+        })),
+      mapPins: localCommunityPins.map((pin) => ({
+        id: pin.id,
+        title: pin.title,
+        category: pin.category,
+        province: pin.province,
+        authorType: pin.authorType,
+        authorName: pin.authorName,
+        createdAt: pin.createdAt,
+      })),
     });
   });
 
@@ -1464,7 +1538,7 @@ async function startServer() {
       res.status(auth.status).json({ error: auth.error });
       return;
     }
-    const contentType = sanitizeText(req.params.type, 16);
+    const contentType = sanitizeText(req.params.type, 24);
     const contentId = sanitizeText(req.params.id, 80);
     if (contentType === 'article') {
       const idx = conservationArticles.findIndex((a) => a.id === contentId);
@@ -1472,6 +1546,15 @@ async function startServer() {
     } else if (contentType === 'species') {
       const idx = communitySpeciesList.findIndex((s) => s.id === contentId);
       if (idx >= 0) communitySpeciesList.splice(idx, 1);
+    } else if (contentType === 'community_post') {
+      const idx = localCommunityPosts.findIndex((p) => p.id === contentId);
+      if (idx >= 0) localCommunityPosts.splice(idx, 1);
+    } else if (contentType === 'chat_message') {
+      const idx = localCommunityChatMessages.findIndex((m) => m.id === contentId);
+      if (idx >= 0) localCommunityChatMessages.splice(idx, 1);
+    } else if (contentType === 'map_pin') {
+      const idx = localCommunityPins.findIndex((p) => p.id === contentId);
+      if (idx >= 0) localCommunityPins.splice(idx, 1);
     } else if (contentType === 'comment') {
       for (let i = conservationComments.length - 1; i >= 0; i--) {
         if (conservationComments[i].id === contentId || conservationComments[i].parentId === contentId) {

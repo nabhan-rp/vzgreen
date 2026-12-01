@@ -5,6 +5,7 @@ import {
   reverseGeocodeCoords,
   type ResolvedLocation,
 } from './carbonMonitor';
+import { handleCommunityApiRequest, resolveCommunityAuthor } from './community';
 import { aggregateOfficialFeeds } from './feeds';
 import type { WorkerEnv, WorkerExecutionContext } from './types';
 
@@ -490,6 +491,17 @@ async function handleApiRequest(
     );
   }
 
+  // Community Portal API (/api/community/*)
+  if (path.startsWith('/api/community')) {
+    const communityResp = await handleCommunityApiRequest(request, url, env, {
+      jsonResponse,
+      sanitizeText,
+      validateSafeMediaUrl,
+      verifyTurnstile,
+    });
+    if (communityResp) return communityResp;
+  }
+
   // 1. GET /api/summary (KV cached -> D1 aggregation)
   if (path === '/api/summary' && method === 'GET') {
     if (env.GREEN_KV) {
@@ -560,7 +572,7 @@ async function handleApiRequest(
        FROM carbon_logs
        WHERE actor_key = ?
        ORDER BY log_date DESC, created_at DESC
-       LIMIT 30`
+       LIMIT 365`
     )
       .bind(actorKey)
       .all();
@@ -1572,7 +1584,7 @@ async function handleApiRequest(
     const actorKey = sanitizeText(url.searchParams.get('actorKey'), 96);
 
     if (
-      (targetType !== 'species' && targetType !== 'article') ||
+      (targetType !== 'species' && targetType !== 'article' && targetType !== 'timeline') ||
       !/^[a-zA-Z0-9_-]{2,64}$/.test(targetId)
     ) {
       return jsonResponse({ error: 'Invalid comment target' }, 400, request, env);
@@ -1581,41 +1593,77 @@ async function handleApiRequest(
     let comments: unknown[] = [];
     if (env.GREEN_DB) {
       try {
-        const res = await env.GREEN_DB.prepare(
-          `SELECT id, target_type as targetType, target_id as targetId, parent_id as parentId,
-                  root_id as rootId, depth, author_actor_key as authorActorKey,
-                  author_type as authorType, author_name as authorName,
-                  author_avatar as authorAvatar, body, likes_count as likesCount,
-                  created_at as createdAt
-           FROM conservation_comments
-           WHERE target_type = ? AND target_id = ?
-           ORDER BY created_at ASC
-           LIMIT 200`
-        )
-          .bind(targetType, targetId)
-          .all<Record<string, unknown>>();
-
-        const likedSet = new Set<string>();
-        if (ACTOR_KEY_REGEX.test(actorKey) && res.results.length > 0) {
-          const likesRes = await env.GREEN_DB.prepare(
-            `SELECT cl.comment_id as commentId
-             FROM comment_likes cl
-             INNER JOIN conservation_comments cc ON cc.id = cl.comment_id
-             WHERE cc.target_type = ? AND cc.target_id = ? AND cl.actor_key = ?`
+        if (targetType === 'timeline') {
+          const res = await env.GREEN_DB.prepare(
+            `SELECT id, 'timeline' as targetType, target_id as targetId, parent_id as parentId,
+                    root_id as rootId, depth, author_actor_key as authorActorKey,
+                    author_type as authorType, author_name as authorName,
+                    author_avatar as authorAvatar, body, likes_count as likesCount,
+                    created_at as createdAt
+             FROM community_post_comments
+             WHERE target_id = ?
+             ORDER BY created_at ASC
+             LIMIT 200`
           )
-            .bind(targetType, targetId, actorKey)
-            .all<{ commentId: string }>();
-          for (const row of likesRes.results) {
-            likedSet.add(row.commentId);
-          }
-        }
+            .bind(targetId)
+            .all<Record<string, unknown>>();
 
-        comments = res.results.map((row) => ({
-          ...row,
-          likesCount: Number(row.likesCount ?? 0),
-          depth: Number(row.depth ?? 0),
-          likedByMe: likedSet.has(String(row.id)),
-        }));
+          const likedSet = new Set<string>();
+          if (ACTOR_KEY_REGEX.test(actorKey) && res.results.length > 0) {
+            const likesRes = await env.GREEN_DB.prepare(
+              `SELECT cl.comment_id as commentId
+               FROM community_post_comment_likes cl
+               INNER JOIN community_post_comments cc ON cc.id = cl.comment_id
+               WHERE cc.target_id = ? AND cl.actor_key = ?`
+            )
+              .bind(targetId, actorKey)
+              .all<{ commentId: string }>();
+            for (const row of likesRes.results) likedSet.add(row.commentId);
+          }
+
+          comments = res.results.map((row) => ({
+            ...row,
+            likesCount: Number(row.likesCount ?? 0),
+            depth: Number(row.depth ?? 0),
+            likedByMe: likedSet.has(String(row.id)),
+          }));
+        } else {
+          const res = await env.GREEN_DB.prepare(
+            `SELECT id, target_type as targetType, target_id as targetId, parent_id as parentId,
+                    root_id as rootId, depth, author_actor_key as authorActorKey,
+                    author_type as authorType, author_name as authorName,
+                    author_avatar as authorAvatar, body, likes_count as likesCount,
+                    created_at as createdAt
+             FROM conservation_comments
+             WHERE target_type = ? AND target_id = ?
+             ORDER BY created_at ASC
+             LIMIT 200`
+          )
+            .bind(targetType, targetId)
+            .all<Record<string, unknown>>();
+
+          const likedSet = new Set<string>();
+          if (ACTOR_KEY_REGEX.test(actorKey) && res.results.length > 0) {
+            const likesRes = await env.GREEN_DB.prepare(
+              `SELECT cl.comment_id as commentId
+               FROM comment_likes cl
+               INNER JOIN conservation_comments cc ON cc.id = cl.comment_id
+               WHERE cc.target_type = ? AND cc.target_id = ? AND cl.actor_key = ?`
+            )
+              .bind(targetType, targetId, actorKey)
+              .all<{ commentId: string }>();
+            for (const row of likesRes.results) {
+              likedSet.add(row.commentId);
+            }
+          }
+
+          comments = res.results.map((row) => ({
+            ...row,
+            likesCount: Number(row.likesCount ?? 0),
+            depth: Number(row.depth ?? 0),
+            likedByMe: likedSet.has(String(row.id)),
+          }));
+        }
       } catch {
         comments = [];
       }
@@ -1635,20 +1683,43 @@ async function handleApiRequest(
     const targetType = sanitizeText(body.targetType, 16);
     const targetId = sanitizeText(body.targetId, 64);
     const parentId = sanitizeText(body.parentId, 64) || null;
-    const actorKey = sanitizeText(body.actorKey, 96);
-    const actorType = body.actorType === 'sso' && actorKey.startsWith('sso_') ? 'sso' : 'guest';
-    const authorName = sanitizeText(body.authorName, 64) || 'Guest';
-    const authorAvatar =
+    let actorKey = sanitizeText(body.actorKey, 96);
+    let actorType: 'guest' | 'sso' =
+      body.actorType === 'sso' && actorKey.startsWith('sso_') ? 'sso' : 'guest';
+    let authorName = sanitizeText(body.authorName, 64) || 'Guest';
+    let authorAvatar =
       validateSafeMediaUrl(typeof body.authorAvatar === 'string' ? body.authorAvatar : '') || '';
     const commentBody = sanitizeText(body.body, 1500);
 
     if (
-      (targetType !== 'species' && targetType !== 'article') ||
+      (targetType !== 'species' && targetType !== 'article' && targetType !== 'timeline') ||
       !/^[a-zA-Z0-9_-]{2,64}$/.test(targetId) ||
-      !ACTOR_KEY_REGEX.test(actorKey) ||
       commentBody.length < 2
     ) {
       return jsonResponse({ error: 'Invalid comment fields' }, 400, request, env);
+    }
+
+    // For timeline comments, enforce SSO Bearer zero-captcha OR Guest Turnstile verification
+    if (targetType === 'timeline') {
+      const resolved = await resolveCommunityAuthor(
+        request,
+        body,
+        env,
+        { jsonResponse, sanitizeText, validateSafeMediaUrl, verifyTurnstile },
+        'timeline_comments'
+      );
+      if (!resolved.ok) {
+        return jsonResponse({ error: resolved.error }, resolved.status, request, env);
+      }
+      actorKey = resolved.author.actorKey;
+      actorType = resolved.author.actorType;
+      authorName =
+        resolved.author.actorType === 'sso'
+          ? `@${resolved.author.authorHandle}`
+          : resolved.author.authorName;
+      authorAvatar = resolved.author.authorAvatar;
+    } else if (!ACTOR_KEY_REGEX.test(actorKey)) {
+      return jsonResponse({ error: 'Invalid actor key' }, 400, request, env);
     }
 
     let depth = 0;
@@ -1656,11 +1727,18 @@ async function handleApiRequest(
     let resolvedParentId: string | null = parentId;
 
     if (parentId && env.GREEN_DB) {
-      const parent = await env.GREEN_DB.prepare(
-        'SELECT id, root_id as rootId, depth FROM conservation_comments WHERE id = ? AND target_type = ? AND target_id = ?'
-      )
-        .bind(parentId, targetType, targetId)
-        .first<{ id: string; rootId: string | null; depth: number }>();
+      const parent =
+        targetType === 'timeline'
+          ? await env.GREEN_DB.prepare(
+              'SELECT id, root_id as rootId, depth FROM community_post_comments WHERE id = ? AND target_id = ?'
+            )
+              .bind(parentId, targetId)
+              .first<{ id: string; rootId: string | null; depth: number }>()
+          : await env.GREEN_DB.prepare(
+              'SELECT id, root_id as rootId, depth FROM conservation_comments WHERE id = ? AND target_type = ? AND target_id = ?'
+            )
+              .bind(parentId, targetType, targetId)
+              .first<{ id: string; rootId: string | null; depth: number }>();
 
       if (parent) {
         depth = Math.min(3, Number(parent.depth ?? 0) + 1);
@@ -1671,7 +1749,7 @@ async function handleApiRequest(
     }
 
     const comment = {
-      id: `cmt-${crypto.randomUUID().slice(0, 12)}`,
+      id: targetType === 'timeline' ? `tcmt-${crypto.randomUUID().slice(0, 12)}` : `cmt-${crypto.randomUUID().slice(0, 12)}`,
       targetType,
       targetId,
       parentId: resolvedParentId,
@@ -1688,26 +1766,48 @@ async function handleApiRequest(
     };
 
     if (env.GREEN_DB) {
-      await env.GREEN_DB.prepare(
-        `INSERT INTO conservation_comments
-         (id, target_type, target_id, parent_id, root_id, depth, author_actor_key, author_type, author_name, author_avatar, body, likes_count, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)`
-      )
-        .bind(
-          comment.id,
-          comment.targetType,
-          comment.targetId,
-          comment.parentId,
-          comment.rootId,
-          comment.depth,
-          comment.authorActorKey,
-          comment.authorType,
-          comment.authorName,
-          comment.authorAvatar,
-          comment.body,
-          comment.createdAt
+      if (targetType === 'timeline') {
+        await env.GREEN_DB.prepare(
+          `INSERT INTO community_post_comments
+           (id, target_id, parent_id, root_id, depth, author_actor_key, author_type, author_name, author_avatar, body, likes_count, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)`
         )
-        .run();
+          .bind(
+            comment.id,
+            comment.targetId,
+            comment.parentId,
+            comment.rootId,
+            comment.depth,
+            comment.authorActorKey,
+            comment.authorType,
+            comment.authorName,
+            comment.authorAvatar,
+            comment.body,
+            comment.createdAt
+          )
+          .run();
+      } else {
+        await env.GREEN_DB.prepare(
+          `INSERT INTO conservation_comments
+           (id, target_type, target_id, parent_id, root_id, depth, author_actor_key, author_type, author_name, author_avatar, body, likes_count, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)`
+        )
+          .bind(
+            comment.id,
+            comment.targetType,
+            comment.targetId,
+            comment.parentId,
+            comment.rootId,
+            comment.depth,
+            comment.authorActorKey,
+            comment.authorType,
+            comment.authorName,
+            comment.authorAvatar,
+            comment.body,
+            comment.createdAt
+          )
+          .run();
+      }
     }
 
     return jsonResponse({ ok: true, comment }, 201, request, env);
@@ -1730,10 +1830,14 @@ async function handleApiRequest(
 
     let liked = true;
     let likesCount = 1;
+    const isTimelineComment = commentId.startsWith('tcmt-');
 
     if (env.GREEN_DB) {
+      const likesTable = isTimelineComment ? 'community_post_comment_likes' : 'comment_likes';
+      const commentsTable = isTimelineComment ? 'community_post_comments' : 'conservation_comments';
+
       const existing = await env.GREEN_DB.prepare(
-        'SELECT id FROM comment_likes WHERE comment_id = ? AND actor_key = ?'
+        `SELECT id FROM ${likesTable} WHERE comment_id = ? AND actor_key = ?`
       )
         .bind(commentId, actorKey)
         .first();
@@ -1741,31 +1845,31 @@ async function handleApiRequest(
       if (existing) {
         liked = false;
         await env.GREEN_DB.prepare(
-          'DELETE FROM comment_likes WHERE comment_id = ? AND actor_key = ?'
+          `DELETE FROM ${likesTable} WHERE comment_id = ? AND actor_key = ?`
         )
           .bind(commentId, actorKey)
           .run();
         await env.GREEN_DB.prepare(
-          'UPDATE conservation_comments SET likes_count = MAX(0, likes_count - 1) WHERE id = ?'
+          `UPDATE ${commentsTable} SET likes_count = MAX(0, likes_count - 1) WHERE id = ?`
         )
           .bind(commentId)
           .run();
       } else {
         liked = true;
         await env.GREEN_DB.prepare(
-          'INSERT INTO comment_likes (id, comment_id, actor_key) VALUES (?, ?, ?)'
+          `INSERT INTO ${likesTable} (id, comment_id, actor_key) VALUES (?, ?, ?)`
         )
           .bind(crypto.randomUUID(), commentId, actorKey)
           .run();
         await env.GREEN_DB.prepare(
-          'UPDATE conservation_comments SET likes_count = likes_count + 1 WHERE id = ?'
+          `UPDATE ${commentsTable} SET likes_count = likes_count + 1 WHERE id = ?`
         )
           .bind(commentId)
           .run();
       }
 
       const row = await env.GREEN_DB.prepare(
-        'SELECT likes_count as likesCount FROM conservation_comments WHERE id = ?'
+        `SELECT likes_count as likesCount FROM ${commentsTable} WHERE id = ?`
       )
         .bind(commentId)
         .first<{ likesCount: number }>();
@@ -1787,11 +1891,19 @@ async function handleApiRequest(
     }
 
     if (env.GREEN_DB) {
-      await env.GREEN_DB.prepare(
-        'DELETE FROM conservation_comments WHERE id = ? AND author_actor_key = ?'
-      )
-        .bind(commentId, actorKey)
-        .run();
+      if (commentId.startsWith('tcmt-')) {
+        await env.GREEN_DB.prepare(
+          'DELETE FROM community_post_comments WHERE id = ? AND author_actor_key = ?'
+        )
+          .bind(commentId, actorKey)
+          .run();
+      } else {
+        await env.GREEN_DB.prepare(
+          'DELETE FROM conservation_comments WHERE id = ? AND author_actor_key = ?'
+        )
+          .bind(commentId, actorKey)
+          .run();
+      }
     }
 
     return jsonResponse({ ok: true, id: commentId }, 200, request, env);
@@ -2157,38 +2269,68 @@ async function handleApiRequest(
 
     if (path === '/api/admin/content' && method === 'GET') {
       if (!env.GREEN_DB) {
-        return jsonResponse({ articles: [], species: [], comments: [] }, 200, request, env);
+        return jsonResponse(
+          { articles: [], species: [], comments: [], communityPosts: [], chatMessages: [], mapPins: [] },
+          200,
+          request,
+          env
+        );
       }
 
-      const [articlesRes, speciesRes, commentsRes] = await Promise.all([
-        env.GREEN_DB.prepare(
-          `SELECT id, title, species_tag as speciesTag, category, author_name as authorName, created_at as createdAt
-           FROM conservation_articles
-           ORDER BY created_at DESC LIMIT 40`
-        )
-          .all()
-          .catch(() => ({ results: [] })),
-        env.GREEN_DB.prepare(
-          `SELECT id, common_name as commonName, scientific_name as scientificName, status, region, author_name as authorName, created_at as createdAt
-           FROM community_species
-           ORDER BY created_at DESC LIMIT 40`
-        )
-          .all()
-          .catch(() => ({ results: [] })),
-        env.GREEN_DB.prepare(
-          `SELECT id, target_type as targetType, target_id as targetId, author_type as authorType, author_name as authorName, body, likes_count as likesCount, created_at as createdAt
-           FROM conservation_comments
-           ORDER BY created_at DESC LIMIT 60`
-        )
-          .all()
-          .catch(() => ({ results: [] })),
-      ]);
+      const [articlesRes, speciesRes, commentsRes, communityPostsRes, chatMsgsRes, mapPinsRes] =
+        await Promise.all([
+          env.GREEN_DB.prepare(
+            `SELECT id, title, species_tag as speciesTag, category, author_name as authorName, created_at as createdAt
+             FROM conservation_articles
+             ORDER BY created_at DESC LIMIT 40`
+          )
+            .all()
+            .catch(() => ({ results: [] })),
+          env.GREEN_DB.prepare(
+            `SELECT id, common_name as commonName, scientific_name as scientificName, status, region, author_name as authorName, created_at as createdAt
+             FROM community_species
+             ORDER BY created_at DESC LIMIT 40`
+          )
+            .all()
+            .catch(() => ({ results: [] })),
+          env.GREEN_DB.prepare(
+            `SELECT id, target_type as targetType, target_id as targetId, author_type as authorType, author_name as authorName, body, likes_count as likesCount, created_at as createdAt
+             FROM conservation_comments
+             ORDER BY created_at DESC LIMIT 60`
+          )
+            .all()
+            .catch(() => ({ results: [] })),
+          env.GREEN_DB.prepare(
+            `SELECT id, author_type as authorType, author_name as authorName, category, location_label as locationLabel, body, created_at as createdAt
+             FROM community_posts
+             ORDER BY created_at DESC LIMIT 40`
+          )
+            .all()
+            .catch(() => ({ results: [] })),
+          env.GREEN_DB.prepare(
+            `SELECT id, room_id as roomId, author_type as authorType, author_name as authorName, body, created_at as createdAt
+             FROM community_chat_messages
+             ORDER BY created_at DESC LIMIT 50`
+          )
+            .all()
+            .catch(() => ({ results: [] })),
+          env.GREEN_DB.prepare(
+            `SELECT id, title, category, province, author_type as authorType, author_name as authorName, created_at as createdAt
+             FROM community_map_pins
+             ORDER BY created_at DESC LIMIT 40`
+          )
+            .all()
+            .catch(() => ({ results: [] })),
+        ]);
 
       return jsonResponse(
         {
           articles: articlesRes.results,
           species: speciesRes.results,
           comments: commentsRes.results,
+          communityPosts: communityPostsRes.results,
+          chatMessages: chatMsgsRes.results,
+          mapPins: mapPinsRes.results,
         },
         200,
         request,
@@ -2196,7 +2338,9 @@ async function handleApiRequest(
       );
     }
 
-    const contentDelMatch = path.match(/^\/api\/admin\/content\/(article|species|comment)\/([a-zA-Z0-9_-]{3,80})$/);
+    const contentDelMatch = path.match(
+      /^\/api\/admin\/content\/(article|species|comment|community_post|chat_message|map_pin)\/([a-zA-Z0-9_-]{3,80})$/
+    );
     if (contentDelMatch && method === 'DELETE') {
       if (!env.GREEN_DB) {
         return jsonResponse({ error: 'Database not bound' }, 500, request, env);
@@ -2212,6 +2356,18 @@ async function handleApiRequest(
           .bind(contentId)
           .run();
         await invalidateCaches(env, [COMMUNITY_SPECIES_KV_KEY]);
+      } else if (contentType === 'community_post') {
+        await env.GREEN_DB.prepare('DELETE FROM community_posts WHERE id = ?')
+          .bind(contentId)
+          .run();
+      } else if (contentType === 'chat_message') {
+        await env.GREEN_DB.prepare('DELETE FROM community_chat_messages WHERE id = ?')
+          .bind(contentId)
+          .run();
+      } else if (contentType === 'map_pin') {
+        await env.GREEN_DB.prepare('DELETE FROM community_map_pins WHERE id = ?')
+          .bind(contentId)
+          .run();
       } else {
         await env.GREEN_DB.prepare('DELETE FROM conservation_comments WHERE id = ? OR parent_id = ?')
           .bind(contentId, contentId)

@@ -1,8 +1,13 @@
 import { useEffect, useState, type MouseEvent } from 'react';
 import {
   ArrowRight,
+  ArrowUpRight,
+  BadgeCheck,
   BarChart3,
+  Compass,
+  IdCard,
   Leaf,
+  MessageSquare,
   Scale,
   ShieldAlert,
   Trees,
@@ -15,8 +20,10 @@ import {
 } from '../data/greenData';
 import { UI_COPY, type Language } from '../data/i18n';
 import {
+  fetchCommunityOverview,
   fetchGreenActions,
   fetchSummaryStats,
+  type CommunityOverviewPayload,
   type GreenActionItem,
   type SummaryStats,
 } from '../lib/api';
@@ -40,6 +47,7 @@ export function HomeView({ lang, actorKey, onNavigate }: HomeViewProps) {
   const t = UI_COPY[lang].home;
   const [summary, setSummary] = useState<SummaryStats>(DEFAULT_SUMMARY);
   const [actions, setActions] = useState<GreenActionItem[]>([]);
+  const [communityOverview, setCommunityOverview] = useState<CommunityOverviewPayload | null>(null);
   const [heroImgError, setHeroImgError] = useState(false);
 
   useEffect(() => {
@@ -53,6 +61,12 @@ export function HomeView({ lang, actorKey, onNavigate }: HomeViewProps) {
     fetchGreenActions(actorKey)
       .then((data) => {
         if (active) setActions(data.actions.slice(0, 2));
+      })
+      .catch(() => undefined);
+
+    fetchCommunityOverview()
+      .then((data) => {
+        if (active) setCommunityOverview(data);
       })
       .catch(() => undefined);
 
@@ -344,6 +358,196 @@ export function HomeView({ lang, actorKey, onNavigate }: HomeViewProps) {
                 </div>
               </div>
             </a>
+          </div>
+        </section>
+
+        {/* Community Portal Spotlight Section */}
+        <section className="space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-5 border-b border-slate-200 dark:border-[#232732]">
+            <div>
+              <p className="font-mono text-xs uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                {lang === 'id'
+                  ? 'PORTAL KOMUNITAS · /COMMUNITY'
+                  : 'COMMUNITY PORTAL · /COMMUNITY'}
+              </p>
+              <h2 className="mt-1 font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+                {lang === 'id'
+                  ? 'Jurnal Lapangan, Paspor Hijau & Lounge Relawan'
+                  : 'Field Journal, Eco-Passport & Volunteer Lounge'}
+              </h2>
+              <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+                {lang === 'id'
+                  ? 'Terbuka bagi tamu (--guest + Turnstile) maupun pengguna Auth0 SSO bebas captcha.'
+                  : 'Open to guests (--guest + Turnstile) and captcha-free for verified Auth0 SSO accounts.'}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-4 text-xs sm:text-sm font-medium">
+              <a
+                href="/community"
+                onClick={(e) => handleRouteClick(e, '/community')}
+                className="inline-flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 hover:underline whitespace-nowrap"
+              >
+                <span>{lang === 'id' ? 'Masuk Portal Komunitas' : 'Open Community Portal'}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </a>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+            {/* Recent Field Moments */}
+            <div className="lg:col-span-7 rounded-xl bg-white dark:bg-[#13161C] border border-slate-200 dark:border-[#232732] p-5 flex flex-col justify-between gap-4">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">
+                  {lang === 'id' ? 'Momen Lapangan Terbaru' : 'Latest Field Moments'}
+                </h3>
+                {communityOverview && (
+                  <span className="font-mono text-xs text-slate-500 dark:text-slate-400 tabular-nums">
+                    {communityOverview.stats.postsCount} {lang === 'id' ? 'kiriman' : 'posts'} ·{' '}
+                    {communityOverview.stats.pinsCount} {lang === 'id' ? 'pin peta' : 'map pins'}
+                  </span>
+                )}
+              </div>
+
+              {communityOverview && communityOverview.recentPosts.length > 0 ? (
+                <div className="divide-y divide-slate-100 dark:divide-[#1E232D]">
+                  {communityOverview.recentPosts.slice(0, 3).map((post) => (
+                    <a
+                      key={post.id}
+                      href="/community"
+                      onClick={(e) => handleRouteClick(e, '/community')}
+                      className="block py-3 first:pt-0 last:pb-0 group"
+                    >
+                      <div className="flex flex-wrap items-center gap-1.5 text-xs">
+                        <span className="font-semibold text-slate-900 dark:text-white group-hover:text-emerald-700 dark:group-hover:text-emerald-400">
+                          {post.authorName}
+                        </span>
+                        {post.authorType === 'sso' ? (
+                          <BadgeCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                        ) : (
+                          <span className="font-mono text-[11px] text-amber-700 dark:text-amber-400">
+                            --guest
+                          </span>
+                        )}
+                        {post.locationLabel && (
+                          <>
+                            <span className="text-slate-400">·</span>
+                            <span className="text-slate-500 dark:text-slate-400 truncate">
+                              {post.locationLabel}
+                            </span>
+                          </>
+                        )}
+                      </div>
+                      <p className="mt-1 text-xs sm:text-sm text-slate-600 dark:text-slate-300 line-clamp-2 leading-relaxed">
+                        {post.body}
+                      </p>
+                    </a>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  {lang === 'id'
+                    ? 'Jelajahi dokumentasi alam, foto terkompresi R2, dan diskusi warga hijau di /community.'
+                    : 'Explore field moments, R2 photo dispatches, and community threads at /community.'}
+                </p>
+              )}
+
+              <div className="pt-3 border-t border-slate-100 dark:border-[#1E232D] flex flex-wrap items-center gap-3 text-xs">
+                <a
+                  href="/community?tab=passport"
+                  onClick={(e) => handleRouteClick(e, '/community?tab=passport')}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 font-semibold hover:bg-emerald-100 dark:hover:bg-emerald-500/20 transition-colors"
+                >
+                  <IdCard className="w-3.5 h-3.5" />
+                  <span>{lang === 'id' ? 'Buat Paspor Hijau PNG' : 'Create Eco-Passport PNG'}</span>
+                </a>
+                <a
+                  href="/community?tab=chat"
+                  onClick={(e) => handleRouteClick(e, '/community?tab=chat')}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-[#252B38] text-slate-700 dark:text-slate-200 font-medium hover:border-emerald-500 transition-colors"
+                >
+                  <MessageSquare className="w-3.5 h-3.5" />
+                  <span>{lang === 'id' ? 'Lounge Relawan' : 'Volunteer Lounge'}</span>
+                </a>
+                <a
+                  href="/community?tab=map"
+                  onClick={(e) => handleRouteClick(e, '/community?tab=map')}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-[#252B38] text-slate-700 dark:text-slate-200 font-medium hover:border-emerald-500 transition-colors"
+                >
+                  <Compass className="w-3.5 h-3.5" />
+                  <span>{lang === 'id' ? 'Peta Aksi Nusantara' : 'Action Map'}</span>
+                </a>
+              </div>
+            </div>
+
+            {/* Top Eco-Passport Holders */}
+            <div className="lg:col-span-5 rounded-xl bg-white dark:bg-[#13161C] border border-slate-200 dark:border-[#232732] p-5 flex flex-col justify-between gap-4">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-display text-base font-bold text-slate-900 dark:text-white">
+                    {lang === 'id' ? 'Pemegang Paspor Hijau Aktif' : 'Active Eco-Passport Holders'}
+                  </h3>
+                  {communityOverview && (
+                    <span className="font-mono text-xs text-emerald-700 dark:text-emerald-400 tabular-nums">
+                      {communityOverview.stats.profilesCount} {lang === 'id' ? 'paspor' : 'passports'}
+                    </span>
+                  )}
+                </div>
+
+                {communityOverview && communityOverview.topMembers.length > 0 ? (
+                  <div className="divide-y divide-slate-100 dark:divide-[#1E232D]">
+                    {communityOverview.topMembers.slice(0, 4).map((member) => (
+                      <a
+                        key={member.handle}
+                        href={`/u/${member.handle}`}
+                        onClick={(e) => handleRouteClick(e, `/u/${member.handle}`)}
+                        className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3 group"
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 text-xs sm:text-sm">
+                            <span className="font-semibold text-slate-900 dark:text-white group-hover:text-emerald-700 dark:group-hover:text-emerald-400 truncate">
+                              {member.displayName}
+                            </span>
+                            {member.actorType === 'sso' ? (
+                              <BadgeCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                            ) : (
+                              <span className="font-mono text-[10px] text-amber-700 dark:text-amber-400 shrink-0">
+                                --guest
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                            @{member.handle} · {member.roleBadge} · {member.region}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-1.5 font-mono text-xs font-bold tabular-nums text-emerald-700 dark:text-emerald-400 shrink-0">
+                          <span>{member.ecoPoints}</span>
+                          <ArrowUpRight className="w-3.5 h-3.5 opacity-60 group-hover:opacity-100" />
+                        </div>
+                      </a>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    {lang === 'id'
+                      ? 'Terbitkan kartu identitas relawan PNG dan halaman Link-in-Bio publik di /u/handle.'
+                      : 'Publish your downloadable volunteer PNG card and public Link-in-Bio at /u/handle.'}
+                  </p>
+                )}
+              </div>
+
+              <a
+                href="/community?tab=challenges"
+                onClick={(e) => handleRouteClick(e, '/community?tab=challenges')}
+                className="pt-3 border-t border-slate-100 dark:border-[#1E232D] flex items-center justify-between text-xs font-semibold text-emerald-700 dark:text-emerald-400 hover:underline"
+              >
+                <span>
+                  {lang === 'id'
+                    ? 'Ikuti Tantangan Mingguan & Papan Peringkat'
+                    : 'Join Weekly Challenges & Leaderboard'}
+                </span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </a>
+            </div>
           </div>
         </section>
 

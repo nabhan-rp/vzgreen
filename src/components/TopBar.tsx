@@ -74,6 +74,7 @@ export function TopBar({
     { view: 'home', path: '/', label: navCopy.home },
     { view: 'carbon', path: '/carbon', label: navCopy.carbon },
     { view: 'conservation', path: '/conservation', label: navCopy.conservation },
+    { view: 'community', path: '/community', label: navCopy.community },
     { view: 'actions', path: '/actions', label: navCopy.actions },
     { view: 'feeds', path: '/feeds', label: navCopy.feeds },
     { view: 'report', path: '/report', label: navCopy.report },
@@ -99,10 +100,10 @@ export function TopBar({
             green.vz.gay
           </a>
 
-          {/* Zone 2: Desktop Primary Navigation (6 concise single-line links) */}
+          {/* Zone 2: Desktop Primary Navigation (single-line links) */}
           <nav
             aria-label="Primary Navigation"
-            className="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600 dark:text-slate-300"
+            className="hidden md:flex items-center gap-3.5 lg:gap-5 text-[13px] lg:text-sm font-medium text-slate-600 dark:text-slate-300"
           >
             {navItems.map((item) => {
               const isActive = route.view === item.view;

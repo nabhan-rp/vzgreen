@@ -73,7 +73,7 @@ function readLocalCarbonLogs(actorKey: string): CarbonLogEntry[] {
 
 function writeLocalCarbonLogs(entries: CarbonLogEntry[]): void {
   try {
-    localStorage.setItem(LOCAL_CARBON_KEY, JSON.stringify(entries.slice(0, 40)));
+    localStorage.setItem(LOCAL_CARBON_KEY, JSON.stringify(entries.slice(0, 400)));
   } catch {
     // Ignore quota errors
   }
@@ -293,7 +293,7 @@ export interface CommunitySpeciesItem {
 
 export interface ConservationComment {
   id: string;
-  targetType: 'species' | 'article';
+  targetType: 'species' | 'article' | 'timeline';
   targetId: string;
   parentId: string | null;
   rootId: string | null;
@@ -406,7 +406,7 @@ export async function createCommunitySpecies(payload: {
 }
 
 export async function fetchComments(
-  targetType: 'species' | 'article',
+  targetType: 'species' | 'article' | 'timeline',
   targetId: string,
   actorKey: string
 ): Promise<ConservationComment[]> {
@@ -417,19 +417,25 @@ export async function fetchComments(
   return Array.isArray(data.comments) ? data.comments : [];
 }
 
-export async function createComment(payload: {
-  targetType: 'species' | 'article';
-  targetId: string;
-  parentId?: string | null;
-  actorKey: string;
-  actorType: 'guest' | 'sso';
-  authorName: string;
-  authorAvatar: string;
-  body: string;
-}): Promise<ConservationComment> {
+export async function createComment(
+  payload: {
+    targetType: 'species' | 'article' | 'timeline';
+    targetId: string;
+    parentId?: string | null;
+    actorKey: string;
+    actorType: 'guest' | 'sso';
+    authorName: string;
+    authorAvatar: string;
+    body: string;
+    turnstileToken?: string;
+  },
+  accessToken?: string
+): Promise<ConservationComment> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
   const res = await fetch('/api/conservation/comments', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify(payload),
   });
   if (!res.ok) {
@@ -649,6 +655,32 @@ export interface AdminContentPayload {
     likesCount: number;
     createdAt: string;
   }[];
+  communityPosts?: {
+    id: string;
+    authorType: string;
+    authorName: string;
+    category: string;
+    locationLabel: string;
+    body: string;
+    createdAt: string;
+  }[];
+  chatMessages?: {
+    id: string;
+    roomId: string;
+    authorType: string;
+    authorName: string;
+    body: string;
+    createdAt: string;
+  }[];
+  mapPins?: {
+    id: string;
+    title: string;
+    category: string;
+    province: string;
+    authorType: string;
+    authorName: string;
+    createdAt: string;
+  }[];
 }
 
 function buildAdminHeaders(token: string, devPreview = false): Record<string, string> {
@@ -753,7 +785,7 @@ export async function fetchAdminContent(
 
 export async function deleteAdminContent(
   token: string,
-  type: 'article' | 'species' | 'comment',
+  type: 'article' | 'species' | 'comment' | 'community_post' | 'chat_message' | 'map_pin',
   id: string,
   devPreview = false
 ): Promise<void> {
@@ -789,5 +821,454 @@ export async function testAdminWebhook(
     error: data.error,
   };
 }
+
+// --- Portal Komunitas VZ Green API ---
+
+export interface CommunityBioLink {
+  label: string;
+  url: string;
+}
+
+export type PassportVisibility = 'private' | 'unlisted' | 'public';
+
+export interface CommunityProfileRecord {
+  handle: string;
+  passportCode: string;
+  actorType: 'guest' | 'sso';
+  displayName: string;
+  avatarUrl: string;
+  roleBadge: string;
+  region: string;
+  bio: string;
+  links: CommunityBioLink[];
+  ecoPoints: number;
+  visibility?: PassportVisibility;
+  shareToken?: string;
+  createdAt: string;
+  updatedAt: string;
+  isMe?: boolean;
+}
+
+export interface CommunityPostRecord {
+  id: string;
+  authorActorKey: string;
+  authorType: 'guest' | 'sso';
+  authorName: string;
+  authorHandle: string;
+  authorAvatar: string;
+  category: 'field_moment' | 'wildlife' | 'zero_waste' | 'restoration' | 'low_carbon';
+  locationLabel: string;
+  body: string;
+  imageUrl: string;
+  likesCount: number;
+  commentsCount: number;
+  likedByMe: boolean;
+  createdAt: string;
+}
+
+export interface CommunityChatMessage {
+  id: string;
+  roomId: 'umum-hijau' | 'konservasi-satwa' | 'aksi-lapangan' | 'rendah-karbon';
+  authorActorKey: string;
+  authorType: 'guest' | 'sso';
+  authorName: string;
+  authorHandle: string;
+  authorAvatar: string;
+  body: string;
+  replyToId: string | null;
+  replyPreview: string;
+  createdAt: string;
+}
+
+export interface CommunityMapPin {
+  id: string;
+  title: string;
+  category: 'reforestation' | 'marine' | 'wildlife' | 'zero_waste' | 'education';
+  province: string;
+  lat: number;
+  lng: number;
+  summary: string;
+  authorActorKey: string;
+  authorType: 'guest' | 'sso';
+  authorName: string;
+  authorHandle: string;
+  createdAt: string;
+}
+
+export interface CommunityLeaderboardEntry {
+  rank: number;
+  handle: string;
+  passportCode: string;
+  actorType: 'guest' | 'sso';
+  displayName: string;
+  roleBadge: string;
+  region: string;
+  ecoPoints: number;
+}
+
+export interface CommunityChallengeClaimRecord {
+  id: string;
+  challengeId: string;
+  actorType: 'guest' | 'sso';
+  authorName: string;
+  authorHandle: string;
+  note: string;
+  points: number;
+  createdAt: string;
+}
+
+export interface CommunityOverviewPayload {
+  stats: {
+    profilesCount: number;
+    postsCount: number;
+    pinsCount: number;
+    chatCount: number;
+    claimsThisWeek: number;
+  };
+  weekKey: string;
+  recentPosts: {
+    id: string;
+    authorType: 'guest' | 'sso';
+    authorName: string;
+    authorHandle: string;
+    category: string;
+    locationLabel: string;
+    body: string;
+    imageUrl: string;
+    likesCount: number;
+    createdAt: string;
+  }[];
+  topMembers: {
+    handle: string;
+    passportCode: string;
+    actorType: 'guest' | 'sso';
+    displayName: string;
+    roleBadge: string;
+    region: string;
+    ecoPoints: number;
+  }[];
+}
+
+function buildCommunityWriteHeaders(accessToken?: string): Record<string, string> {
+  const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+  return headers;
+}
+
+export async function fetchCommunityOverview(): Promise<CommunityOverviewPayload> {
+  const res = await fetch('/api/community/overview');
+  if (!res.ok) throw new Error('Failed to load community overview');
+  return (await res.json()) as CommunityOverviewPayload;
+}
+
+export async function fetchCommunityPosts(
+  actorKey: string,
+  category = ''
+): Promise<CommunityPostRecord[]> {
+  const qs = new URLSearchParams({ actorKey });
+  if (category && category !== 'all') qs.set('category', category);
+  const res = await fetch(`/api/community/posts?${qs.toString()}`);
+  if (!res.ok) return [];
+  const data = (await res.json()) as { posts?: CommunityPostRecord[] };
+  return Array.isArray(data.posts) ? data.posts : [];
+}
+
+export async function createCommunityPost(
+  payload: {
+    actorKey: string;
+    authorName: string;
+    authorHandle?: string;
+    category: CommunityPostRecord['category'];
+    locationLabel: string;
+    body: string;
+    imageUrl: string;
+    turnstileToken?: string;
+  },
+  accessToken?: string
+): Promise<CommunityPostRecord> {
+  const res = await fetch('/api/community/posts', {
+    method: 'POST',
+    headers: buildCommunityWriteHeaders(accessToken),
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(err.error || 'Gagal menerbitkan momen lapangan.');
+  }
+  const data = (await res.json()) as { post: CommunityPostRecord };
+  return data.post;
+}
+
+export async function toggleCommunityPostLike(
+  postId: string,
+  actorKey: string
+): Promise<{ liked: boolean; likesCount: number }> {
+  const res = await fetch(`/api/community/posts/${encodeURIComponent(postId)}/like`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ actorKey }),
+  });
+  if (!res.ok) throw new Error('Failed to toggle like');
+  return (await res.json()) as { liked: boolean; likesCount: number };
+}
+
+export async function deleteCommunityPost(
+  postId: string,
+  actorKey: string,
+  accessToken?: string
+): Promise<void> {
+  const headers: Record<string, string> = {};
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+  const res = await fetch(
+    `/api/community/posts/${encodeURIComponent(postId)}?actorKey=${encodeURIComponent(actorKey)}`,
+    { method: 'DELETE', headers }
+  );
+  if (!res.ok) throw new Error('Failed to delete post');
+}
+
+export async function fetchCommunityProfiles(
+  actorKey: string,
+  accessToken?: string
+): Promise<{ profiles: CommunityProfileRecord[]; myProfile: CommunityProfileRecord | null }> {
+  const headers: Record<string, string> = {};
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+  const res = await fetch(`/api/community/profiles?actorKey=${encodeURIComponent(actorKey)}`, {
+    headers,
+  });
+  if (!res.ok) return { profiles: [], myProfile: null };
+  return (await res.json()) as {
+    profiles: CommunityProfileRecord[];
+    myProfile: CommunityProfileRecord | null;
+  };
+}
+
+export type FetchCommunityProfileResult =
+  | {
+      ok: true;
+      accessMode: 'public' | 'owner' | 'unlisted';
+      profile: CommunityProfileRecord;
+      posts: CommunityPostRecord[];
+      pins: CommunityMapPin[];
+    }
+  | {
+      ok: false;
+      locked: boolean;
+      visibility?: PassportVisibility;
+      error: string;
+    };
+
+export async function fetchCommunityProfileByHandle(
+  handle: string,
+  options?: { shareKey?: string; actorKey?: string; accessToken?: string }
+): Promise<FetchCommunityProfileResult> {
+  const qs = new URLSearchParams();
+  if (options?.shareKey) qs.set('k', options.shareKey);
+  if (options?.actorKey) qs.set('actorKey', options.actorKey);
+  const query = qs.toString() ? `?${qs.toString()}` : '';
+  const headers: Record<string, string> = {};
+  if (options?.accessToken) headers.Authorization = `Bearer ${options.accessToken}`;
+
+  const res = await fetch(`/api/community/profiles/${encodeURIComponent(handle)}${query}`, {
+    headers,
+  });
+  if (!res.ok) {
+    const err = (await res.json().catch(() => ({}))) as {
+      error?: string;
+      locked?: boolean;
+      visibility?: PassportVisibility;
+    };
+    return {
+      ok: false,
+      locked: Boolean(err.locked || res.status === 403),
+      visibility: err.visibility,
+      error: err.error || 'Profil tidak ditemukan',
+    };
+  }
+  const data = (await res.json()) as {
+    accessMode?: 'public' | 'owner' | 'unlisted';
+    profile: CommunityProfileRecord;
+    posts: CommunityPostRecord[];
+    pins: CommunityMapPin[];
+  };
+  return {
+    ok: true,
+    accessMode: data.accessMode || 'public',
+    profile: data.profile,
+    posts: Array.isArray(data.posts) ? data.posts : [],
+    pins: Array.isArray(data.pins) ? data.pins : [],
+  };
+}
+
+export async function saveCommunityProfile(
+  payload: {
+    actorKey: string;
+    authorName: string;
+    handle: string;
+    displayName: string;
+    roleBadge: string;
+    region: string;
+    bio: string;
+    links: CommunityBioLink[];
+    visibility?: PassportVisibility;
+    turnstileToken?: string;
+  },
+  accessToken?: string
+): Promise<CommunityProfileRecord> {
+  const res = await fetch('/api/community/profiles', {
+    method: 'POST',
+    headers: buildCommunityWriteHeaders(accessToken),
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(err.error || 'Gagal menyimpan Paspor Hijau.');
+  }
+  const data = (await res.json()) as { profile: CommunityProfileRecord };
+  return data.profile;
+}
+
+export async function resetCommunityProfileShareToken(
+  actorKey: string,
+  accessToken?: string
+): Promise<{ ok: boolean; handle: string; visibility: PassportVisibility; shareToken: string }> {
+  const res = await fetch('/api/community/profiles/reset-token', {
+    method: 'POST',
+    headers: buildCommunityWriteHeaders(accessToken),
+    body: JSON.stringify({ actorKey }),
+  });
+  if (!res.ok) {
+    const err = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(err.error || 'Gagal mereset tautan rahasia paspor.');
+  }
+  return (await res.json()) as {
+    ok: boolean;
+    handle: string;
+    visibility: PassportVisibility;
+    shareToken: string;
+  };
+}
+
+export async function fetchCommunityChat(
+  roomId: CommunityChatMessage['roomId'],
+  since = ''
+): Promise<{ messages: CommunityChatMessage[]; serverTime: string }> {
+  const qs = new URLSearchParams({ room: roomId });
+  if (since) qs.set('since', since);
+  const res = await fetch(`/api/community/chat?${qs.toString()}`);
+  if (!res.ok) return { messages: [], serverTime: new Date().toISOString() };
+  return (await res.json()) as { messages: CommunityChatMessage[]; serverTime: string };
+}
+
+export async function sendCommunityChatMessage(
+  payload: {
+    roomId: CommunityChatMessage['roomId'];
+    actorKey: string;
+    authorName: string;
+    authorHandle?: string;
+    body: string;
+    replyToId?: string | null;
+    replyPreview?: string;
+    turnstileToken?: string;
+  },
+  accessToken?: string
+): Promise<CommunityChatMessage> {
+  const res = await fetch('/api/community/chat', {
+    method: 'POST',
+    headers: buildCommunityWriteHeaders(accessToken),
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(err.error || 'Gagal mengirim pesan obrolan.');
+  }
+  const data = (await res.json()) as { message: CommunityChatMessage };
+  return data.message;
+}
+
+export async function fetchCommunityPins(): Promise<CommunityMapPin[]> {
+  const res = await fetch('/api/community/pins');
+  if (!res.ok) return [];
+  const data = (await res.json()) as { pins?: CommunityMapPin[] };
+  return Array.isArray(data.pins) ? data.pins : [];
+}
+
+export async function createCommunityPin(
+  payload: {
+    actorKey: string;
+    authorName: string;
+    authorHandle?: string;
+    title: string;
+    category: CommunityMapPin['category'];
+    province: string;
+    lat: number;
+    lng: number;
+    summary: string;
+    turnstileToken?: string;
+  },
+  accessToken?: string
+): Promise<CommunityMapPin> {
+  const res = await fetch('/api/community/pins', {
+    method: 'POST',
+    headers: buildCommunityWriteHeaders(accessToken),
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(err.error || 'Gagal menambahkan pin sebaran aksi.');
+  }
+  const data = (await res.json()) as { pin: CommunityMapPin };
+  return data.pin;
+}
+
+export async function fetchCommunityChallenges(actorKey: string): Promise<{
+  weekKey: string;
+  myClaimedIds: string[];
+  countsByChallenge: Record<string, number>;
+  recentClaims: CommunityChallengeClaimRecord[];
+  leaderboard: CommunityLeaderboardEntry[];
+}> {
+  const res = await fetch(`/api/community/challenges?actorKey=${encodeURIComponent(actorKey)}`);
+  if (!res.ok) {
+    return {
+      weekKey: '',
+      myClaimedIds: [],
+      countsByChallenge: {},
+      recentClaims: [],
+      leaderboard: [],
+    };
+  }
+  return (await res.json()) as {
+    weekKey: string;
+    myClaimedIds: string[];
+    countsByChallenge: Record<string, number>;
+    recentClaims: CommunityChallengeClaimRecord[];
+    leaderboard: CommunityLeaderboardEntry[];
+  };
+}
+
+export async function claimCommunityChallenge(
+  payload: {
+    challengeId: string;
+    actorKey: string;
+    authorName: string;
+    authorHandle?: string;
+    note: string;
+    turnstileToken?: string;
+  },
+  accessToken?: string
+): Promise<CommunityChallengeClaimRecord> {
+  const res = await fetch('/api/community/challenges/claim', {
+    method: 'POST',
+    headers: buildCommunityWriteHeaders(accessToken),
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = (await res.json().catch(() => ({}))) as { error?: string };
+    throw new Error(err.error || 'Gagal mengklaim tantangan mingguan.');
+  }
+  const data = (await res.json()) as { claim: CommunityChallengeClaimRecord };
+  return data.claim;
+}
+
 
 

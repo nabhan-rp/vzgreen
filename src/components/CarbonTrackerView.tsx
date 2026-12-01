@@ -10,6 +10,15 @@ import {
   Target,
   Trash2,
 } from 'lucide-react';
+import {
+  calculateDietBreakdown,
+  DIET_PRESET_GRAMS,
+  DIET_PRESET_MEALS,
+  type DietGrams,
+  type DietMode,
+  type DietPresetId,
+  type MealSlotId,
+} from '../data/dietData';
 import { CARBON_FACTORS } from '../data/greenData';
 import { UI_COPY, type Language } from '../data/i18n';
 import type { GreenIdentity } from '../hooks/useGreenIdentity';
@@ -19,6 +28,8 @@ import {
   fetchCarbonLogs,
   type CarbonLogEntry,
 } from '../lib/api';
+import { CarbonHistoryChart } from './carbon/CarbonHistoryChart';
+import { DietCarbonSection } from './carbon/DietCarbonSection';
 import { RealTimeCarbonWidget } from './RealTimeCarbonWidget';
 
 interface CarbonTrackerViewProps {
@@ -26,8 +37,6 @@ interface CarbonTrackerViewProps {
   identity: GreenIdentity;
   onOpenSsoModal: () => void;
 }
-
-type DietChoice = 'plant' | 'flexitarian' | 'high_meat';
 
 export function CarbonTrackerView({
   lang,
@@ -43,7 +52,14 @@ export function CarbonTrackerView({
   const [evKm, setEvKm] = useState(0);
   const [electricityKwh, setElectricityKwh] = useState(3.5);
   const [acHours, setAcHours] = useState(2);
-  const [diet, setDiet] = useState<DietChoice>('flexitarian');
+  const [dietMode, setDietMode] = useState<DietMode>('preset');
+  const [dietPreset, setDietPreset] = useState<DietPresetId>('flexitarian');
+  const [dietGrams, setDietGrams] = useState<DietGrams>(() => ({
+    ...DIET_PRESET_GRAMS.flexitarian,
+  }));
+  const [dietMeals, setDietMeals] = useState<Record<MealSlotId, string>>(() => ({
+    ...DIET_PRESET_MEALS.flexitarian,
+  }));
   const [plasticItems, setPlasticItems] = useState(2);
   const [composted, setComposted] = useState(true);
   const [note, setNote] = useState('');
@@ -103,7 +119,8 @@ export function CarbonTrackerView({
       electricityKwh * electricityFactor +
       acHours * CARBON_FACTORS.acPerHour;
 
-    const foodKg = CARBON_FACTORS.diet[diet];
+    const dietBreakdown = calculateDietBreakdown(dietGrams);
+    const foodKg = dietBreakdown.totalKg;
 
     const wasteRaw =
       plasticItems * CARBON_FACTORS.plasticItem -
@@ -122,7 +139,7 @@ export function CarbonTrackerView({
     acHours,
     carKm,
     composted,
-    diet,
+    dietGrams,
     electricityFactor,
     electricityKwh,
     evKm,
@@ -169,7 +186,7 @@ export function CarbonTrackerView({
           : 'Set AC to 25–26°C and switch off idle standby loads to save ~1.2 kg CO2e/day.'
       );
     }
-    if (diet === 'high_meat') {
+    if (breakdown.foodKg >= 4.5 || dietGrams.red_meat >= 80) {
       items.push(
         lang === 'id'
           ? 'Ganti 1–2 porsi daging merah dengan protein nabati lokal (tempe, tahu, kacang) untuk mengurangi hingga 2,8 kg CO2e/hari.'
@@ -191,7 +208,17 @@ export function CarbonTrackerView({
       );
     }
     return items;
-  }, [acHours, carKm, composted, diet, electricityKwh, lang, motorcycleKm, plasticItems]);
+  }, [
+    acHours,
+    breakdown.foodKg,
+    carKm,
+    composted,
+    dietGrams.red_meat,
+    electricityKwh,
+    lang,
+    motorcycleKm,
+    plasticItems,
+  ]);
 
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
@@ -229,6 +256,13 @@ export function CarbonTrackerView({
     }
   };
 
+  const handleSelectDietPreset = (preset: DietPresetId) => {
+    setDietPreset(preset);
+    setDietMode('preset');
+    setDietGrams({ ...DIET_PRESET_GRAMS[preset] });
+    setDietMeals({ ...DIET_PRESET_MEALS[preset] });
+  };
+
   const handleReset = () => {
     setMotorcycleKm(0);
     setCarKm(0);
@@ -236,7 +270,7 @@ export function CarbonTrackerView({
     setEvKm(0);
     setElectricityKwh(2);
     setAcHours(0);
-    setDiet('plant');
+    handleSelectDietPreset('plant');
     setPlasticItems(0);
     setComposted(true);
     setNote('');
@@ -259,12 +293,6 @@ export function CarbonTrackerView({
     link.click();
     URL.revokeObjectURL(url);
   };
-
-  const trendLogs = useMemo(() => logs.slice(0, 7).reverse(), [logs]);
-  const maxTrend = Math.max(
-    CARBON_FACTORS.dailySustainableTargetKg * 1.4,
-    ...trendLogs.map((l) => l.totalKg)
-  );
 
   // Monthly Carbon Budget & Consecutive-Day Streak
   const monthlyStats = useMemo(() => {
@@ -610,32 +638,23 @@ export function CarbonTrackerView({
             </div>
           </div>
 
-          {/* 3. Diet */}
-          <div className="pt-4 border-t border-slate-100 dark:border-[#1E232D] space-y-3">
-            <h3 className="text-sm font-semibold text-slate-900 dark:text-white">
-              03. {t.dietLabel}
-            </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              {(['plant', 'flexitarian', 'high_meat'] as const).map((choice) => {
-                const active = diet === choice;
-                return (
-                  <button
-                    key={choice}
-                    type="button"
-                    onClick={() => setDiet(choice)}
-                    aria-pressed={active}
-                    className={`px-3 py-2.5 text-xs font-medium rounded-lg border text-left transition-colors cursor-pointer ${
-                      active
-                        ? 'bg-emerald-50 dark:bg-emerald-500/15 border-emerald-600 dark:border-emerald-500 text-emerald-800 dark:text-emerald-300'
-                        : 'bg-[#FAFAFA] dark:bg-[#0D1016] border-slate-200 dark:border-[#242A38] text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-[#343C4F]'
-                    }`}
-                  >
-                    {t.dietOptions[choice]}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+          {/* 3. Detailed Nusantara Diet (3 Locked Presets + Manual Entry + Emissions Facts Label) */}
+          <DietCarbonSection
+            lang={lang}
+            title={t.dietLabel}
+            presetLabels={t.dietOptions}
+            mode={dietMode}
+            activePreset={dietPreset}
+            grams={dietGrams}
+            meals={dietMeals}
+            onSelectPreset={handleSelectDietPreset}
+            onEnableManual={() => setDietMode('manual')}
+            onChangeGrams={setDietGrams}
+            onChangeMeals={(nextMeals, nextGrams) => {
+              setDietMeals(nextMeals);
+              setDietGrams(nextGrams);
+            }}
+          />
 
           {/* 4. Waste & Note */}
           <div className="pt-4 border-t border-slate-100 dark:border-[#1E232D] space-y-4">
@@ -797,49 +816,11 @@ export function CarbonTrackerView({
               </ul>
             </div>
           </div>
-
-          {/* 7-Entry Trend Chart */}
-          <div className="p-6 rounded-xl bg-white dark:bg-[#13161C] border border-slate-200 dark:border-[#232732]">
-            <h3 className="font-display text-sm font-semibold text-slate-900 dark:text-white">
-              {t.trendTitle}
-            </h3>
-            {trendLogs.length === 0 ? (
-              <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">{t.emptyHistory}</p>
-            ) : (
-              <div className="mt-4 h-36 flex items-end gap-2.5 pt-2">
-                {trendLogs.map((entry) => {
-                  const pct = Math.max(8, Math.min(100, (entry.totalKg / maxTrend) * 100));
-                  const barColor =
-                    entry.totalKg <= CARBON_FACTORS.dailySustainableTargetKg
-                      ? 'bg-emerald-600 dark:bg-emerald-500'
-                      : entry.totalKg <= 10.5
-                        ? 'bg-amber-500'
-                        : 'bg-rose-600';
-                  return (
-                    <div
-                      key={entry.id}
-                      className="flex-1 flex flex-col items-center gap-1.5 min-w-0"
-                    >
-                      <span className="font-mono text-[10px] text-slate-500 dark:text-slate-400 tabular-nums">
-                        {entry.totalKg.toFixed(1)}
-                      </span>
-                      <div className="w-full h-24 bg-slate-100 dark:bg-[#1A1F29] rounded-md flex items-end overflow-hidden">
-                        <div
-                          className={`w-full rounded-t-md transition-all duration-200 ${barColor}`}
-                          style={{ height: `${pct}%` }}
-                        />
-                      </div>
-                      <span className="font-mono text-[10px] text-slate-500 dark:text-slate-400 truncate max-w-full">
-                        {entry.logDate.slice(5)}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
         </div>
       </div>
+
+      {/* Automatic Multi-Range Gap-Aware Carbon Trend Chart (7d / 14d / 30d / 90d / Lifetime) */}
+      <CarbonHistoryChart logs={logs} lang={lang} />
 
       {/* History Data Table */}
       <section className="rounded-xl bg-white dark:bg-[#13161C] border border-slate-200 dark:border-[#232732] overflow-hidden">
