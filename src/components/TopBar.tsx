@@ -3,6 +3,7 @@ import {
   ArrowUpRight,
   ChevronRight,
   Globe,
+  History,
   Leaf,
   Loader2,
   Menu,
@@ -14,10 +15,12 @@ import {
   User,
   X,
 } from 'lucide-react';
+import { CURRENT_APP_VERSION } from '../data/changelogData';
 import { UI_COPY, type Language } from '../data/i18n';
 import type { GreenIdentity } from '../hooks/useGreenIdentity';
 import type { ParsedRoute } from '../hooks/usePathRouter';
 import type { ThemePreference } from '../hooks/useTheme';
+import { VzGreenMark } from './VzGreenMark';
 
 interface TopBarProps {
   lang: Language;
@@ -91,13 +94,14 @@ export function TopBar({
     <>
       <header className="sticky top-0 z-40 border-b border-slate-200/80 dark:border-[#232732] bg-[#FAFAFA]/95 dark:bg-[#0B0D11]/95 backdrop-blur-md">
         <div className="max-w-[1200px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-6">
-          {/* Zone 1: Single-line Brand Wordmark */}
+          {/* Zone 1: Single-line Brand Wordmark + Custom VZ Green Mark */}
           <a
             href="/"
             onClick={(e) => handleLinkClick(e, '/')}
-            className="font-display text-lg font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 rounded-sm"
+            className="inline-flex items-center gap-2 font-display text-lg font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 rounded-sm"
           >
-            green.vz.gay
+            <VzGreenMark className="w-6 h-6 shrink-0" />
+            <span>green.vz.gay</span>
           </a>
 
           {/* Zone 2: Desktop Primary Navigation (single-line links) */}
@@ -185,13 +189,16 @@ export function TopBar({
           >
             <div className="space-y-6">
               <div className="flex items-center justify-between gap-3 pb-4 border-b border-slate-200 dark:border-[#232732]">
-                <div>
-                  <span className="font-display text-lg font-bold tracking-tight text-slate-900 dark:text-white">
-                    green.vz.gay
-                  </span>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    VZ Green · vz.gay
-                  </p>
+                <div className="flex items-center gap-2.5">
+                  <VzGreenMark className="w-7 h-7 shrink-0" />
+                  <div>
+                    <span className="font-display text-lg font-bold tracking-tight text-slate-900 dark:text-white block leading-none">
+                      green.vz.gay
+                    </span>
+                    <p className="mt-1 text-xs font-mono text-slate-500 dark:text-slate-400">
+                      VZ Green · {CURRENT_APP_VERSION}
+                    </p>
+                  </div>
                 </div>
                 <button
                   type="button"
@@ -239,6 +246,24 @@ export function TopBar({
                     <span className="inline-flex items-center gap-2">
                       <Scale className="w-4 h-4" />
                       <span>{navCopy.charter}</span>
+                    </span>
+                    <ChevronRight className="w-4 h-4 opacity-60" />
+                  </a>
+                  <a
+                    href="/changelog"
+                    onClick={(e) => handleLinkClick(e, '/changelog')}
+                    className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+                      route.view === 'changelog'
+                        ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 font-semibold'
+                        : 'text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#181C26]'
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <History className="w-4 h-4" />
+                      <span>{lang === 'id' ? 'Changelog' : 'Changelog'}</span>
+                      <span className="font-mono text-[11px] text-slate-400 dark:text-slate-500">
+                        {CURRENT_APP_VERSION}
+                      </span>
                     </span>
                     <ChevronRight className="w-4 h-4 opacity-60" />
                   </a>

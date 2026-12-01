@@ -1,0 +1,31 @@
+# VZ Green (green.vz.gay)
+
+> VZ Green is the Indonesian environmental education, daily carbon footprint tracking, biodiversity conservation, volunteer community portal, and wildlife protection reporting platform inside the vz.gay ecosystem (operated by PT Galeri Langkah Bahagia Yuwana / galbay).
+
+## Core Public Pages
+- [Home / Portal Overview](https://green.vz.gay/): Platform summary, live community stats, conservation spotlight, and quick navigation.
+- [Carbon Footprint Tracker & Real-Time Air Monitor](https://green.vz.gay/carbon): Daily manual carbon calculator (transport, household energy with regional PLN grid factors, detailed Nusantara food emissions label + meal presets, waste), 5-level Indonesian location air-quality/CO2 monitor (Open-Meteo), and automatic multi-range gap-aware trend charts (7d, 14d, 30d, 90d, Lifetime).
+- [Flora & Fauna Conservation Catalog](https://green.vz.gay/conservation): Endangered Indonesian wildlife & habitat profiles (IUCN status), conservation pledges, community field articles, and threaded discussions.
+- [VZ Green Community Portal](https://green.vz.gay/community): Field moment timeline (R2 compressed photo uploads), Eco-Passport PNG generator & Link-in-Bio with 3-tier visibility (Private default, Unlisted secret link, Public), 4-channel Volunteer Chat Lounge, Indonesian Action Map & Volunteer Directory, and Weekly Eco Challenges & Leaderboard.
+- [Community Green Actions](https://green.vz.gay/actions): Regional reforestation, coastal mangrove restoration, zero-waste, and wildlife initiatives open for volunteer sign-up.
+- [Official Conservation News Feeds](https://green.vz.gay/feeds): Aggregated official RSS/Atom conservation and climate news from Indonesian government agencies and international organizations (KLHK, BMKG, IUCN, WWF, Mongabay, UNEP).
+- [Ecological & Wildlife Protection Report Desk](https://green.vz.gay/report): Confidential reporting channel for animal cruelty, illegal wildlife trade, habitat destruction, pollution, or vz.gay ecosystem violations, with R2 photo evidence upload and reference-code status tracking.
+- [VZ Ecological Charter](https://green.vz.gay/charter): Institutional charter affirming protection of all living beings, open ecological data ethics, and zero-tolerance policy against wildlife exploitation.
+- [Development Changelog](https://green.vz.gay/changelog): Chronological SemVer release history (`dev`, `alpha`, `beta`, `stable`) documenting all platform milestones from `v0.1.0-dev` to the latest release.
+
+## Extended AI Context
+- [Full Knowledge Base for LLMs](https://green.vz.gay/llms-full.txt): Detailed methodology, carbon emission factors, food carbon model, API summary, and architecture reference.
+
+## vz.gay Ecosystem Services
+- [VZ Main Portal](https://vz.gay)
+- [VZ Mail](https://mail.vz.gay)
+- [VZ Links](https://links.vz.gay)
+- [VZ Shortlink (imy.li/<slug>)](https://imy.li)
+- [VZ Account / Auth0 SSO](https://myaccount.vz.gay)
+- [VZ Support](https://support.vz.gay)
+- [VZ Search](https://search.vz.gay)
+- [VZ Files](https://files.vz.gay)
+
+## Crawling & Privacy Policy
+- Public pages listed in `/sitemap.xml` are open for search and AI indexing with attribution to `green.vz.gay`.
+- Do not crawl or index `/admin`, `/api/*`, or private/unlisted Eco-Passport URLs (`/u/*?k=*`).

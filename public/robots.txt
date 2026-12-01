@@ -1,5 +1,90 @@
+# VZ Green (green.vz.gay) — Search Engine & AI Crawler Policy
+
 User-agent: *
 Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
 Disallow: /api/
+Disallow: /admin
+Disallow: /u/*?k=*
+
+# Search & AI Answer Engine Crawlers (explicitly welcomed for public ecological knowledge)
+User-agent: Googlebot
+Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /u/*?k=*
+
+User-agent: Bingbot
+Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /u/*?k=*
+
+User-agent: GPTBot
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+Disallow: /api/
+Disallow: /admin
+Disallow: /u/*?k=*
+
+User-agent: OAI-SearchBot
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+Disallow: /api/
+Disallow: /admin
+Disallow: /u/*?k=*
+
+User-agent: ChatGPT-User
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+Disallow: /api/
+Disallow: /admin
+Disallow: /u/*?k=*
+
+User-agent: ClaudeBot
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+Disallow: /api/
+Disallow: /admin
+Disallow: /u/*?k=*
+
+User-agent: Claude-Web
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+Disallow: /api/
+Disallow: /admin
+Disallow: /u/*?k=*
+
+User-agent: PerplexityBot
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+Disallow: /api/
+Disallow: /admin
+Disallow: /u/*?k=*
+
+User-agent: Google-Extended
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+Disallow: /api/
+Disallow: /admin
+Disallow: /u/*?k=*
+
+User-agent: Applebot-Extended
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+Disallow: /api/
+Disallow: /admin
+Disallow: /u/*?k=*
 
 Sitemap: https://green.vz.gay/sitemap.xml
+# AI / LLM Context Index: https://green.vz.gay/llms.txt
+# AI / LLM Full Context: https://green.vz.gay/llms-full.txt

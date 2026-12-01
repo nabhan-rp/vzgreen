@@ -6,14 +6,28 @@
     <title>VZ Green (green.vz.gay) — Edukasi Lingkungan, Jejak Karbon &amp; Konservasi</title>
     <meta
       name="description"
-      content="Layanan edukasi lingkungan hidup, pelacak indeks jejak karbon harian, konservasi flora-fauna, komunitas aksi hijau, dan pelaporan perlindungan satwa dalam ekosistem vz.gay."
+      content="Layanan edukasi lingkungan hidup, pelacak indeks jejak karbon harian Nusantara, konservasi flora-fauna, portal komunitas aksi hijau, dan pelaporan perlindungan satwa dalam ekosistem vz.gay."
     />
-    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
     <meta name="author" content="PT Galeri Langkah Bahagia Yuwana (galbay)" />
+    <meta name="application-name" content="VZ Green" />
     <meta name="theme-color" content="#FAFAFA" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0B0D11" media="(prefers-color-scheme: dark)" />
     <link rel="canonical" href="https://green.vz.gay/" />
+
+    <!-- Bespoke VZ Green Monogram + Emerald Leaf Icon Suite -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="shortcut icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+
+    <!-- AI / LLM Crawler & Discovery Links -->
+    <link rel="alternate" type="text/plain" title="LLMs Context Index" href="/llms.txt" />
+    <link rel="alternate" type="text/plain" title="LLMs Full Knowledge Base" href="/llms-full.txt" />
+    <link rel="author" type="text/plain" href="/humans.txt" />
+
+    <!-- OpenGraph Social Cards -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="VZ Green · vz.gay" />
     <meta property="og:url" content="https://green.vz.gay/" />
@@ -22,29 +36,73 @@
     <meta property="og:title" content="VZ Green (green.vz.gay) — Edukasi Lingkungan, Jejak Karbon &amp; Konservasi" />
     <meta
       property="og:description"
-      content="Pelacak jejak karbon harian, konservasi flora &amp; fauna, komunitas aksi hijau, dan pusat pelaporan perlindungan seluruh makhluk hidup di ekosistem vz.gay."
+      content="Pelacak jejak karbon harian Nusantara, konservasi flora &amp; fauna, portal komunitas aksi hijau, dan pusat pelaporan perlindungan seluruh makhluk hidup di ekosistem vz.gay."
     />
+    <meta property="og:image" content="https://green.vz.gay/og-banner.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="VZ Green — Platform Edukasi Lingkungan, Jejak Karbon & Konservasi Ekosistem vz.gay" />
+
+    <!-- Twitter / X Cards -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="VZ Green (green.vz.gay) — Edukasi Lingkungan &amp; Konservasi" />
     <meta
       name="twitter:description"
-      content="Pelacak jejak karbon harian, konservasi flora &amp; fauna, komunitas aksi hijau, dan pelaporan perlindungan seluruh makhluk hidup."
+      content="Pelacak jejak karbon harian Nusantara, konservasi flora &amp; fauna, portal komunitas aksi hijau, dan pelaporan perlindungan seluruh makhluk hidup."
     />
+    <meta name="twitter:image" content="https://green.vz.gay/og-banner.jpg" />
+
+    <!-- Schema.org Structured Data (@graph) -->
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "WebApplication",
-        "name": "VZ Green",
-        "url": "https://green.vz.gay/",
-        "applicationCategory": "EducationalApplication",
-        "operatingSystem": "All",
-        "inLanguage": ["id", "en"],
-        "description": "Layanan edukasi lingkungan hidup, pelacak indeks jejak karbon harian, konservasi flora-fauna, komunitas aksi hijau, dan perlindungan seluruh makhluk hidup dalam ekosistem vz.gay.",
-        "publisher": {
-          "@type": "Organization",
-          "name": "PT Galeri Langkah Bahagia Yuwana (galbay)",
-          "url": "https://vz.gay"
-        }
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://vz.gay/#organization",
+            "name": "PT Galeri Langkah Bahagia Yuwana (galbay)",
+            "alternateName": ["vz.gay", "VZ Green"],
+            "url": "https://vz.gay",
+            "logo": "https://green.vz.gay/icon-512.png",
+            "sameAs": [
+              "https://vz.gay",
+              "https://green.vz.gay",
+              "https://mail.vz.gay",
+              "https://links.vz.gay",
+              "https://imy.li",
+              "https://search.vz.gay",
+              "https://files.vz.gay",
+              "https://support.vz.gay"
+            ]
+          },
+          {
+            "@type": "WebSite",
+            "@id": "https://green.vz.gay/#website",
+            "url": "https://green.vz.gay/",
+            "name": "VZ Green (green.vz.gay)",
+            "inLanguage": ["id", "en"],
+            "publisher": { "@id": "https://vz.gay/#organization" }
+          },
+          {
+            "@type": "WebApplication",
+            "@id": "https://green.vz.gay/#webapp",
+            "name": "VZ Green",
+            "url": "https://green.vz.gay/",
+            "image": "https://green.vz.gay/og-banner.jpg",
+            "applicationCategory": "EducationalApplication",
+            "operatingSystem": "All",
+            "softwareVersion": "0.9.0-beta",
+            "inLanguage": ["id", "en"],
+            "description": "Layanan edukasi lingkungan hidup, pelacak indeks jejak karbon harian Nusantara, konservasi flora-fauna, portal komunitas aksi hijau, dan perlindungan seluruh makhluk hidup dalam ekosistem vz.gay.",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "IDR"
+            },
+            "publisher": { "@id": "https://vz.gay/#organization" },
+            "releaseNotes": "https://green.vz.gay/changelog"
+          }
+        ]
       }
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />

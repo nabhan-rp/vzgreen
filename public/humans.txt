@@ -1,0 +1,12 @@
+/* TEAM */
+Platform: VZ Green (green.vz.gay)
+Organization: PT Galeri Langkah Bahagia Yuwana (galbay)
+Ecosystem: vz.gay (mail.vz.gay, links.vz.gay, imy.li, search.vz.gay, files.vz.gay, support.vz.gay)
+Maintainer: https://nabhanrp.me
+Infrastructure Partner: https://jajanserver.com
+
+/* SITE */
+Standards: HTML5, CSS3, TypeScript, Schema.org JSON-LD, llmstxt.org
+Stack: React, Vite, Tailwind CSS, Cloudflare Pages & Workers (D1, KV, R2), Auth0 SSO
+Languages: Indonesian (id), English (en)
+Changelog: https://green.vz.gay/changelog

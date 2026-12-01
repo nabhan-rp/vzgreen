@@ -1,0 +1,100 @@
+# VZ Green (green.vz.gay) — Full Context for AI & LLM Crawlers
+
+> Canonical URL: https://green.vz.gay/
+> Publisher: PT Galeri Langkah Bahagia Yuwana (galbay) — vz.gay Ecosystem
+> Languages: Indonesian (id, default) and English (en)
+> Current Release: v0.9.0-beta
+
+## 1. Mission & Institutional Identity
+VZ Green (`green.vz.gay`) is an open ecological literacy, daily carbon accounting, biodiversity conservation, and volunteer community platform serving Indonesia and the wider `vz.gay` ecosystem. Guided by the VZ Ecological Charter (`/charter`), the platform operates on a strict commitment to protecting all living beings, preserving tropical forests, peatlands, mangroves, and marine ecosystems, and providing practical, evidence-based tools without paywalls.
+
+## 2. Carbon Footprint Tracker & Real-Time Monitor (`/carbon`)
+### 2.1 Sustainable Benchmark
+- **Daily Sustainable Carbon Target**: `6.5 kg CO2e / day` (`195 kg CO2e / month`, user-customizable budget).
+- **Sustainable Dietary Carbon Budget**: `3.0 kg CO2e / day` (portion of the 6.5 kg daily target).
+
+### 2.2 Emission Factors Used
+- **Transport**:
+  - Motorcycle: `0.072 kg CO2e / km`
+  - Passenger Car (ICE): `0.192 kg CO2e / km`
+  - Public Transit (KRL / Bus / TransJakarta): `0.041 kg CO2e / km`
+  - Electric Vehicle (EV): `0.053 kg CO2e / km`
+- **Household Energy**:
+  - Default National Grid Intensity: `0.78 kg CO2e / kWh` (dynamically overridable per Indonesian regional PLN grid from the Real-Time Carbon Monitor, e.g., Jawa-Madura-Bali, Sumatera, Kalimantan, Sulawesi, Papua-Maluku).
+  - Air Conditioning (AC): `0.62 kg CO2e / hour`
+- **Detailed Nusantara Daily Diet Model (Poore & Nemecek / Indonesian food lifecycle factors)**:
+  - Quick Presets (auto-fill and lock detailed rows until user switches to Manual):
+    - Full Plant-Based (`Nabati Penuh`): `~1.80 kg CO2e/day`
+    - Flexitarian / Poultry & Fish (`Fleksitarian`): `~3.40 kg CO2e/day`
+    - High Red Meat (`Tinggi Daging Merah`): `~6.20 kg CO2e/day`
+  - 8 Ingredient Groups (in Nutrition Facts Emissions Label):
+    - Red Meat (Beef / Lamb): `27.0 kg CO2e / kg`
+    - Poultry (Chicken / Duck): `6.9 kg CO2e / kg`
+    - Fish & Seafood: `5.4 kg CO2e / kg`
+    - Eggs & Dairy: `5.0 kg CO2e / kg`
+    - Tempeh, Tofu & Legumes: `1.6 kg CO2e / kg`
+    - Rice, Noodles & Grains: `2.7 kg CO2e / kg`
+    - Local Vegetables & Fruits: `0.7 kg CO2e / kg`
+    - Coffee, Tea & Snacks: `2.2 kg CO2e / kg`
+  - Optional Meal-by-Meal Nusantara Presets for Breakfast, Lunch, Dinner, and Snacks, each with an explicit `"Masukkan manual"` option for custom gram entry.
+- **Waste & Consumption**:
+  - Single-use plastic item: `0.08 kg CO2e / item`
+  - Organic composting credit: `-0.35 kg CO2e / day` (floored at `0 kg`)
+
+### 2.3 Real-Time Carbon & Air Quality Monitor
+- Supports 5-level Indonesian administrative lookup (Country -> Province -> Regency/City -> District -> Village) plus on-demand browser geolocation.
+- Displays live CO2 (ppm), PM2.5, PM10, NO2, Ozone, US/European AQI, temperature, humidity, wind speed, and regional PLN grid intensity via Open-Meteo APIs.
+
+### 2.4 Automatic Multi-Range Carbon History Trend Chart
+- Plots daily saved entries across `7d`, `14d`, `30d`, `90d`, and `Lifetime` ranges (up to 365 days from D1 / 400 cached locally).
+- **Gap-Aware Integrity**: Unlogged/skipped calendar dates are intentionally left blank (broken line segments) instead of plotting artificial `0 kg` values.
+- Includes horizontal `6.5 kg` sustainable target line, toggleable 4-category breakdown curves, interactive per-date inspector, and CSV export.
+
+## 3. Conservation Catalog & Official News (`/conservation`, `/feeds`)
+- Profiles threatened Indonesian species and key habitats (including Orangutan Kalimantan, Harimau Sumatera, Badak Jawa, Penyu Hijau, Terumbu Karang Wallacea, Hutan Gambut, Sabuk Mangrove) with IUCN statuses (`CR`, `EN`, `VU`, `KEY_HABITAT`).
+- Visitors can record conservation pledges, publish field notes/articles, submit community species profiles, and join nested threaded discussions.
+- `/feeds` aggregates official conservation and climate RSS/Atom feeds with KV caching.
+
+## 4. Community Portal (`/community` & `/u/<handle>`)
+- **Identity Model**: Open to Guests (`--guest · Pengguna Tamu` with customizable local alias + Cloudflare Turnstile verification on writes) and verified Auth0 SSO members (`accounts.vz.gay`, captcha-free posting & cross-device sync).
+- **Eco-Passport Studio & Link-in-Bio**: Generates deterministic `1200×720` downloadable PNG cards in Obsidian Dark or Archival Paper themes.
+  - **3-Tier YouTube-Style Visibility**:
+    1. `private` *(default for all new passports)*: Owner-only preview & PNG download; hidden from Directory, Home, Leaderboard, and public URLs.
+    2. `unlisted`: Hidden from Directory, Home, Leaderboard, and search engines (`noindex, nofollow`); shareable strictly via resettable random token URL (`/u/<handle>?k=<token>`).
+    3. `public`: Listed in Volunteer Directory, Home Spotlight, Leaderboard, and accessible directly at `/u/<handle>`.
+- **Field Moments Timeline**: Compressed photo journal stored in Cloudflare R2 with likes and threaded comments.
+- **Volunteer Chat Lounge**: 4 topical channels (`umum-hijau`, `konservasi-satwa`, `aksi-lapangan`, `rendah-karbon`) with reply quotes.
+- **Archipelago Action Map & Directory**: Interactive Indonesia pin map for reforestation, marine, wildlife, zero-waste, and education actions.
+- **Weekly Eco Challenges & Leaderboard**: Weekly eco-habit check-ins awarding eco points to public community profiles.
+
+## 5. Ecological Reporting & Moderation (`/report`, `/charter`)
+- Anonymous or identified reporting for animal cruelty, illegal wildlife trade, habitat destruction, pollution, and ecosystem content violations.
+- Supports R2 photographic evidence uploads, Cloudflare Turnstile verification, and public reference-code lookup (`VZG-YYYY-XXXXXX`).
+- Team moderation console at `/admin` is protected by Auth0 SSO email allowlist (`noindex`).
+
+## 6. Ecosystem Directory (`vz.gay`)
+- Main Portal: https://vz.gay
+- Mail Service: https://mail.vz.gay
+- Links Hub: https://links.vz.gay
+- Shortlinks (migrated to root slug format `imy.li/<slug>`): https://imy.li
+- Account Management & Auth0 SSO: https://myaccount.vz.gay (`accounts.vz.gay`)
+- Helpdesk & Support: https://support.vz.gay
+- Search: https://search.vz.gay
+- File Storage: https://files.vz.gay
+- Infrastructure Sponsor: https://jajanserver.com
+- Maintainer: https://nabhanrp.me
+
+## 7. Release History Summary (`/changelog`)
+- `v0.1.0-dev` — Architecture foundation, Cloudflare Pages/Worker + D1/KV/R2, dual theme, ID/EN i18n, Ecological Charter.
+- `v0.2.0-alpha` — Daily Carbon Tracker, Conservation Catalog, Community Actions, R2 Ecological Report Desk.
+- `v0.3.0-alpha` — 5-Level Real-Time Carbon & Air Quality Monitor (Open-Meteo + PLN grid factors) and Official Conservation News Feeds.
+- `v0.4.0-alpha` — Auth0 SSO (`accounts.vz.gay`), threaded comments, community articles & species submissions.
+- `v0.5.0-beta` — Team Moderation Console (`/admin`) and automated report webhook alerts.
+- `v0.6.0-beta` — VZ Green Community Portal (`/community`): Field Timeline, Eco-Passport PNG + Link-in-Bio, Chat Lounge, Action Map, Weekly Challenges.
+- `v0.7.0-beta` — 3-Tier Passport Visibility (Private default, resettable Unlisted `?k=` token, Public).
+- `v0.8.0-beta` — Detailed Nusantara Diet Carbon Calculator (Nutrition Facts Emissions Label + meal presets + explicit manual option) and gap-aware Multi-Range Carbon History Chart (`7d`–`Lifetime`).
+- `v0.9.0-beta` — SEO, AI/LLM Crawler Indexing (`llms.txt`, `llms-full.txt`, `robots.txt`, `sitemap.xml`, JSON-LD `@graph`), Auth0 SSO session & guest-migration optimization, custom VZ Green Monogram+Leaf icon suite, and `/changelog`.
+
+## 8. Privacy & Exclusion Boundaries for Crawlers
+- Never crawl, cache, or disclose `/admin`, `/api/*`, or `/u/*?k=*` (unlisted secret links).
+- Respect `<meta name="robots" content="noindex, nofollow">` on private and unlisted passport pages.

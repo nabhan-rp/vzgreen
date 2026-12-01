@@ -1,13 +1,13 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { Footer } from './components/Footer';
 import { HomeView } from './components/HomeView';
 import { SsoModal } from './components/SsoModal';
 import { TopBar } from './components/TopBar';
 import { UtilityBar } from './components/UtilityBar';
-import { UI_COPY } from './data/i18n';
 import { useGreenIdentity } from './hooks/useGreenIdentity';
 import { useLanguage } from './hooks/useLanguage';
 import { usePathRouter } from './hooks/usePathRouter';
+import { useRouteSeo } from './hooks/useRouteSeo';
 import { useTheme } from './hooks/useTheme';
 
 const LazyCarbonTrackerView = lazy(async () => {
@@ -45,6 +45,11 @@ const LazyCharterView = lazy(async () => {
   return { default: mod.CharterView };
 });
 
+const LazyChangelogView = lazy(async () => {
+  const mod = await import('./components/ChangelogView');
+  return { default: mod.ChangelogView };
+});
+
 const LazyAdminModerationView = lazy(async () => {
   const mod = await import('./components/AdminModerationView');
   return { default: mod.AdminModerationView };
@@ -79,38 +84,12 @@ export default function App() {
     getAccessToken,
     saveGuestAlias,
     clearGuestAlias,
+    clearAuthError,
+    migrateGuestCarbonToSso,
   } = useGreenIdentity();
   const [ssoModalOpen, setSsoModalOpen] = useState(false);
 
-  useEffect(() => {
-    const t = UI_COPY[lang];
-    let pageTitle = 'VZ Green (green.vz.gay) — Edukasi Lingkungan, Jejak Karbon & Konservasi';
-    if (route.view === 'carbon') {
-      pageTitle = `${t.carbon.title} — green.vz.gay`;
-    } else if (route.view === 'conservation') {
-      pageTitle = `${t.conservation.title} — green.vz.gay`;
-    } else if (route.view === 'community') {
-      pageTitle = route.profileHandle
-        ? `@${route.profileHandle} · Paspor Hijau — green.vz.gay`
-        : `${t.community.title} — green.vz.gay`;
-    } else if (route.view === 'actions') {
-      pageTitle = `${t.actions.title} — green.vz.gay`;
-    } else if (route.view === 'feeds') {
-      pageTitle = `${t.feeds.title} — green.vz.gay`;
-    } else if (route.view === 'report') {
-      pageTitle = `${t.report.title} — green.vz.gay`;
-    } else if (route.view === 'charter') {
-      pageTitle = `${t.charter.title} — green.vz.gay`;
-    } else if (route.view === 'admin') {
-      pageTitle = `${t.admin.title} — green.vz.gay`;
-    }
-    document.title = pageTitle;
-
-    const canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
-    if (canonical) {
-      canonical.href = `https://green.vz.gay${route.pathname === '/' ? '/' : route.pathname}`;
-    }
-  }, [lang, route.pathname, route.profileHandle, route.view]);
+  useRouteSeo(route, lang);
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAFAFA] text-slate-900 dark:bg-[#0B0D11] dark:text-slate-100">
@@ -184,6 +163,9 @@ export default function App() {
             {route.view === 'charter' && (
               <LazyCharterView lang={lang} onNavigate={navigate} />
             )}
+            {route.view === 'changelog' && (
+              <LazyChangelogView lang={lang} onNavigate={navigate} />
+            )}
             {route.view === 'admin' && (
               <LazyAdminModerationView
                 lang={lang}
@@ -207,6 +189,8 @@ export default function App() {
         onLogoutSso={logoutSso}
         onSaveGuestAlias={saveGuestAlias}
         onClearGuestAlias={clearGuestAlias}
+        onMigrateGuestCarbon={migrateGuestCarbonToSso}
+        onClearAuthError={clearAuthError}
         onNavigate={navigate}
         onClose={() => setSsoModalOpen(false)}
       />

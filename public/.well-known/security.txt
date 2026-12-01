@@ -1,0 +1,6 @@
+Contact: https://support.vz.gay
+Contact: https://green.vz.gay/report
+Canonical: https://green.vz.gay/.well-known/security.txt
+Policy: https://green.vz.gay/charter
+Preferred-Languages: id, en
+Expires: 2027-12-31T23:59:59.000Z

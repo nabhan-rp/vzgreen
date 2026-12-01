@@ -1,27 +1,87 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+<urlset
+  xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+  xmlns:xhtml="http://www.w3.org/1999/xhtml"
+>
   <url>
     <loc>https://green.vz.gay/</loc>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>daily</changefreq>
     <priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="id" href="https://green.vz.gay/" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://green.vz.gay/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://green.vz.gay/" />
   </url>
   <url>
     <loc>https://green.vz.gay/carbon</loc>
-    <priority>0.9</priority>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.95</priority>
+    <xhtml:link rel="alternate" hreflang="id" href="https://green.vz.gay/carbon" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://green.vz.gay/carbon" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://green.vz.gay/carbon" />
   </url>
   <url>
     <loc>https://green.vz.gay/conservation</loc>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>weekly</changefreq>
     <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="id" href="https://green.vz.gay/conservation" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://green.vz.gay/conservation" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://green.vz.gay/conservation" />
+  </url>
+  <url>
+    <loc>https://green.vz.gay/community</loc>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="id" href="https://green.vz.gay/community" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://green.vz.gay/community" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://green.vz.gay/community" />
   </url>
   <url>
     <loc>https://green.vz.gay/actions</loc>
-    <priority>0.9</priority>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="id" href="https://green.vz.gay/actions" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://green.vz.gay/actions" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://green.vz.gay/actions" />
+  </url>
+  <url>
+    <loc>https://green.vz.gay/feeds</loc>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="id" href="https://green.vz.gay/feeds" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://green.vz.gay/feeds" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://green.vz.gay/feeds" />
   </url>
   <url>
     <loc>https://green.vz.gay/report</loc>
-    <priority>0.9</priority>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+    <xhtml:link rel="alternate" hreflang="id" href="https://green.vz.gay/report" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://green.vz.gay/report" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://green.vz.gay/report" />
   </url>
   <url>
     <loc>https://green.vz.gay/charter</loc>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>monthly</changefreq>
     <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="id" href="https://green.vz.gay/charter" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://green.vz.gay/charter" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://green.vz.gay/charter" />
+  </url>
+  <url>
+    <loc>https://green.vz.gay/changelog</loc>
+    <lastmod>2026-12-01</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.75</priority>
+    <xhtml:link rel="alternate" hreflang="id" href="https://green.vz.gay/changelog" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://green.vz.gay/changelog" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://green.vz.gay/changelog" />
   </url>
 </urlset>

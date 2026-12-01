@@ -1,5 +1,11 @@
 import { useAuth0 } from '@auth0/auth0-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  clearLocalGuestCarbonLogs,
+  createCarbonLog,
+  fetchCarbonLogs,
+  getLocalGuestCarbonLogs,
+} from '../lib/api';
 
 export interface GreenIdentity {
   mode: 'guest' | 'sso';
@@ -14,10 +20,12 @@ export interface GreenIdentity {
   authError: string | null;
   auth0Domain: string;
   accountPortalUrl: string;
+  pendingGuestCarbonCount: number;
 }
 
 const GUEST_STORAGE_KEY = 'vz_green_guest_id';
 const GUEST_ALIAS_STORAGE_KEY = 'vz_green_guest_alias';
+const TOKEN_MEMO_TTL_MS = 45_000;
 
 function getOrCreateGuestId(): string {
   try {
@@ -88,6 +96,42 @@ function deriveSsoHandle(user: {
   return clean || 'vz.member';
 }
 
+function buildSafeReturnTo(): string {
+  try {
+    const pathname = window.location.pathname || '/';
+    const params = new URLSearchParams(window.location.search);
+    params.delete('code');
+    params.delete('state');
+    params.delete('error');
+    params.delete('error_description');
+    const qs = params.toString();
+    const combined = `${pathname}${qs ? `?${qs}` : ''}`;
+    if (combined.startsWith('/') && !combined.startsWith('//')) {
+      return combined;
+    }
+  } catch {
+    // Fallback to root
+  }
+  return '/';
+}
+
+function humanizeAuthError(rawMsg: string): string {
+  const lower = rawMsg.toLowerCase();
+  if (lower.includes('access_denied') || lower.includes('user cancelled')) {
+    return 'Proses masuk Auth0 SSO dibatalkan. Anda tetap dapat menggunakan mode Tamu atau coba masuk kembali.';
+  }
+  if (lower.includes('login_required') || lower.includes('consent_required')) {
+    return 'Sesi SSO perlu verifikasi ulang di accounts.vz.gay. Klik Masuk SSO untuk memperbarui sesi.';
+  }
+  if (lower.includes('invalid state') || lower.includes('missing transaction')) {
+    return 'Sesi callback Auth0 kedaluwarsa (kemungkinan tab dibuka terlalu lama). Silakan klik Coba Ulang.';
+  }
+  if (lower.includes('timeout') || lower.includes('network')) {
+    return 'Koneksi ke accounts.vz.gay melampaui batas waktu. Periksa koneksi internet lalu coba lagi.';
+  }
+  return rawMsg;
+}
+
 export function useGreenIdentity() {
   const {
     isLoading: isAuthLoading,
@@ -102,21 +146,60 @@ export function useGreenIdentity() {
   const [guestId] = useState<string>(() => getOrCreateGuestId());
   const [guestAlias, setGuestAlias] = useState<string>(() => readStoredGuestAlias());
   const [actionError, setActionError] = useState<string | null>(null);
+  const [pendingGuestCarbonCount, setPendingGuestCarbonCount] = useState<number>(0);
+
+  // In-memory token deduplication & short-TTL memoization (never persisted to localStorage)
+  const tokenCacheRef = useRef<{ token: string; expiresAt: number } | null>(null);
+  const tokenInFlightRef = useRef<Promise<string> | null>(null);
 
   const auth0Domain = (import.meta.env.VITE_AUTH0_DOMAIN || 'accounts.vz.gay').trim();
   const accountPortalUrl = (
     import.meta.env.VITE_ACCOUNT_PORTAL_URL || 'https://myaccount.vz.gay'
   ).trim();
 
+  const isSso = Boolean(isAuthenticated && user?.sub);
+  const ssoUsername = isSso && user ? deriveSsoHandle(user) : '';
+  const email = isSso && typeof user?.email === 'string' ? user.email.trim() : '';
+  const avatarUrl = isSso ? sanitizeAvatarUrl(user?.picture) : '';
+  const actorKey = isSso && user?.sub ? deriveSsoActorKey(user.sub) : guestId;
+  const displayName = isSso
+    ? (typeof user?.name === 'string' && user.name.trim()) || ssoUsername
+    : guestAlias || 'Guest';
+
+  // Clear in-memory token cache if auth identity changes
+  useEffect(() => {
+    if (!isSso) {
+      tokenCacheRef.current = null;
+      tokenInFlightRef.current = null;
+    }
+  }, [isSso, actorKey]);
+
+  // Detect any local guest carbon logs waiting to be migrated once user signs into SSO
+  const refreshPendingGuestCount = useCallback(() => {
+    if (!isSso) {
+      setPendingGuestCarbonCount(0);
+      return;
+    }
+    const localGuestLogs = getLocalGuestCarbonLogs(guestId);
+    setPendingGuestCarbonCount(localGuestLogs.length);
+  }, [guestId, isSso]);
+
+  useEffect(() => {
+    refreshPendingGuestCount();
+  }, [refreshPendingGuestCount]);
+
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
       if (e.key === GUEST_ALIAS_STORAGE_KEY) {
         setGuestAlias(readStoredGuestAlias());
       }
+      if (e.key === 'vz_green_carbon_logs_v1') {
+        refreshPendingGuestCount();
+      }
     };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
-  }, []);
+  }, [refreshPendingGuestCount]);
 
   const saveGuestAlias = useCallback((rawAlias: string) => {
     const clean = sanitizeGuestAlias(rawAlias);
@@ -142,16 +225,22 @@ export function useGreenIdentity() {
     setGuestAlias('');
   }, []);
 
+  const clearAuthError = useCallback(() => {
+    setActionError(null);
+  }, []);
+
   const loginWithSso = useCallback(async () => {
     setActionError(null);
     try {
       await loginWithRedirect({
         appState: {
-          returnTo: window.location.pathname || '/',
+          returnTo: buildSafeReturnTo(),
         },
       });
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Unable to start Auth0 login');
+      setActionError(
+        humanizeAuthError(err instanceof Error ? err.message : 'Unable to start Auth0 login')
+      );
     }
   }, [loginWithRedirect]);
 
@@ -163,16 +252,20 @@ export function useGreenIdentity() {
           screen_hint: 'signup',
         },
         appState: {
-          returnTo: window.location.pathname || '/',
+          returnTo: buildSafeReturnTo(),
         },
       });
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Unable to start Auth0 signup');
+      setActionError(
+        humanizeAuthError(err instanceof Error ? err.message : 'Unable to start Auth0 signup')
+      );
     }
   }, [loginWithRedirect]);
 
   const logoutSso = useCallback(async () => {
     setActionError(null);
+    tokenCacheRef.current = null;
+    tokenInFlightRef.current = null;
     try {
       await logout({
         logoutParams: {
@@ -180,31 +273,89 @@ export function useGreenIdentity() {
         },
       });
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Unable to sign out');
+      setActionError(
+        humanizeAuthError(err instanceof Error ? err.message : 'Unable to sign out')
+      );
     }
   }, [logout]);
 
   const getAccessToken = useCallback(async (): Promise<string> => {
     if (!isAuthenticated) return '';
-    try {
-      const token = await getAccessTokenSilently();
-      return typeof token === 'string' ? token : '';
-    } catch {
-      return '';
+    const now = Date.now();
+    if (tokenCacheRef.current && tokenCacheRef.current.expiresAt > now) {
+      return tokenCacheRef.current.token;
     }
+    if (tokenInFlightRef.current) {
+      return tokenInFlightRef.current;
+    }
+
+    const promise = (async () => {
+      try {
+        const token = await getAccessTokenSilently();
+        if (typeof token === 'string' && token.length > 0) {
+          tokenCacheRef.current = { token, expiresAt: Date.now() + TOKEN_MEMO_TTL_MS };
+          return token;
+        }
+        return '';
+      } catch {
+        tokenCacheRef.current = null;
+        return '';
+      } finally {
+        tokenInFlightRef.current = null;
+      }
+    })();
+
+    tokenInFlightRef.current = promise;
+    return promise;
   }, [getAccessTokenSilently, isAuthenticated]);
 
-  const isSso = Boolean(isAuthenticated && user?.sub);
-  const ssoUsername = isSso && user ? deriveSsoHandle(user) : '';
-  const email = isSso && typeof user?.email === 'string' ? user.email.trim() : '';
-  const avatarUrl = isSso ? sanitizeAvatarUrl(user?.picture) : '';
-  const actorKey = isSso && user?.sub ? deriveSsoActorKey(user.sub) : guestId;
+  const migrateGuestCarbonToSso = useCallback(async (): Promise<{
+    imported: number;
+    skipped: number;
+  }> => {
+    if (!isSso) return { imported: 0, skipped: 0 };
+    const guestLogs = getLocalGuestCarbonLogs(guestId);
+    if (guestLogs.length === 0) {
+      setPendingGuestCarbonCount(0);
+      return { imported: 0, skipped: 0 };
+    }
 
-  const displayName = isSso
-    ? (typeof user?.name === 'string' && user.name.trim()) || ssoUsername
-    : guestAlias || 'Guest';
+    const existingSsoLogs = await fetchCarbonLogs(actorKey).catch(() => []);
+    const existingKeys = new Set(
+      existingSsoLogs.map((l) => `${l.logDate}|${Number(l.totalKg).toFixed(2)}`)
+    );
 
-  const authError = actionError || (auth0SdkError ? auth0SdkError.message : null);
+    let imported = 0;
+    let skipped = 0;
+
+    for (const entry of guestLogs) {
+      const sig = `${entry.logDate}|${Number(entry.totalKg).toFixed(2)}`;
+      if (existingKeys.has(sig)) {
+        skipped += 1;
+        continue;
+      }
+      await createCarbonLog({
+        actorKey,
+        actorType: 'sso',
+        displayName,
+        logDate: entry.logDate,
+        transportKg: entry.transportKg,
+        energyKg: entry.energyKg,
+        foodKg: entry.foodKg,
+        wasteKg: entry.wasteKg,
+        note: entry.note || '',
+      });
+      existingKeys.add(sig);
+      imported += 1;
+    }
+
+    clearLocalGuestCarbonLogs(guestId);
+    setPendingGuestCarbonCount(0);
+    return { imported, skipped };
+  }, [actorKey, displayName, guestId, isSso]);
+
+  const rawSdkError = auth0SdkError ? humanizeAuthError(auth0SdkError.message) : null;
+  const authError = actionError || rawSdkError;
 
   const identity: GreenIdentity = {
     mode: isSso ? 'sso' : 'guest',
@@ -219,6 +370,7 @@ export function useGreenIdentity() {
     authError,
     auth0Domain,
     accountPortalUrl,
+    pendingGuestCarbonCount,
   };
 
   return {
@@ -229,5 +381,7 @@ export function useGreenIdentity() {
     getAccessToken,
     saveGuestAlias,
     clearGuestAlias,
+    clearAuthError,
+    migrateGuestCarbonToSso,
   };
 }

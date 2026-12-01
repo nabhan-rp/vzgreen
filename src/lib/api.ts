@@ -79,6 +79,25 @@ function writeLocalCarbonLogs(entries: CarbonLogEntry[]): void {
   }
 }
 
+export function getLocalGuestCarbonLogs(guestActorKey: string): CarbonLogEntry[] {
+  if (!guestActorKey.startsWith('guest_')) return [];
+  return readLocalCarbonLogs(guestActorKey);
+}
+
+export function clearLocalGuestCarbonLogs(guestActorKey: string): void {
+  if (!guestActorKey.startsWith('guest_')) return;
+  try {
+    const raw = localStorage.getItem(LOCAL_CARBON_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw) as CarbonLogEntry[];
+    if (!Array.isArray(parsed)) return;
+    const remaining = parsed.filter((item) => item.actorKey !== guestActorKey);
+    localStorage.setItem(LOCAL_CARBON_KEY, JSON.stringify(remaining));
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 export async function fetchSummaryStats(): Promise<SummaryStats> {
   const res = await fetch('/api/summary');
   if (!res.ok) throw new Error('Failed to load summary');

@@ -1,11 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import {
   AlertCircle,
+  ArrowRightLeft,
   ArrowUpRight,
+  BadgeCheck,
   CheckCircle2,
   Loader2,
   LogIn,
   LogOut,
+  RefreshCw,
   ShieldCheck,
   Trash2,
   UserCheck,
@@ -14,6 +17,7 @@ import {
 } from 'lucide-react';
 import { UI_COPY, type Language } from '../data/i18n';
 import type { GreenIdentity } from '../hooks/useGreenIdentity';
+import { VzGreenMark } from './VzGreenMark';
 
 interface SsoModalProps {
   open: boolean;
@@ -24,6 +28,8 @@ interface SsoModalProps {
   onLogoutSso: () => Promise<void>;
   onSaveGuestAlias: (alias: string) => string;
   onClearGuestAlias: () => void;
+  onMigrateGuestCarbon?: () => Promise<{ imported: number; skipped: number }>;
+  onClearAuthError?: () => void;
   onNavigate?: (to: string) => void;
   onClose: () => void;
 }
@@ -37,18 +43,24 @@ export function SsoModal({
   onLogoutSso,
   onSaveGuestAlias,
   onClearGuestAlias,
+  onMigrateGuestCarbon,
+  onClearAuthError,
   onNavigate,
   onClose,
 }: SsoModalProps) {
   const [aliasInput, setAliasInput] = useState(identity.guestAlias || '');
   const [guestFeedback, setGuestFeedback] = useState<string | null>(null);
-  const [busyAction, setBusyAction] = useState<'login' | 'signup' | 'logout' | null>(null);
+  const [migrationNotice, setMigrationNotice] = useState<string | null>(null);
+  const [busyAction, setBusyAction] = useState<'login' | 'signup' | 'logout' | 'migrate' | null>(
+    null
+  );
   const t = UI_COPY[lang].ssoModal;
 
   useEffect(() => {
     if (open) {
       setAliasInput(identity.guestAlias || '');
       setGuestFeedback(null);
+      setMigrationNotice(null);
       setBusyAction(null);
     }
   }, [identity.guestAlias, open]);
@@ -95,6 +107,32 @@ export function SsoModal({
     setBusyAction(null);
   };
 
+  const handleMigrateClick = async () => {
+    if (!onMigrateGuestCarbon) return;
+    setBusyAction('migrate');
+    setMigrationNotice(null);
+    try {
+      const res = await onMigrateGuestCarbon();
+      setMigrationNotice(
+        lang === 'id'
+          ? `${res.imported} catatan karbon tamu berhasil diimpor ke akun SSO${
+              res.skipped > 0 ? ` (${res.skipped} duplikat dilewati)` : ''
+            }.`
+          : `${res.imported} guest carbon logs imported to your SSO account${
+              res.skipped > 0 ? ` (${res.skipped} duplicates skipped)` : ''
+            }.`
+      );
+    } catch {
+      setMigrationNotice(
+        lang === 'id'
+          ? 'Gagal mengimpor sebagian catatan tamu. Silakan coba lagi.'
+          : 'Unable to import guest logs right now. Please try again.'
+      );
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
   return (
     <div
       role="dialog"
@@ -107,15 +145,18 @@ export function SsoModal({
         className="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-xl bg-white dark:bg-[#13161C] border border-slate-200 dark:border-[#232732] shadow-2xl p-6 space-y-5"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
+        {/* Header with Bespoke VZ Green Monogram Mark */}
         <div className="flex items-start justify-between gap-4">
-          <div className="space-y-1">
-            <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
-              {t.title}
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-              {t.subtitle}
-            </p>
+          <div className="flex items-start gap-3">
+            <VzGreenMark className="w-9 h-9 shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white leading-tight">
+                {t.title}
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+                {t.subtitle}
+              </p>
+            </div>
           </div>
           <button
             type="button"
@@ -136,10 +177,13 @@ export function SsoModal({
             </div>
           ) : (
             <>
-              <div className="flex items-center gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
-                <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                <span>
-                  {identity.mode === 'sso' ? t.connectedAs : t.guestModeActive}
+              <div className="flex items-center justify-between gap-2 text-xs font-medium text-slate-500 dark:text-slate-400">
+                <span className="inline-flex items-center gap-1.5">
+                  <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                  <span>{identity.mode === 'sso' ? t.connectedAs : t.guestModeActive}</span>
+                </span>
+                <span className="font-mono text-[10px] text-slate-400 dark:text-slate-500">
+                  {identity.auth0Domain}
                 </span>
               </div>
 
@@ -170,15 +214,93 @@ export function SsoModal({
                   )}
                 </div>
               </div>
+
+              {identity.mode === 'sso' && (
+                <p className="pt-1.5 border-t border-slate-200/70 dark:border-[#1E232D] text-[11px] text-emerald-700 dark:text-emerald-400 inline-flex items-center gap-1.5">
+                  <BadgeCheck className="w-3.5 h-3.5 shrink-0" />
+                  <span>
+                    {lang === 'id'
+                      ? 'Sesi terverifikasi · Sinkron lintas perangkat & posting komunitas bebas captcha.'
+                      : 'Verified session · Cross-device sync & captcha-free community posting.'}
+                  </span>
+                </p>
+              )}
             </>
           )}
         </div>
 
-        {/* Auth0 Error Callout (Non-blocking; Guest mode still works) */}
+        {/* Auth0 Error Callout with One-Click Retry */}
         {identity.authError && (
-          <div className="p-3 rounded-lg bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 flex items-start gap-2 text-xs text-rose-700 dark:text-rose-300">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-            <span className="leading-relaxed">{identity.authError}</span>
+          <div className="p-3 rounded-lg bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 space-y-2 text-xs text-rose-700 dark:text-rose-300">
+            <div className="flex items-start gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <span className="leading-relaxed">{identity.authError}</span>
+            </div>
+            <div className="flex items-center gap-3 pl-6">
+              <button
+                type="button"
+                onClick={handleLoginClick}
+                className="inline-flex items-center gap-1 font-semibold underline cursor-pointer"
+              >
+                <RefreshCw className="w-3 h-3" />
+                <span>{lang === 'id' ? 'Coba Ulang Sesi' : 'Retry Session'}</span>
+              </button>
+              {onClearAuthError && (
+                <button
+                  type="button"
+                  onClick={onClearAuthError}
+                  className="text-slate-500 dark:text-slate-400 hover:underline cursor-pointer"
+                >
+                  {lang === 'id' ? 'Tutup pesan' : 'Dismiss'}
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Guest-to-SSO Local Carbon Log Continuity Card */}
+        {identity.mode === 'sso' && identity.pendingGuestCarbonCount > 0 && onMigrateGuestCarbon && (
+          <div className="p-3.5 rounded-lg bg-emerald-50/75 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/25 space-y-2.5 text-xs">
+            <div className="space-y-0.5">
+              <p className="font-semibold text-emerald-900 dark:text-emerald-200">
+                {lang === 'id'
+                  ? `Ditemukan ${identity.pendingGuestCarbonCount} catatan jejak karbon Tamu di perangkat ini`
+                  : `Found ${identity.pendingGuestCarbonCount} local Guest carbon log(s) on this device`}
+              </p>
+              <p className="text-emerald-800/80 dark:text-emerald-300/80 leading-relaxed">
+                {lang === 'id'
+                  ? 'Gabungkan riwayat karbon lokal Anda ke akun Auth0 SSO agar tersinkronisasi di semua perangkat.'
+                  : 'Merge your local guest carbon history into your Auth0 SSO account for cross-device sync.'}
+              </p>
+            </div>
+            <button
+              type="button"
+              disabled={busyAction !== null}
+              onClick={handleMigrateClick}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold transition-colors cursor-pointer disabled:opacity-60"
+            >
+              {busyAction === 'migrate' ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <ArrowRightLeft className="w-3.5 h-3.5" />
+              )}
+              <span>
+                {busyAction === 'migrate'
+                  ? lang === 'id'
+                    ? 'Mengimpor catatan...'
+                    : 'Importing logs...'
+                  : lang === 'id'
+                    ? 'Impor Catatan Tamu ke Akun SSO'
+                    : 'Import Guest Logs to SSO'}
+              </span>
+            </button>
+          </div>
+        )}
+
+        {migrationNotice && (
+          <div className="flex items-center gap-2 text-xs text-emerald-700 dark:text-emerald-400">
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>{migrationNotice}</span>
           </div>
         )}
 
