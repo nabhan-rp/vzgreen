@@ -1,14 +1,21 @@
-# VZ Green (green.vz.gay) — Search Engine & AI Crawler Policy
+# VZ Green (green.vz.gay) — Search Engine & AI Crawler Policy (Bilingual ID / EN)
+# Operated by PT Galeri Langkah Bahagia Yuwana (galbay) · vz.gay Ecosystem
 
 User-agent: *
 Allow: /
 Allow: /llms.txt
 Allow: /llms-full.txt
+Allow: /llms
+Allow: /llms-full
+Allow: /llvm.txt
+Allow: /llvm-full.txt
+Allow: /llvm
+Allow: /llvm-full
 Disallow: /api/
 Disallow: /admin
 Disallow: /u/*?k=*
 
-# Search & AI Answer Engine Crawlers (explicitly welcomed for public ecological knowledge)
+# Search Engine Crawlers
 User-agent: Googlebot
 Allow: /
 Disallow: /api/
@@ -21,10 +28,23 @@ Disallow: /api/
 Disallow: /admin
 Disallow: /u/*?k=*
 
+User-agent: DuckDuckBot
+Allow: /
+Disallow: /api/
+Disallow: /admin
+Disallow: /u/*?k=*
+
+# AI & Answer Engine Crawlers (Explicitly Welcomed with Full llms / llvm Index Access)
 User-agent: GPTBot
 Allow: /
 Allow: /llms.txt
 Allow: /llms-full.txt
+Allow: /llms
+Allow: /llms-full
+Allow: /llvm.txt
+Allow: /llvm-full.txt
+Allow: /llvm
+Allow: /llvm-full
 Disallow: /api/
 Disallow: /admin
 Disallow: /u/*?k=*
@@ -33,6 +53,12 @@ User-agent: OAI-SearchBot
 Allow: /
 Allow: /llms.txt
 Allow: /llms-full.txt
+Allow: /llms
+Allow: /llms-full
+Allow: /llvm.txt
+Allow: /llvm-full.txt
+Allow: /llvm
+Allow: /llvm-full
 Disallow: /api/
 Disallow: /admin
 Disallow: /u/*?k=*
@@ -41,6 +67,12 @@ User-agent: ChatGPT-User
 Allow: /
 Allow: /llms.txt
 Allow: /llms-full.txt
+Allow: /llms
+Allow: /llms-full
+Allow: /llvm.txt
+Allow: /llvm-full.txt
+Allow: /llvm
+Allow: /llvm-full
 Disallow: /api/
 Disallow: /admin
 Disallow: /u/*?k=*
@@ -49,6 +81,12 @@ User-agent: ClaudeBot
 Allow: /
 Allow: /llms.txt
 Allow: /llms-full.txt
+Allow: /llms
+Allow: /llms-full
+Allow: /llvm.txt
+Allow: /llvm-full.txt
+Allow: /llvm
+Allow: /llvm-full
 Disallow: /api/
 Disallow: /admin
 Disallow: /u/*?k=*
@@ -57,6 +95,26 @@ User-agent: Claude-Web
 Allow: /
 Allow: /llms.txt
 Allow: /llms-full.txt
+Allow: /llms
+Allow: /llms-full
+Allow: /llvm.txt
+Allow: /llvm-full.txt
+Allow: /llvm
+Allow: /llvm-full
+Disallow: /api/
+Disallow: /admin
+Disallow: /u/*?k=*
+
+User-agent: anthropic-ai
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+Allow: /llms
+Allow: /llms-full
+Allow: /llvm.txt
+Allow: /llvm-full.txt
+Allow: /llvm
+Allow: /llvm-full
 Disallow: /api/
 Disallow: /admin
 Disallow: /u/*?k=*
@@ -65,6 +123,26 @@ User-agent: PerplexityBot
 Allow: /
 Allow: /llms.txt
 Allow: /llms-full.txt
+Allow: /llms
+Allow: /llms-full
+Allow: /llvm.txt
+Allow: /llvm-full.txt
+Allow: /llvm
+Allow: /llvm-full
+Disallow: /api/
+Disallow: /admin
+Disallow: /u/*?k=*
+
+User-agent: Perplexity-User
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+Allow: /llms
+Allow: /llms-full
+Allow: /llvm.txt
+Allow: /llvm-full.txt
+Allow: /llvm
+Allow: /llvm-full
 Disallow: /api/
 Disallow: /admin
 Disallow: /u/*?k=*
@@ -73,6 +151,12 @@ User-agent: Google-Extended
 Allow: /
 Allow: /llms.txt
 Allow: /llms-full.txt
+Allow: /llms
+Allow: /llms-full
+Allow: /llvm.txt
+Allow: /llvm-full.txt
+Allow: /llvm
+Allow: /llvm-full
 Disallow: /api/
 Disallow: /admin
 Disallow: /u/*?k=*
@@ -81,10 +165,66 @@ User-agent: Applebot-Extended
 Allow: /
 Allow: /llms.txt
 Allow: /llms-full.txt
+Allow: /llms
+Allow: /llms-full
+Allow: /llvm.txt
+Allow: /llvm-full.txt
+Allow: /llvm
+Allow: /llvm-full
+Disallow: /api/
+Disallow: /admin
+Disallow: /u/*?k=*
+
+User-agent: CCBot
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+Allow: /llms
+Allow: /llms-full
+Allow: /llvm.txt
+Allow: /llvm-full.txt
+Allow: /llvm
+Allow: /llvm-full
+Disallow: /api/
+Disallow: /admin
+Disallow: /u/*?k=*
+
+User-agent: Meta-ExternalAgent
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+Allow: /llms
+Allow: /llms-full
+Allow: /llvm.txt
+Allow: /llvm-full.txt
+Allow: /llvm
+Allow: /llvm-full
+Disallow: /api/
+Disallow: /admin
+Disallow: /u/*?k=*
+
+User-agent: DuckAssistBot
+Allow: /
+Allow: /llms.txt
+Allow: /llms-full.txt
+Allow: /llms
+Allow: /llms-full
+Allow: /llvm.txt
+Allow: /llvm-full.txt
+Allow: /llvm
+Allow: /llvm-full
 Disallow: /api/
 Disallow: /admin
 Disallow: /u/*?k=*
 
 Sitemap: https://green.vz.gay/sitemap.xml
-# AI / LLM Context Index: https://green.vz.gay/llms.txt
-# AI / LLM Full Context: https://green.vz.gay/llms-full.txt
+
+# AI / LLM Context Discovery Endpoints (All 8 Variants Available):
+# - https://green.vz.gay/llms.txt
+# - https://green.vz.gay/llms-full.txt
+# - https://green.vz.gay/llms
+# - https://green.vz.gay/llms-full
+# - https://green.vz.gay/llvm.txt
+# - https://green.vz.gay/llvm-full.txt
+# - https://green.vz.gay/llvm
+# - https://green.vz.gay/llvm-full

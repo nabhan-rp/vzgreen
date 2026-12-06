@@ -118,15 +118,15 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
       {
         category: 'improvement',
         text: {
-          id: 'Sinkronisasi SEO dinamis per rute (judul, deskripsi, canonical, OpenGraph, Twitter Card, og-banner) serta pengayaan Schema.org @graph (Organization, WebSite, WebApplication) yang terhubung ke ekosistem vz.gay termasuk migrasi shortlink imy.li/<slug>.',
-          en: 'Dynamic per-route SEO head synchronization (title, description, canonical, OpenGraph, Twitter Card, og-banner) plus enriched Schema.org @graph metadata linked across the vz.gay ecosystem including imy.li/<slug>.',
+          id: 'Sinkronisasi SEO dinamis per rute & kartu pratinjau aplikasi chat/sosmed (judul, deskripsi, canonical, OpenGraph, Twitter Card, og-banner) serta pengayaan Schema.org @graph dwibahasa (ID/EN) per status layanan (Aktif, Dalam Pengembangan, Segera Hadir) yang terhubung ke ekosistem vz.gay termasuk migrasi shortlink imy.li/<slug>.',
+          en: 'Dynamic per-route SEO & social/chat card synchronization plus bilingual (ID/EN) Schema.org @graph metadata categorized by service status (Active, Under Development, Coming Soon) across the vz.gay ecosystem including imy.li/<slug>.',
         },
       },
       {
         category: 'infrastructure',
         text: {
-          id: 'Penambahan berkas indeksasi AI/LLM dan bot modern: /llms.txt, /llms-full.txt, pembaruan /robots.txt (izin eksplisit untuk GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot, Google-Extended, Applebot-Extended), /sitemap.xml 9 rute dwibahasa, /.well-known/security.txt, /humans.txt, dan /_headers Cloudflare Pages.',
-          en: 'Added modern AI/LLM and crawler discovery endpoints: /llms.txt, /llms-full.txt, upgraded /robots.txt with explicit AI bot rules, 9-route bilingual /sitemap.xml, /.well-known/security.txt, /humans.txt, and Cloudflare Pages /_headers.',
+          id: 'Penyediaan seluruh 8 varian berkas indeksasi AI/LLM crawler dwibahasa di root domain (/llms.txt, /llms-full.txt, /llms, /llms-full, /llvm.txt, /llvm-full.txt, /llvm, /llvm-full), pembaruan /robots.txt untuk seluruh bot pencari & AI crawler, /sitemap.xml 9 rute dwibahasa, /.well-known/security.txt, /humans.txt, dan /_headers Cloudflare Pages.',
+          en: 'Deployed all 8 bilingual root AI/LLM crawler index variants (/llms.txt, /llms-full.txt, /llms, /llms-full, /llvm.txt, /llvm-full.txt, /llvm, /llvm-full), upgraded /robots.txt welcoming all search & AI crawlers, 9-route bilingual /sitemap.xml, /.well-known/security.txt, /humans.txt, and Cloudflare Pages /_headers.',
         },
       },
       {

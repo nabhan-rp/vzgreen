@@ -392,6 +392,24 @@ export function ChangelogView({ lang, onNavigate }: ChangelogViewProps) {
                 <ArrowUpRight className="w-3.5 h-3.5" />
               </a>
               <a
+                href="/llvm.txt"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-mono text-xs text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors"
+              >
+                <span>/llvm.txt</span>
+                <ArrowUpRight className="w-3.5 h-3.5" />
+              </a>
+              <a
+                href="/llvm-full.txt"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-mono text-xs text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white transition-colors"
+              >
+                <span>/llvm-full.txt</span>
+                <ArrowUpRight className="w-3.5 h-3.5" />
+              </a>
+              <a
                 href="/sitemap.xml"
                 target="_blank"
                 rel="noopener noreferrer"

@@ -118,11 +118,18 @@ export function useRouteSeo(route: ParsedRoute, lang: Language) {
     upsertMeta('meta[property="og:url"]', { property: 'og:url' }, canonicalUrl);
     upsertMeta('meta[property="og:image"]', { property: 'og:image' }, DEFAULT_OG_IMAGE);
     upsertMeta(
+      'meta[property="og:image:secure_url"]',
+      { property: 'og:image:secure_url' },
+      DEFAULT_OG_IMAGE
+    );
+    upsertMeta('meta[property="og:image:type"]', { property: 'og:image:type' }, 'image/jpeg');
+    upsertMeta(
       'meta[property="og:locale"]',
       { property: 'og:locale' },
       lang === 'id' ? 'id_ID' : 'en_US'
     );
 
+    upsertMeta('meta[name="twitter:url"]', { name: 'twitter:url' }, canonicalUrl);
     upsertMeta('meta[name="twitter:title"]', { name: 'twitter:title' }, title);
     upsertMeta('meta[name="twitter:description"]', { name: 'twitter:description' }, description);
     upsertMeta('meta[name="twitter:image"]', { name: 'twitter:image' }, DEFAULT_OG_IMAGE);

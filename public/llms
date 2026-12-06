@@ -1,0 +1,92 @@
+# VZ Green (green.vz.gay) — Bilingual AI & LLM Crawler Index (ID / EN)
+
+> **[ID]** VZ Green (`https://green.vz.gay`) adalah platform edukasi lingkungan hidup, pelacak indeks jejak karbon harian Nusantara (lengkap dengan Kartu Label Emisi Pangan gaya *Nutrition Facts* & grafik tren 7h–Lifetime), monitor kualitas udara real-time 5 tingkat wilayah Indonesia, katalog konservasi flora-fauna IUCN, portal komunitas aksi hijau (Paspor Hijau 3-tingkat visibilitas), dan kanal pelaporan perlindungan seluruh makhluk hidup di dalam ekosistem `vz.gay` (dikelola oleh PT Galeri Langkah Bahagia Yuwana / galbay).
+>
+> **[EN]** VZ Green (`https://green.vz.gay`) is the Indonesian environmental literacy, daily carbon footprint calculator (featuring a Nutrition-Facts-style Nusantara Food Emissions Label & gap-aware 7d–Lifetime trend charts), 5-level administrative real-time air quality monitor, IUCN biodiversity conservation catalog, volunteer community portal (3-tier visibility Eco-Passport), and wildlife protection reporting platform within the `vz.gay` ecosystem (operated by PT Galeri Langkah Bahagia Yuwana / galbay).
+
+- Canonical Origin: https://green.vz.gay/
+- Current Version: `v0.9.0-beta`
+- Supported Languages: Bahasa Indonesia (`id`, default) & English (`en`)
+- AI Index Variants Available at Root: `/llms.txt`, `/llms-full.txt`, `/llms`, `/llms-full`, `/llvm.txt`, `/llvm-full.txt`, `/llvm`, `/llvm-full`
+
+---
+
+## 1. Modul VZ Green Berstatus Aktif / Active VZ Green Modules (`status: ACTIVE`)
+
+1. **[Beranda / Portal Overview](https://green.vz.gay/)** (`ACTIVE`)
+   - **[ID]** Ringkasan platform, metrik kolektif komunitas, sorotan konservasi Nusantara, dan navigasi cepat.
+   - **[EN]** Platform summary, live collective community metrics, Indonesian conservation spotlight, and quick navigation.
+2. **[Kalkulator Jejak Karbon Harian & Monitor Udara Real-Time](https://green.vz.gay/carbon)** (`ACTIVE`)
+   - **[ID]** Penghitung emisi harian (transportasi, listrik PLN regional, Kartu Label Emisi Pangan Nusantara + 3 preset cepat + waktu makan + input manual gramasi, sampah/kompos), pantauan udara & CO2 real-time Open-Meteo (5 tingkat wilayah Indonesia), serta grafik tren otomatis `7d`, `14d`, `30d`, `90d`, `Lifetime` yang jujur terhadap hari tanpa catatan + ekspor CSV.
+   - **[EN]** Daily emissions tracker (transport, regional PLN grid electricity, Nusantara Nutrition-Facts Food Emissions Label + 3 quick presets + mealtime breakdown + manual gram override, waste/compost), 5-level Indonesian live air quality & CO2 monitor (Open-Meteo), and gap-aware `7d`–`Lifetime` trend charts + CSV export.
+3. **[Katalog Konservasi Flora, Fauna & Habitat Kritis](https://green.vz.gay/conservation)** (`ACTIVE`)
+   - **[ID]** Profil satwa endemik terancam punah & ekosistem kunci Indonesia berstandar IUCN (`CR`, `EN`, `VU`, `KEY_HABITAT`), ikrar perlindungan warga, kiriman artikel lapangan, dan diskusi berulir.
+   - **[EN]** Endangered Indonesian species and critical habitat profiles (IUCN status), citizen conservation pledges, community field articles, and threaded discussions.
+4. **[Portal Komunitas & Studio Paspor Hijau](https://green.vz.gay/community)** (`ACTIVE`)
+   - **[ID]** Linimasa momen alam (unggahan foto terkompresi R2), generator kartu PNG Paspor Hijau (`1200×720`) & Link-in-Bio (`/u/<handle>`) dengan 3 tingkat visibilitas (`private` bawaan, `unlisted` via token `/u/<handle>?k=<token>` yang bisa direset, dan `public`), Lounge obrolan relawan 4 kanal, Peta Aksi Nusantara, Direktori Relawan, serta Tantangan Mingguan & Papan Peringkat.
+   - **[EN]** Field moments photo timeline (R2 storage), `1200×720` PNG Eco-Passport generator & Link-in-Bio (`/u/<handle>`) with 3-tier visibility (`private` default, resettable `unlisted` token link `/u/<handle>?k=<token>`, and `public`), 4-channel Volunteer Chat Lounge, Indonesian Action Map, Volunteer Directory, and Weekly Challenges & Leaderboard.
+5. **[Aksi Hijau Lapangan](https://green.vz.gay/actions)** (`ACTIVE`)
+   - **[ID]** Direktori dan pendaftaran aksi reboisasi, restorasi mangrove pesisir, gerakan nol sampah, dan perlindungan satwa lintas provinsi Indonesia.
+   - **[EN]** Regional reforestation, coastal mangrove restoration, zero-waste, and wildlife stewardship initiatives open for volunteer participation.
+6. **[Kabar Alam Resmi](https://green.vz.gay/feeds)** (`ACTIVE`)
+   - **[ID]** Agregasi berita resmi konservasi, iklim, dan keanekaragaman hayati dari KLHK, BMKG, IUCN, WWF, Mongabay, dan UNEP.
+   - **[EN]** Aggregated official RSS/Atom conservation, climate, and biodiversity news feeds from Indonesian agencies and international bodies.
+7. **[Meja Pelaporan Perlindungan Makhluk Hidup](https://green.vz.gay/report)** (`ACTIVE`)
+   - **[ID]** Kanal pelaporan aman & rahasia untuk kekejaman terhadap hewan, perdagangan satwa dilindungi, perusakan habitat, pencemaran, atau pelanggaran ekosistem `vz.gay`, dilengkapi bukti foto R2 dan pelacakan kode tiket (`VZG-YYYY-XXXXXX`).
+   - **[EN]** Confidential reporting desk for animal cruelty, illegal wildlife trade, habitat destruction, pollution, or `vz.gay` ecosystem violations, with R2 photo evidence upload and reference ticket tracking.
+8. **[Piagam Ekologi VZ Green](https://green.vz.gay/charter)** (`ACTIVE`)
+   - **[ID]** Dokumen komitmen institusional perlindungan seluruh makhluk hidup, etika data lingkungan terbuka, dan tata kelola PT Galeri Langkah Bahagia Yuwana.
+   - **[EN]** Institutional charter affirming protection of all living beings, open ecological data ethics, and stewardship governance.
+9. **[Rekam Jejak Pengembangan / Changelog](https://green.vz.gay/changelog)** (`ACTIVE`)
+   - **[ID]** Arsip kronologis rilis SemVer bertahap (`dev`, `alpha`, `beta`, `stable`) dari `v0.1.0-dev` hingga `v0.9.0-beta` beserta filter kanal & kategori.
+   - **[EN]** Chronological SemVer release archive (`dev`, `alpha`, `beta`, `stable`) from `v0.1.0-dev` through `v0.9.0-beta` with channel and category filtering.
+
+---
+
+## 2. Direktori Layanan Ekosistem `vz.gay` Aktif / Active `vz.gay` Ecosystem Services (`status: ACTIVE`)
+
+- **[VZ Main Portal](https://vz.gay)** (`ACTIVE`) — **[ID]** Portal utama ekosistem layanan digital `vz.gay`. | **[EN]** Main hub of the `vz.gay` digital ecosystem.
+- **[VZ Green](https://green.vz.gay)** (`ACTIVE`) — **[ID]** Layanan edukasi lingkungan, jejak karbon, konservasi & komunitas hijau. | **[EN]** Environmental literacy, carbon tracker, conservation & green community portal.
+- **[VZ Mail](https://mail.vz.gay)** (`ACTIVE`) — **[ID]** Layanan surat elektronik ekosistem `vz.gay`. | **[EN]** Email service within the `vz.gay` ecosystem.
+- **[VZ Links](https://links.vz.gay)** (`ACTIVE`) — **[ID]** Manajemen tautan & halaman profil ekosistem. | **[EN]** Link management and profile hub.
+- **[imy.li Shortlink (`imy.li/<slug>`)](https://imy.li)** (`ACTIVE`) — **[ID]** Layanan pemendek tautan resmi ekosistem (telah bermigrasi dari format lama `imy.li/s/<slug>` ke format langsung di root `imy.li/<slug>`). | **[EN]** Official ecosystem URL shortener (migrated from legacy `imy.li/s/<slug>` to direct root format `imy.li/<slug>`).
+- **[VZ Account & Auth0 SSO](https://myaccount.vz.gay)** (`ACTIVE`) — **[ID]** Manajemen akun tunggal ekosistem & SSO (`accounts.vz.gay`). | **[EN]** Unified account portal & Auth0 SSO (`accounts.vz.gay`).
+- **[VZ Support](https://support.vz.gay)** (`ACTIVE`) — **[ID]** Pusat bantuan dan tiket dukungan pengguna. | **[EN]** Helpdesk and user support center.
+- **[VZ Search](https://search.vz.gay)** (`ACTIVE`) — **[ID]** Mesin pencari lintas layanan ekosistem `vz.gay`. | **[EN]** Cross-ecosystem search engine.
+- **[VZ Files](https://files.vz.gay)** (`ACTIVE`) — **[ID]** Layanan penyimpanan dan berbagi berkas ekosistem. | **[EN]** File hosting and sharing service.
+
+---
+
+## 3. Layanan & Fitur Dalam Pengembangan / Under Development (`status: UNDER_DEVELOPMENT`)
+
+- **Public Ecological Open-Data API & Schema Freeze (`v1.0.0-stable`)** (`UNDER_DEVELOPMENT`)
+  - **[ID]** Pembekuan skema API publik read-only dan ekspor data terbuka untuk peneliti serta komunitas lingkungan.
+  - **[EN]** Public read-only open-data API schema freeze and structured ecological dataset exports for researchers and communities.
+- **Verified Conservation Partner Badges & Institutional Sign-Offs** (`UNDER_DEVELOPMENT`)
+  - **[ID]** Verifikasi mitra organisasi konservasi resmi pada direktori aksi lapangan dan profil spesies.
+  - **[EN]** Verified partner badges and institutional sign-offs across conservation campaigns and field actions.
+- **Full WCAG 2.1 AA Accessibility Audit (`v1.0.0-stable`)** (`UNDER_DEVELOPMENT`)
+  - **[ID]** Audit aksesibilitas menyeluruh untuk navigasi papan ketik dan pembaca layar di seluruh 9 rute publik.
+  - **[EN]** End-to-end WCAG 2.1 AA accessibility verification across all 9 public routes.
+
+---
+
+## 4. Layanan & Fitur Segera Hadir / Coming Soon (`status: COMING_SOON`)
+
+- **VZ Green Offline-First Mobile Companion Experience** (`COMING_SOON`)
+  - **[ID]** Pengalaman aplikasi mobile luring terpadu untuk pencatatan momen konservasi di area hutan/pesisir minim sinyal.
+  - **[EN]** Offline-first mobile companion experience for logging field conservation notes in low-connectivity forest and coastal regions.
+- **Public Quarterly Ecological Impact Digest** (`COMING_SOON`)
+  - **[ID]** Laporan terbuka kuartalan yang merangkum pengurangan emisi kolektif, ikrar satwa, dan aksi relawan Nusantara.
+  - **[EN]** Open quarterly digest summarizing collective carbon reduction, wildlife pledges, and volunteer field impact.
+- **Community Air-Quality IoT Sensor Integration** (`COMING_SOON`)
+  - **[ID]** Integrasi sensor kualitas udara warga lokal untuk melengkapi data satelit dan stasiun cuaca Open-Meteo.
+  - **[EN]** Community citizen-science air-quality IoT sensor integration complementing Open-Meteo telemetry.
+
+---
+
+## 5. Basis Pengetahuan Lengkap & Kebijakan Crawler / Full Context & Crawler Policy
+
+- **[Full Bilingual Knowledge Base (`/llms-full.txt` / `/llvm-full.txt`)](https://green.vz.gay/llms-full.txt)**: Metodologi lengkap, tabel faktor emisi karbon & pangan, arsitektur Cloudflare Pages/D1/KV/R2, dan spesifikasi privasi.
+- **[XML Sitemap](https://green.vz.gay/sitemap.xml)**: Peta seluruh 9 rute publik dwibahasa (`hreflang="id"` & `hreflang="en"`).
+- **Batas Privasi / Privacy Boundaries**: Seluruh halaman publik diizinkan untuk diindeks dengan atribusi ke `green.vz.gay`. Dilarang merayapi atau mengindeks `/admin`, `/api/*`, atau tautan rahasia Paspor Hijau Unlisted (`/u/*?k=*`).
