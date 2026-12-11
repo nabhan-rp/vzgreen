@@ -6,10 +6,12 @@ import {
   History,
   Leaf,
   Loader2,
+  LogIn,
   Menu,
   Monitor,
   Moon,
   Scale,
+  Settings2,
   ShieldCheck,
   Sun,
   User,
@@ -129,27 +131,80 @@ export function TopBar({
             })}
           </nav>
 
-          {/* Zone 3: Single Primary Action + Mobile Hamburger Button */}
+          {/* Zone 3: Direct Profile Link (myaccount.vz.gay) + Session Action + Mobile Drawer Trigger */}
           <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={onOpenSsoModal}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600 dark:text-slate-950 rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0 max-w-[175px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#0B0D11]"
-            >
-              {identity.isAuthLoading ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
-              ) : identity.mode === 'sso' && identity.avatarUrl ? (
-                <img
-                  src={identity.avatarUrl}
-                  alt={identity.displayName}
-                  referrerPolicy="no-referrer"
-                  className="w-4 h-4 rounded-full object-cover shrink-0"
-                />
-              ) : (
-                <User className="w-3.5 h-3.5 shrink-0" />
-              )}
-              <span className="truncate">{primaryCtaLabel}</span>
-            </button>
+            {identity.mode === 'sso' ? (
+              <>
+                <a
+                  href={identity.accountPortalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={
+                    lang === 'id'
+                      ? 'Buka profil Akun VZ di myaccount.vz.gay'
+                      : 'Open VZ Account profile at myaccount.vz.gay'
+                  }
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600 dark:text-slate-950 rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0 max-w-[185px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#0B0D11]"
+                >
+                  {identity.avatarUrl ? (
+                    <img
+                      src={identity.avatarUrl}
+                      alt={identity.displayName}
+                      referrerPolicy="no-referrer"
+                      className="w-4 h-4 rounded-full object-cover shrink-0"
+                    />
+                  ) : (
+                    <User className="w-3.5 h-3.5 shrink-0" />
+                  )}
+                  <span className="truncate">{primaryCtaLabel}</span>
+                  <ArrowUpRight className="w-3.5 h-3.5 shrink-0 opacity-85" />
+                </a>
+                <button
+                  type="button"
+                  onClick={onOpenSsoModal}
+                  aria-label={lang === 'id' ? 'Pengaturan sesi Akun VZ' : 'VZ Account session options'}
+                  title={lang === 'id' ? 'Pengaturan sesi Akun VZ' : 'VZ Account session options'}
+                  className="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200 dark:border-[#252A36] bg-white dark:bg-[#141821] text-slate-600 dark:text-slate-300 hover:text-emerald-700 dark:hover:text-emerald-400 hover:border-emerald-500/50 transition-colors cursor-pointer shrink-0"
+                >
+                  <Settings2 className="w-4 h-4" />
+                </button>
+              </>
+            ) : (
+              <>
+                <a
+                  href={identity.accountPortalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={
+                    lang === 'id'
+                      ? 'Profil Akun VZ (myaccount.vz.gay)'
+                      : 'VZ Account Profile (myaccount.vz.gay)'
+                  }
+                  title={
+                    lang === 'id'
+                      ? 'Buka Profil Akun VZ di myaccount.vz.gay'
+                      : 'Open VZ Account Profile at myaccount.vz.gay'
+                  }
+                  className="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-[#141821] border border-slate-200 dark:border-[#252A36] hover:border-emerald-600/60 hover:text-emerald-700 dark:hover:text-emerald-400 rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600"
+                >
+                  <User className="w-3.5 h-3.5 shrink-0" />
+                  <span className="hidden sm:inline">{lang === 'id' ? 'Profil' : 'Profile'}</span>
+                  <ArrowUpRight className="w-3.5 h-3.5 shrink-0 opacity-70" />
+                </a>
+                <button
+                  type="button"
+                  onClick={onOpenSsoModal}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600 dark:text-slate-950 rounded-lg transition-colors duration-150 whitespace-nowrap shrink-0 max-w-[165px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-[#0B0D11]"
+                >
+                  {identity.isAuthLoading ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
+                  ) : (
+                    <LogIn className="w-3.5 h-3.5 shrink-0" />
+                  )}
+                  <span className="truncate">{primaryCtaLabel}</span>
+                </button>
+              </>
+            )}
 
             <button
               type="button"

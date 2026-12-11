@@ -747,12 +747,12 @@ export const CHARTER_CLAUSES = {
       body: 'Seluruh subdomain *.vz.gay dilarang menerbitkan, mendistribusikan, mempromosikan, atau memfasilitasi konten penyiksaan hewan (animal cruelty), adu satwa, perdagangan ilegal spesies dilindungi (CITES/KLHK), maupun hasutan perusakan hutan dan pencemaran lingkungan.',
     },
     {
-      heading: '3. Transparansi Data & Arsitektur Cloudflare Workers',
-      body: 'VZ Green berjalan 100% di atas Cloudflare Workers dengan Static Assets, D1 Database untuk pencatatan karbon, aksi hijau, artikel konservasi, komentar berjenjang, dan tiket laporan, KV untuk cache publik & feed resmi, serta R2 untuk penyimpanan bukti foto terisolasi. Pengguna tamu dapat menggunakan layanan tanpa wajib membuat akun, sementara laporan anonim tidak menyimpan informasi kontak pelapor.',
+      heading: '3. Transparansi Data & Privasi Pengguna',
+      body: 'VZ Green menyimpan catatan jejak karbon, aksi hijau, artikel konservasi, diskusi komunitas, dan tiket laporan secara terstruktur dengan prinsip minimalisasi data. Pengunjung dapat langsung berpartisipasi sebagai tamu tanpa wajib mendaftar, sementara pelaporan anonim tidak menyimpan informasi kontak pribadi pelapor.',
     },
     {
-      heading: '4. Perlindungan Bukti Foto & Verifikasi Anti-Spam',
-      body: 'Setiap bukti foto yang diunggah pada kanal /report atau kontribusi komunitas divalidasi secara ketat di server Worker berdasarkan tanda tangan biner gambar (JPEG, PNG, WebP, AVIF, atau JPEG XL ≤ 5 MB) dan disajikan dalam mode sandbox aman. Seluruh pengiriman publik dilindungi Cloudflare Turnstile tanpa pelacak iklan pihak ketiga.',
+      heading: '4. Keamanan Bukti Foto & Perlindungan Anti-Spam',
+      body: 'Setiap bukti foto yang diunggah pada kanal pelaporan atau kontribusi komunitas diperiksa keaslian berkasnya secara otomatis (JPEG, PNG, WebP, AVIF, atau JPEG XL ≤ 5 MB) dan disimpan secara terisolasi agar aman dibuka. Seluruh pengiriman publik dilindungi verifikasi anti-spam tanpa pelacak iklan pihak ketiga.',
     },
   ],
   en: [
@@ -765,12 +765,12 @@ export const CHARTER_CLAUSES = {
       body: 'All *.vz.gay subdomains strictly forbid hosting, linking, or facilitating animal cruelty content, staged animal fighting, illegal trade of protected flora/fauna (CITES/national conservation laws), or incitement of ecological destruction.',
     },
     {
-      heading: '3. Data Minimization & Cloudflare Workers Architecture',
-      body: 'VZ Green runs end-to-end on Cloudflare Workers with Static Assets, D1 for carbon logs, community actions, conservation articles, threaded comments, and incident reports, KV for low-latency public caching and official feeds, and R2 for isolated photo evidence storage. Guests can participate immediately without registration, and anonymous reports store zero personal contact details.',
+      heading: '3. Data Minimization & User Privacy',
+      body: 'VZ Green stores carbon logs, community actions, conservation articles, discussions, and incident reports following strict data-minimization principles. Guests can participate immediately without registration, and anonymous reports store zero personal contact details.',
     },
     {
-      heading: '4. Photo Evidence Hardening & Turnstile Protection',
-      body: 'Every uploaded photo is strictly inspected server-side by binary magic bytes (JPEG, PNG, WebP, AVIF, or JPEG XL ≤ 5 MB) and served under strict sandbox headers. Public submissions are protected by Cloudflare Turnstile with zero third-party ad tracking.',
+      heading: '4. Photo Evidence Safety & Anti-Spam Protection',
+      body: 'Every uploaded photo is verified for file integrity (JPEG, PNG, WebP, AVIF, or JPEG XL ≤ 5 MB) and stored in an isolated media vault. Public submissions are protected by built-in anti-spam verification with zero third-party ad tracking.',
     },
   ],
 } as const;

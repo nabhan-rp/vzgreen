@@ -8,6 +8,12 @@ import {
 import { handleCommunityApiRequest, resolveCommunityAuthor } from './community';
 import { aggregateOfficialFeeds } from './feeds';
 import type { WorkerEnv, WorkerExecutionContext } from './types';
+import {
+  handleInternalUserSummary,
+  sqlPlaceholders,
+  verifyVzBearerIdentity,
+  type VerifiedVzIdentity,
+} from './vzAuth';
 
 const SUMMARY_KV_KEY = 'vzg:summary:v1';
 const ACTIONS_KV_KEY = 'vzg:actions:v1';
@@ -218,12 +224,37 @@ function parseAdminEmailAllowlist(raw: string | undefined): Set<string> {
   );
 }
 
-async function sha256Hex(value: string): Promise<string> {
-  const bytes = new TextEncoder().encode(value);
-  const digest = await crypto.subtle.digest('SHA-256', bytes);
-  return Array.from(new Uint8Array(digest))
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('');
+interface ResolvedActorContext {
+  verified: VerifiedVzIdentity | null;
+  actorType: 'sso' | 'guest';
+  canonicalActorKey: string;
+  candidateActorKeys: string[];
+}
+
+async function resolveActorContext(
+  request: Request,
+  env: WorkerEnv,
+  rawActorKey: string
+): Promise<ResolvedActorContext | null> {
+  const verified = await verifyVzBearerIdentity(request, env);
+  if (verified) {
+    return {
+      verified,
+      actorType: 'sso',
+      canonicalActorKey: verified.actorKey,
+      candidateActorKeys: verified.candidateActorKeys,
+    };
+  }
+  const clean = sanitizeText(rawActorKey, 96);
+  if (!ACTOR_KEY_REGEX.test(clean) || clean.startsWith('sso_')) {
+    return null;
+  }
+  return {
+    verified: null,
+    actorType: 'guest',
+    canonicalActorKey: clean,
+    candidateActorKeys: [clean],
+  };
 }
 
 async function verifyAdminRequest(
@@ -235,59 +266,21 @@ async function verifyAdminRequest(
 > {
   const authHeader = request.headers.get('Authorization') || '';
   if (!authHeader.startsWith('Bearer ')) {
-    return { ok: false, status: 401, error: 'Auth0 SSO bearer token is required' };
-  }
-  const token = authHeader.slice(7).trim();
-  if (token.length < 20 || token.length > 4096) {
-    return { ok: false, status: 401, error: 'Malformed bearer token' };
+    return { ok: false, status: 401, error: 'Sesi Akun VZ diperlukan untuk mengakses panel moderasi' };
   }
 
-  const auth0Domain = (env.AUTH0_DOMAIN || 'accounts.vz.gay').trim().replace(/^https?:\/\//, '').replace(/\/+$/, '');
-  const tokenHash = await sha256Hex(token);
-  const cacheKey = `vzg:admin_tok:${tokenHash.slice(0, 32)}`;
-
-  let profile: { email?: string; email_verified?: boolean; name?: string; sub?: string } | null = null;
-  if (env.GREEN_KV) {
-    const cached = await env.GREEN_KV.get(cacheKey, 'json').catch(() => null);
-    if (cached && typeof cached === 'object') {
-      profile = cached as { email?: string; email_verified?: boolean; name?: string; sub?: string };
-    }
+  const verified = await verifyVzBearerIdentity(request, env);
+  if (!verified) {
+    return { ok: false, status: 401, error: 'Sesi Akun VZ tidak valid atau sudah berakhir' };
   }
 
-  if (!profile) {
-    try {
-      const res = await fetch(`https://${auth0Domain}/userinfo`, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          Accept: 'application/json',
-        },
-      });
-      if (!res.ok) {
-        return { ok: false, status: 401, error: 'Invalid or expired Auth0 SSO session token' };
-      }
-      profile = (await res.json()) as {
-        email?: string;
-        email_verified?: boolean;
-        name?: string;
-        sub?: string;
-      };
-      if (env.GREEN_KV && profile?.email) {
-        await env.GREEN_KV.put(cacheKey, JSON.stringify(profile), {
-          expirationTtl: 300,
-        }).catch(() => undefined);
-      }
-    } catch {
-      return { ok: false, status: 401, error: 'Failed to verify Auth0 SSO session' };
-    }
-  }
-
-  const email = typeof profile?.email === 'string' ? profile.email.trim().toLowerCase() : '';
-  if (!email || profile?.email_verified === false) {
+  const candidateEmails = [verified.primaryEmail, verified.vzMail].filter(Boolean);
+  if (candidateEmails.length === 0 || !verified.emailVerified) {
     return {
       ok: false,
       status: 403,
-      error: 'Verified Auth0 email is required for admin access',
-      email,
+      error: 'Email Akun VZ yang terverifikasi diperlukan untuk akses moderator',
+      email: verified.primaryEmail || verified.vzMail,
     };
   }
 
@@ -296,18 +289,19 @@ async function verifyAdminRequest(
     return {
       ok: false,
       status: 403,
-      error: 'ADMIN_EMAILS secret is not configured on Cloudflare Worker yet',
-      email,
+      error: 'Daftar moderator belum dikonfigurasi pada server',
+      email: candidateEmails[0],
       configured: false,
     };
   }
 
-  if (!allowlist.has(email)) {
+  const matchedEmail = candidateEmails.find((e) => allowlist.has(e));
+  if (!matchedEmail) {
     return {
       ok: false,
       status: 403,
-      error: 'Your SSO email is not in the VZ Green moderator allowlist',
-      email,
+      error: 'Akun VZ Anda tidak terdaftar sebagai moderator VZ Green',
+      email: candidateEmails[0],
       configured: true,
     };
   }
@@ -315,9 +309,9 @@ async function verifyAdminRequest(
   return {
     ok: true,
     admin: {
-      email,
-      name: typeof profile?.name === 'string' && profile.name.trim() ? profile.name.trim() : email,
-      sub: typeof profile?.sub === 'string' ? profile.sub : '',
+      email: matchedEmail,
+      name: verified.displayName || matchedEmail,
+      sub: verified.vzSub,
     },
   };
 }
@@ -483,6 +477,8 @@ async function handleApiRequest(
           kv: Boolean(env.GREEN_KV),
           r2: Boolean(env.EVIDENCE_BUCKET),
           turnstile: Boolean(env.TURNSTILE_SECRET_KEY),
+          vzAccounts: Boolean(env.VZACCOUNTS || env.VZ_ACCOUNTS_ISSUER),
+          internalRpc: Boolean(env.INTERNAL_RPC_SECRET),
         },
       },
       200,
@@ -555,26 +551,31 @@ async function handleApiRequest(
     return jsonResponse(summary, 200, request, env, { 'X-VZ-Cache': 'MISS' });
   }
 
-  // 2. Carbon Logs API: GET / POST / DELETE
+  // 2. Carbon Logs API: GET / POST / DELETE (dual-identity aware for Akun VZ)
   if (path === '/api/carbon' && method === 'GET') {
-    const actorKey = sanitizeText(url.searchParams.get('actorKey'), 96);
-    if (!ACTOR_KEY_REGEX.test(actorKey)) {
+    const actor = await resolveActorContext(
+      request,
+      env,
+      sanitizeText(url.searchParams.get('actorKey'), 96)
+    );
+    if (!actor) {
       return jsonResponse({ error: 'Invalid actor key' }, 400, request, env);
     }
     if (!env.GREEN_DB) {
       return jsonResponse({ logs: [], storage: 'client_fallback' }, 200, request, env);
     }
 
+    const placeholders = sqlPlaceholders(actor.candidateActorKeys.length);
     const res = await env.GREEN_DB.prepare(
       `SELECT id, actor_key as actorKey, actor_type as actorType, display_name as displayName,
               log_date as logDate, transport_kg as transportKg, energy_kg as energyKg,
               food_kg as foodKg, waste_kg as wasteKg, total_kg as totalKg, note, created_at as createdAt
        FROM carbon_logs
-       WHERE actor_key = ?
+       WHERE actor_key IN (${placeholders})
        ORDER BY log_date DESC, created_at DESC
        LIMIT 365`
     )
-      .bind(actorKey)
+      .bind(...actor.candidateActorKeys)
       .all();
 
     return jsonResponse({ logs: res.results }, 200, request, env);
@@ -588,13 +589,15 @@ async function handleApiRequest(
       return jsonResponse({ error: 'Invalid JSON payload' }, 400, request, env);
     }
 
-    const actorKey = sanitizeText(body.actorKey, 96);
-    if (!ACTOR_KEY_REGEX.test(actorKey)) {
+    const actor = await resolveActorContext(request, env, sanitizeText(body.actorKey, 96));
+    if (!actor) {
       return jsonResponse({ error: 'Invalid actor key' }, 400, request, env);
     }
 
-    const actorType = body.actorType === 'sso' ? 'sso' : 'guest';
-    const displayName = sanitizeText(body.displayName, 64) || 'Guest';
+    const actorKey = actor.canonicalActorKey;
+    const actorType = actor.actorType;
+    const displayName =
+      sanitizeText(body.displayName, 64) || actor.verified?.displayName || 'Tamu';
     const logDate = /^\d{4}-\d{2}-\d{2}$/.test(String(body.logDate || ''))
       ? String(body.logDate)
       : new Date().toISOString().slice(0, 10);
@@ -651,17 +654,21 @@ async function handleApiRequest(
 
   if (path.startsWith('/api/carbon/') && method === 'DELETE') {
     const id = sanitizeText(path.slice('/api/carbon/'.length), 64);
-    const actorKey = sanitizeText(
-      url.searchParams.get('actorKey') || request.headers.get('X-Actor-Key'),
-      96
+    const actor = await resolveActorContext(
+      request,
+      env,
+      sanitizeText(url.searchParams.get('actorKey') || request.headers.get('X-Actor-Key'), 96)
     );
-    if (!id || !ACTOR_KEY_REGEX.test(actorKey)) {
+    if (!id || !actor) {
       return jsonResponse({ error: 'Invalid parameters' }, 400, request, env);
     }
 
     if (env.GREEN_DB) {
-      await env.GREEN_DB.prepare('DELETE FROM carbon_logs WHERE id = ? AND actor_key = ?')
-        .bind(id, actorKey)
+      const placeholders = sqlPlaceholders(actor.candidateActorKeys.length);
+      await env.GREEN_DB.prepare(
+        `DELETE FROM carbon_logs WHERE id = ? AND actor_key IN (${placeholders})`
+      )
+        .bind(id, ...actor.candidateActorKeys)
         .run();
       await invalidateCaches(env, [SUMMARY_KV_KEY]);
     }
@@ -669,9 +676,13 @@ async function handleApiRequest(
     return jsonResponse({ ok: true, id }, 200, request, env);
   }
 
-  // 3. Conservation Pledges API: GET / POST
+  // 3. Conservation Pledges API: GET / POST (dual-identity aware)
   if (path === '/api/conservation/pledges' && method === 'GET') {
-    const actorKey = sanitizeText(url.searchParams.get('actorKey'), 96);
+    const actor = await resolveActorContext(
+      request,
+      env,
+      sanitizeText(url.searchParams.get('actorKey'), 96)
+    );
     let counts: Record<string, number> = {};
     let myPledges: string[] = [];
 
@@ -697,11 +708,12 @@ async function handleApiRequest(
         }
       }
 
-      if (ACTOR_KEY_REGEX.test(actorKey)) {
+      if (actor) {
+        const placeholders = sqlPlaceholders(actor.candidateActorKeys.length);
         const mine = await env.GREEN_DB.prepare(
-          'SELECT species_id as speciesId FROM conservation_pledges WHERE actor_key = ?'
+          `SELECT DISTINCT species_id as speciesId FROM conservation_pledges WHERE actor_key IN (${placeholders})`
         )
-          .bind(actorKey)
+          .bind(...actor.candidateActorKeys)
           .all<{ speciesId: string }>();
         myPledges = mine.results.map((r) => r.speciesId);
       }
@@ -719,19 +731,21 @@ async function handleApiRequest(
     }
 
     const speciesId = sanitizeText(body.speciesId, 48);
-    const actorKey = sanitizeText(body.actorKey, 96);
-    const supporterName = sanitizeText(body.supporterName, 64) || 'Sahabat Alam';
+    const actor = await resolveActorContext(request, env, sanitizeText(body.actorKey, 96));
+    const supporterName =
+      sanitizeText(body.supporterName, 64) || actor?.verified?.displayName || 'Sahabat Alam';
 
-    if (!/^[a-z0-9-]{2,48}$/.test(speciesId) || !ACTOR_KEY_REGEX.test(actorKey)) {
+    if (!/^[a-z0-9-]{2,48}$/.test(speciesId) || !actor) {
       return jsonResponse({ error: 'Invalid species or actor key' }, 400, request, env);
     }
 
     let alreadyPledged = false;
     if (env.GREEN_DB) {
+      const placeholders = sqlPlaceholders(actor.candidateActorKeys.length);
       const existing = await env.GREEN_DB.prepare(
-        'SELECT id FROM conservation_pledges WHERE species_id = ? AND actor_key = ?'
+        `SELECT id FROM conservation_pledges WHERE species_id = ? AND actor_key IN (${placeholders})`
       )
-        .bind(speciesId, actorKey)
+        .bind(speciesId, ...actor.candidateActorKeys)
         .first();
 
       if (existing) {
@@ -740,7 +754,7 @@ async function handleApiRequest(
         await env.GREEN_DB.prepare(
           'INSERT INTO conservation_pledges (id, species_id, actor_key, supporter_name) VALUES (?, ?, ?, ?)'
         )
-          .bind(crypto.randomUUID(), speciesId, actorKey, supporterName)
+          .bind(crypto.randomUUID(), speciesId, actor.canonicalActorKey, supporterName)
           .run();
         await invalidateCaches(env, [PLEDGES_KV_KEY, SUMMARY_KV_KEY]);
       }
@@ -749,9 +763,13 @@ async function handleApiRequest(
     return jsonResponse({ ok: true, speciesId, alreadyPledged }, 201, request, env);
   }
 
-  // 4. Community Green Actions API: GET / POST / JOIN
+  // 4. Community Green Actions API: GET / POST / JOIN (dual-identity aware)
   if (path === '/api/actions' && method === 'GET') {
-    const actorKey = sanitizeText(url.searchParams.get('actorKey'), 96);
+    const actor = await resolveActorContext(
+      request,
+      env,
+      sanitizeText(url.searchParams.get('actorKey'), 96)
+    );
     let actions: unknown[] | null = null;
     let joinedIds: string[] = [];
 
@@ -781,11 +799,12 @@ async function handleApiRequest(
         }
       }
 
-      if (ACTOR_KEY_REGEX.test(actorKey)) {
+      if (actor) {
+        const placeholders = sqlPlaceholders(actor.candidateActorKeys.length);
         const mine = await env.GREEN_DB.prepare(
-          'SELECT action_id as actionId FROM action_participants WHERE actor_key = ?'
+          `SELECT DISTINCT action_id as actionId FROM action_participants WHERE actor_key IN (${placeholders})`
         )
-          .bind(actorKey)
+          .bind(...actor.candidateActorKeys)
           .all<{ actionId: string }>();
         joinedIds = mine.results.map((r) => r.actionId);
       }
@@ -802,10 +821,13 @@ async function handleApiRequest(
       return jsonResponse({ error: 'Invalid JSON payload' }, 400, request, env);
     }
 
-    const turnstileToken = sanitizeText(body.turnstileToken, 2048);
-    const verified = await verifyTurnstile(turnstileToken, request, env);
-    if (!verified) {
-      return jsonResponse({ error: 'Turnstile verification failed' }, 403, request, env);
+    const verifiedUser = await verifyVzBearerIdentity(request, env);
+    if (!verifiedUser) {
+      const turnstileToken = sanitizeText(body.turnstileToken, 2048);
+      const verified = await verifyTurnstile(turnstileToken, request, env);
+      if (!verified) {
+        return jsonResponse({ error: 'Verifikasi keamanan gagal. Coba ulangi.' }, 403, request, env);
+      }
     }
 
     const title = sanitizeText(body.title, 120);
@@ -814,10 +836,15 @@ async function handleApiRequest(
     const eventDate = /^\d{4}-\d{2}-\d{2}$/.test(String(body.eventDate || ''))
       ? String(body.eventDate)
       : '';
-    const organizer = sanitizeText(body.organizer, 80);
+    const organizer = sanitizeText(body.organizer, 80) || verifiedUser?.displayName || '';
     const description = sanitizeText(body.description, 600);
     const targetVolunteers = Math.round(sanitizeNumber(body.targetVolunteers, 5, 5000));
-    const actorKey = sanitizeText(body.actorKey, 96) || 'guest_community';
+    const rawActorKey = sanitizeText(body.actorKey, 96);
+    const actorKey =
+      verifiedUser?.actorKey ||
+      (ACTOR_KEY_REGEX.test(rawActorKey) && !rawActorKey.startsWith('sso_')
+        ? rawActorKey
+        : 'guest_community');
 
     if (
       title.length < 6 ||
@@ -894,9 +921,10 @@ async function handleApiRequest(
       return jsonResponse({ error: 'Invalid JSON payload' }, 400, request, env);
     }
 
-    const actorKey = sanitizeText(body.actorKey, 96);
-    const participantName = sanitizeText(body.participantName, 64) || 'Relawan VZ Green';
-    if (!ACTOR_KEY_REGEX.test(actorKey)) {
+    const actor = await resolveActorContext(request, env, sanitizeText(body.actorKey, 96));
+    const participantName =
+      sanitizeText(body.participantName, 64) || actor?.verified?.displayName || 'Relawan VZ Green';
+    if (!actor) {
       return jsonResponse({ error: 'Invalid actor key' }, 400, request, env);
     }
 
@@ -914,10 +942,11 @@ async function handleApiRequest(
         return jsonResponse({ error: 'Action not found' }, 404, request, env);
       }
 
+      const placeholders = sqlPlaceholders(actor.candidateActorKeys.length);
       const existing = await env.GREEN_DB.prepare(
-        'SELECT id FROM action_participants WHERE action_id = ? AND actor_key = ?'
+        `SELECT id FROM action_participants WHERE action_id = ? AND actor_key IN (${placeholders})`
       )
-        .bind(actionId, actorKey)
+        .bind(actionId, ...actor.candidateActorKeys)
         .first();
 
       if (existing) {
@@ -927,7 +956,7 @@ async function handleApiRequest(
         await env.GREEN_DB.prepare(
           'INSERT INTO action_participants (id, action_id, actor_key, participant_name) VALUES (?, ?, ?, ?)'
         )
-          .bind(crypto.randomUUID(), actionId, actorKey, participantName)
+          .bind(crypto.randomUUID(), actionId, actor.canonicalActorKey, participantName)
           .run();
         await env.GREEN_DB.prepare(
           'UPDATE green_actions SET current_volunteers = current_volunteers + 1 WHERE id = ?'
@@ -1315,34 +1344,30 @@ async function handleApiRequest(
       return jsonResponse({ error: 'Invalid JSON payload' }, 400, request, env);
     }
 
-    const actorKey = sanitizeText(body.actorKey, 96);
-    const actorType = body.actorType === 'sso' ? 'sso' : 'guest';
-    if (actorType !== 'sso' || !actorKey.startsWith('sso_') || !ACTOR_KEY_REGEX.test(actorKey)) {
+    const verifiedUser = await verifyVzBearerIdentity(request, env);
+    if (!verifiedUser) {
       return jsonResponse(
-        { error: 'Auth0 SSO sign-in (accounts.vz.gay) is required to publish articles' },
+        { error: 'Masuk dengan Akun VZ diperlukan untuk menerbitkan artikel konservasi.' },
         403,
         request,
         env
       );
     }
 
-    const turnstileToken = sanitizeText(body.turnstileToken, 2048);
-    const verified = await verifyTurnstile(turnstileToken, request, env);
-    if (!verified) {
-      return jsonResponse({ error: 'Turnstile verification failed' }, 403, request, env);
-    }
-
+    const actorKey = verifiedUser.actorKey;
     const title = sanitizeText(body.title, 140);
     const speciesTag = sanitizeText(body.speciesTag, 80);
     const categoryRaw = sanitizeText(body.category, 32);
     const category = ALLOWED_ARTICLE_CATEGORIES.has(categoryRaw) ? categoryRaw : 'education';
     const summary = sanitizeText(body.summary, 320);
     const content = sanitizeText(body.content, 8000);
-    const authorName = sanitizeText(body.authorName, 64) || 'VZ Member';
+    const authorName = sanitizeText(body.authorName, 64) || verifiedUser.displayName || 'Anggota VZ';
     const imageUrl = validateSafeMediaUrl(typeof body.imageUrl === 'string' ? body.imageUrl : '');
     const sourceUrl = validateSafeUrl(typeof body.sourceUrl === 'string' ? body.sourceUrl : '');
     const authorAvatar =
-      validateSafeMediaUrl(typeof body.authorAvatar === 'string' ? body.authorAvatar : '') || '';
+      verifiedUser.avatarUrl ||
+      validateSafeMediaUrl(typeof body.authorAvatar === 'string' ? body.authorAvatar : '') ||
+      '';
 
     if (
       title.length < 6 ||
@@ -1472,30 +1497,24 @@ async function handleApiRequest(
       return jsonResponse({ error: 'Invalid JSON payload' }, 400, request, env);
     }
 
-    const actorKey = sanitizeText(body.actorKey, 96);
-    const actorType = body.actorType === 'sso' ? 'sso' : 'guest';
-    if (actorType !== 'sso' || !actorKey.startsWith('sso_') || !ACTOR_KEY_REGEX.test(actorKey)) {
+    const verifiedUser = await verifyVzBearerIdentity(request, env);
+    if (!verifiedUser) {
       return jsonResponse(
-        { error: 'Auth0 SSO sign-in (accounts.vz.gay) is required to add species profiles' },
+        { error: 'Masuk dengan Akun VZ diperlukan untuk menambahkan profil spesies.' },
         403,
         request,
         env
       );
     }
 
-    const turnstileToken = sanitizeText(body.turnstileToken, 2048);
-    const verified = await verifyTurnstile(turnstileToken, request, env);
-    if (!verified) {
-      return jsonResponse({ error: 'Turnstile verification failed' }, 403, request, env);
-    }
-
+    const actorKey = verifiedUser.actorKey;
     const commonName = sanitizeText(body.commonName, 100);
     const scientificName = sanitizeText(body.scientificName, 100);
     const status = sanitizeText(body.status, 24);
     const region = sanitizeText(body.region, 140);
     const population = sanitizeText(body.population, 120) || 'Data komunitas terverifikasi';
     const summary = sanitizeText(body.summary, 420);
-    const authorName = sanitizeText(body.authorName, 64) || 'VZ Member';
+    const authorName = sanitizeText(body.authorName, 64) || verifiedUser.displayName || 'Anggota VZ';
     const imageUrl = validateSafeMediaUrl(typeof body.imageUrl === 'string' ? body.imageUrl : '');
     const sourceUrl = validateSafeUrl(typeof body.sourceUrl === 'string' ? body.sourceUrl : '');
 
@@ -1882,26 +1901,28 @@ async function handleApiRequest(
   const commentDeleteMatch = path.match(/^\/api\/conservation\/comments\/([a-zA-Z0-9_-]{4,64})$/);
   if (commentDeleteMatch && method === 'DELETE') {
     const commentId = commentDeleteMatch[1];
-    const actorKey = sanitizeText(
-      url.searchParams.get('actorKey') || request.headers.get('X-Actor-Key'),
-      96
+    const actor = await resolveActorContext(
+      request,
+      env,
+      sanitizeText(url.searchParams.get('actorKey') || request.headers.get('X-Actor-Key'), 96)
     );
-    if (!ACTOR_KEY_REGEX.test(actorKey)) {
+    if (!actor) {
       return jsonResponse({ error: 'Invalid actor key' }, 400, request, env);
     }
 
     if (env.GREEN_DB) {
+      const placeholders = sqlPlaceholders(actor.candidateActorKeys.length);
       if (commentId.startsWith('tcmt-')) {
         await env.GREEN_DB.prepare(
-          'DELETE FROM community_post_comments WHERE id = ? AND author_actor_key = ?'
+          `DELETE FROM community_post_comments WHERE id = ? AND author_actor_key IN (${placeholders})`
         )
-          .bind(commentId, actorKey)
+          .bind(commentId, ...actor.candidateActorKeys)
           .run();
       } else {
         await env.GREEN_DB.prepare(
-          'DELETE FROM conservation_comments WHERE id = ? AND author_actor_key = ?'
+          `DELETE FROM conservation_comments WHERE id = ? AND author_actor_key IN (${placeholders})`
         )
-          .bind(commentId, actorKey)
+          .bind(commentId, ...actor.candidateActorKeys)
           .run();
       }
     }
@@ -2397,6 +2418,11 @@ async function handleApiRequest(
 export default {
   async fetch(request: Request, env: WorkerEnv, ctx: WorkerExecutionContext): Promise<Response> {
     const url = new URL(request.url);
+
+    // Strictly read-only internal RPC endpoint for Service Binding from vzdashboard (myaccount.vz.gay)
+    if (url.pathname === '/internal/v1/user-summary') {
+      return handleInternalUserSummary(request, env);
+    }
 
     // Optional workers.dev direct-access guard when custom domain green.vz.gay is exclusively enforced
     if (

@@ -5,7 +5,7 @@
 > **[EN]** VZ Green (`https://green.vz.gay`) is the Indonesian environmental literacy, daily carbon footprint calculator (featuring a Nutrition-Facts-style Nusantara Food Emissions Label & gap-aware 7d–Lifetime trend charts), 5-level administrative real-time air quality monitor, IUCN biodiversity conservation catalog, volunteer community portal (3-tier visibility Eco-Passport), and wildlife protection reporting platform within the `vz.gay` ecosystem (operated by PT Galeri Langkah Bahagia Yuwana / galbay).
 
 - Canonical Origin: https://green.vz.gay/
-- Current Version: `v0.9.0-beta`
+- Current Version: `v0.10.0-beta`
 - Supported Languages: Bahasa Indonesia (`id`, default) & English (`en`)
 - AI Index Variants Available at Root: `/llms.txt`, `/llms-full.txt`, `/llms`, `/llms-full`, `/llvm.txt`, `/llvm-full.txt`, `/llvm`, `/llvm-full`
 
@@ -38,8 +38,8 @@
    - **[ID]** Dokumen komitmen institusional perlindungan seluruh makhluk hidup, etika data lingkungan terbuka, dan tata kelola PT Galeri Langkah Bahagia Yuwana.
    - **[EN]** Institutional charter affirming protection of all living beings, open ecological data ethics, and stewardship governance.
 9. **[Rekam Jejak Pengembangan / Changelog](https://green.vz.gay/changelog)** (`ACTIVE`)
-   - **[ID]** Arsip kronologis rilis SemVer bertahap (`dev`, `alpha`, `beta`, `stable`) dari `v0.1.0-dev` hingga `v0.9.0-beta` beserta filter kanal & kategori.
-   - **[EN]** Chronological SemVer release archive (`dev`, `alpha`, `beta`, `stable`) from `v0.1.0-dev` through `v0.9.0-beta` with channel and category filtering.
+   - **[ID]** Arsip kronologis rilis SemVer bertahap (`dev`, `alpha`, `beta`, `stable`) dari `v0.1.0-dev` hingga `v0.10.0-beta` beserta filter kanal & kategori.
+   - **[EN]** Chronological SemVer release archive (`dev`, `alpha`, `beta`, `stable`) from `v0.1.0-dev` through `v0.10.0-beta` with channel and category filtering.
 
 ---
 
@@ -50,7 +50,7 @@
 - **[VZ Mail](https://mail.vz.gay)** (`ACTIVE`) — **[ID]** Layanan surat elektronik ekosistem `vz.gay`. | **[EN]** Email service within the `vz.gay` ecosystem.
 - **[VZ Links](https://links.vz.gay)** (`ACTIVE`) — **[ID]** Manajemen tautan & halaman profil ekosistem. | **[EN]** Link management and profile hub.
 - **[imy.li Shortlink (`imy.li/<slug>`)](https://imy.li)** (`ACTIVE`) — **[ID]** Layanan pemendek tautan resmi ekosistem (telah bermigrasi dari format lama `imy.li/s/<slug>` ke format langsung di root `imy.li/<slug>`). | **[EN]** Official ecosystem URL shortener (migrated from legacy `imy.li/s/<slug>` to direct root format `imy.li/<slug>`).
-- **[VZ Account & Auth0 SSO](https://myaccount.vz.gay)** (`ACTIVE`) — **[ID]** Manajemen akun tunggal ekosistem & SSO (`accounts.vz.gay`). | **[EN]** Unified account portal & Auth0 SSO (`accounts.vz.gay`).
+- **[Akun VZ & Dasbor Profil](https://myaccount.vz.gay)** (`ACTIVE`) — **[ID]** Manajemen akun tunggal ekosistem & gerbang masuk Akun VZ (`accounts.vz.gay`). | **[EN]** Unified account dashboard & native VZ Account sign-in (`accounts.vz.gay`).
 - **[VZ Support](https://support.vz.gay)** (`ACTIVE`) — **[ID]** Pusat bantuan dan tiket dukungan pengguna. | **[EN]** Helpdesk and user support center.
 - **[VZ Search](https://search.vz.gay)** (`ACTIVE`) — **[ID]** Mesin pencari lintas layanan ekosistem `vz.gay`. | **[EN]** Cross-ecosystem search engine.
 - **[VZ Files](https://files.vz.gay)** (`ACTIVE`) — **[ID]** Layanan penyimpanan dan berbagi berkas ekosistem. | **[EN]** File hosting and sharing service.
@@ -89,4 +89,4 @@
 
 - **[Full Bilingual Knowledge Base (`/llms-full.txt` / `/llvm-full.txt`)](https://green.vz.gay/llms-full.txt)**: Metodologi lengkap, tabel faktor emisi karbon & pangan, arsitektur Cloudflare Pages/D1/KV/R2, dan spesifikasi privasi.
 - **[XML Sitemap](https://green.vz.gay/sitemap.xml)**: Peta seluruh 9 rute publik dwibahasa (`hreflang="id"` & `hreflang="en"`).
-- **Batas Privasi / Privacy Boundaries**: Seluruh halaman publik diizinkan untuk diindeks dengan atribusi ke `green.vz.gay`. Dilarang merayapi atau mengindeks `/admin`, `/api/*`, atau tautan rahasia Paspor Hijau Unlisted (`/u/*?k=*`).
+- **Batas Privasi / Privacy Boundaries**: Seluruh halaman publik diizinkan untuk diindeks dengan atribusi ke `green.vz.gay`. Dilarang merayapi atau mengindeks `/admin`, `/api/*`, `/internal/*`, atau tautan rahasia Paspor Hijau Unlisted (`/u/*?k=*`).

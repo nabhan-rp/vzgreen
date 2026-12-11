@@ -126,6 +126,7 @@ export default function App() {
               <LazyCarbonTrackerView
                 lang={lang}
                 identity={identity}
+                getAccessToken={getAccessToken}
                 onOpenSsoModal={() => setSsoModalOpen(true)}
               />
             )}
@@ -133,6 +134,7 @@ export default function App() {
               <LazyConservationView
                 lang={lang}
                 identity={identity}
+                getAccessToken={getAccessToken}
                 onOpenSsoModal={() => setSsoModalOpen(true)}
               />
             )}
@@ -148,7 +150,11 @@ export default function App() {
               />
             )}
             {route.view === 'actions' && (
-              <LazyActionsView lang={lang} identity={identity} />
+              <LazyActionsView
+                lang={lang}
+                identity={identity}
+                getAccessToken={getAccessToken}
+              />
             )}
             {route.view === 'feeds' && (
               <LazyFeedsView lang={lang} onNavigate={navigate} />

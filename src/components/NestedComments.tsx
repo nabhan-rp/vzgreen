@@ -191,8 +191,8 @@ export function NestedComments({
     if (requiresGuestTurnstile && !turnstileToken) {
       setErrorMsg(
         lang === 'id'
-          ? 'Selesaikan verifikasi Cloudflare Turnstile terlebih dahulu atau masuk via Auth0 SSO (bebas captcha).'
-          : 'Complete Cloudflare Turnstile verification first or sign in via Auth0 SSO (captcha-free).'
+          ? 'Selesaikan verifikasi keamanan terlebih dahulu atau masuk dengan Akun VZ.'
+          : 'Complete the security check first or sign in with your VZ Account.'
       );
       return;
     }
@@ -242,8 +242,8 @@ export function NestedComments({
     if (requiresGuestTurnstile && !turnstileToken) {
       setErrorMsg(
         lang === 'id'
-          ? 'Selesaikan verifikasi Cloudflare Turnstile pada panel komentar di atas, atau masuk Auth0 SSO.'
-          : 'Complete the Cloudflare Turnstile check above, or sign in via Auth0 SSO.'
+          ? 'Selesaikan verifikasi keamanan pada panel komentar di atas, atau masuk dengan Akun VZ.'
+          : 'Complete the security check above, or sign in with your VZ Account.'
       );
       return;
     }
@@ -308,7 +308,9 @@ export function NestedComments({
     if (deletingId) return;
     setDeletingId(commentId);
     try {
-      await deleteComment(commentId, identity.actorKey);
+      const accessToken =
+        identity.mode === 'sso' && getAccessToken ? await getAccessToken() : undefined;
+      await deleteComment(commentId, identity.actorKey, accessToken);
       // Remove node and any orphaned descendants locally
       setComments((prev) => {
         const toRemove = new Set<string>([commentId]);
@@ -395,11 +397,11 @@ export function NestedComments({
                 {node.authorType === 'sso' ? (
                   <span className="inline-flex items-center gap-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-400">
                     <BadgeCheck className="w-3.5 h-3.5" />
-                    <span>SSO</span>
+                    <span>{lang === 'id' ? 'Terverifikasi' : 'Verified'}</span>
                   </span>
                 ) : (
-                  <span className="font-mono text-[11px] text-slate-400 dark:text-slate-500">
-                    --guest · {lang === 'id' ? 'Pengguna Tamu' : 'Guest User'}
+                  <span className="text-[11px] text-slate-400 dark:text-slate-500">
+                    {lang === 'id' ? 'Tamu' : 'Guest'}
                   </span>
                 )}
               </div>
@@ -638,8 +640,8 @@ export function NestedComments({
               <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                 <span>
                   {identity.mode === 'sso'
-                    ? `@${identity.ssoUsername} · SSO`
-                    : `${identity.displayName} · --guest (${lang === 'id' ? 'Pengguna Tamu' : 'Guest'})`}
+                    ? `@${identity.ssoUsername} · ${lang === 'id' ? 'Akun VZ' : 'VZ Account'}`
+                    : `${identity.displayName} · ${lang === 'id' ? 'Tamu' : 'Guest'}`}
                 </span>
                 {identity.mode !== 'sso' && (
                   <>
@@ -649,7 +651,7 @@ export function NestedComments({
                       onClick={onOpenSsoModal}
                       className="font-medium text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
                     >
-                      {lang === 'id' ? 'Masuk SSO (Bebas Captcha)' : 'Sign in SSO (No Captcha)'}
+                      {lang === 'id' ? 'Masuk Akun VZ' : 'Sign in with VZ Account'}
                     </button>
                   </>
                 )}

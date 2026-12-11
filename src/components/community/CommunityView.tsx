@@ -231,14 +231,14 @@ export function CommunityView({
               </span>
               <span className="text-slate-400">·</span>
               <span className="font-mono text-xs text-emerald-700 dark:text-emerald-400">
-                @{identity.ssoUsername} · Akun VZ SSO
+                @{identity.ssoUsername} · {lang === 'id' ? 'Akun VZ' : 'VZ Account'}
               </span>
               <span className="text-slate-400">·</span>
               <span className="inline-flex items-center gap-1 text-xs text-slate-600 dark:text-slate-300">
                 <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                 {lang === 'id'
-                  ? 'Posting, obrolan & klaim bebas captcha'
-                  : 'Captcha-free posting, chat & check-ins'}
+                  ? 'Posting, obrolan & klaim langsung terverifikasi'
+                  : 'Instant verified posting, chat & check-ins'}
               </span>
             </div>
           ) : (
@@ -246,14 +246,14 @@ export function CommunityView({
               <span className="font-semibold text-slate-900 dark:text-white">
                 {identity.guestAlias.trim() || (lang === 'id' ? 'Tamu Hijau' : 'Green Guest')}
               </span>
-              <span className="font-mono text-[11px] text-amber-700 dark:text-amber-400">
-                --guest · {lang === 'id' ? 'Pengguna Tamu' : 'Guest User'}
+              <span className="text-[11px] font-medium text-amber-700 dark:text-amber-400">
+                {lang === 'id' ? 'Pengguna Tamu' : 'Guest User'}
               </span>
               <span className="text-slate-400 hidden sm:inline">·</span>
               <span className="text-slate-500 dark:text-slate-400">
                 {lang === 'id'
-                  ? 'Mode tamu terbuka dengan nama panggilan kustom (wajib Turnstile saat kirim).'
-                  : 'Open guest mode with custom local nickname (Turnstile required on submit).'}
+                  ? 'Anda dapat langsung ikut serta dengan nama panggilan pilihan sendiri.'
+                  : 'You can participate right away using a custom nickname.'}
               </span>
             </div>
           )}
@@ -287,7 +287,7 @@ export function CommunityView({
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:text-slate-950 text-white text-xs font-semibold cursor-pointer"
                 >
                   <UserCheck className="w-3.5 h-3.5" />
-                  <span>{lang === 'id' ? 'Masuk SSO (Bebas Captcha)' : 'SSO Login (No Captcha)'}</span>
+                  <span>{lang === 'id' ? 'Masuk Akun VZ' : 'Sign In with VZ Account'}</span>
                 </button>
               </>
             )}

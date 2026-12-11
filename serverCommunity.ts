@@ -541,12 +541,24 @@ export async function resolveLocalCommunityAuthor(
   const authHeader = req.header('Authorization') || '';
   if (authHeader.startsWith('Bearer ')) {
     const token = authHeader.slice(7).trim();
-    if (token.length >= 20 && token.length <= 4096) {
-      const auth0Domain = (process.env.VITE_AUTH0_DOMAIN || 'accounts.vz.gay').trim();
+    if (token.length >= 20 && token.length <= 8192) {
+      const issuer = (
+        process.env.VZ_ACCOUNTS_ISSUER ||
+        process.env.VITE_VZ_ACCOUNTS_URL ||
+        'https://accounts.vz.gay'
+      )
+        .trim()
+        .replace(/\/+$/, '');
+      const issuerUrl = /^https?:\/\//i.test(issuer) ? issuer : `https://${issuer}`;
       try {
-        const resp = await fetch(`https://${auth0Domain}/userinfo`, {
+        let resp = await fetch(`${issuerUrl}/oauth/userinfo`, {
           headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
         });
+        if (resp.status === 404) {
+          resp = await fetch(`${issuerUrl}/userinfo`, {
+            headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+          });
+        }
         if (resp.ok) {
           const profile = (await resp.json()) as {
             sub?: string;
@@ -581,19 +593,19 @@ export async function resolveLocalCommunityAuthor(
           }
         }
       } catch {
-        // Fall through to guest path if SSO token lookup fails
+        // Fall through to guest path if Akun VZ userinfo lookup fails
       }
     }
   }
 
-  // Non-SSO / Guest path: enforce Turnstile
+  // Non-signed-in Guest path: enforce security check
   const turnstileToken = deps.sanitizeText(body.turnstileToken, 2048);
   const verified = await deps.verifyTurnstileLocal(turnstileToken, req.ip);
   if (!verified) {
     return {
       ok: false,
       status: 403,
-      error: 'Pengguna tamu wajib menyelesaikan verifikasi Cloudflare Turnstile sebelum memposting.',
+      error: 'Pengguna tamu wajib menyelesaikan verifikasi keamanan sebelum mengirim.',
     };
   }
 
@@ -631,12 +643,24 @@ export function mountLocalCommunityRoutes(app: express.Express, deps: LocalCommu
     const authHeader = req.header('Authorization') || '';
     if (authHeader.startsWith('Bearer ')) {
       const token = authHeader.slice(7).trim();
-      if (token.length >= 20 && token.length <= 4096) {
-        const auth0Domain = (process.env.VITE_AUTH0_DOMAIN || 'accounts.vz.gay').trim();
+      if (token.length >= 20 && token.length <= 8192) {
+        const issuer = (
+          process.env.VZ_ACCOUNTS_ISSUER ||
+          process.env.VITE_VZ_ACCOUNTS_URL ||
+          'https://accounts.vz.gay'
+        )
+          .trim()
+          .replace(/\/+$/, '');
+        const issuerUrl = /^https?:\/\//i.test(issuer) ? issuer : `https://${issuer}`;
         try {
-          const resp = await fetch(`https://${auth0Domain}/userinfo`, {
+          let resp = await fetch(`${issuerUrl}/oauth/userinfo`, {
             headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
           });
+          if (resp.status === 404) {
+            resp = await fetch(`${issuerUrl}/userinfo`, {
+              headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+            });
+          }
           if (resp.ok) {
             const prof = (await resp.json()) as { sub?: string };
             if (prof?.sub) {

@@ -3,7 +3,7 @@
 > **Canonical URL**: https://green.vz.gay/
 > **Publisher / Operator**: PT Galeri Langkah Bahagia Yuwana (galbay) — `vz.gay` Ecosystem
 > **Languages**: Bahasa Indonesia (`id`, primary) & English (`en`, full localization)
-> **Current Software Version**: `v0.9.0-beta` (SemVer staged progression: `dev` -> `alpha` -> `beta` -> `stable`)
+> **Current Software Version**: `v0.10.0-beta` (SemVer staged progression: `dev` -> `alpha` -> `beta` -> `stable`)
 > **Available Root AI Index Endpoints**:
 > - Concise Index: `https://green.vz.gay/llms.txt`, `https://green.vz.gay/llms`, `https://green.vz.gay/llvm.txt`, `https://green.vz.gay/llvm`
 > - Full Knowledge Base: `https://green.vz.gay/llms-full.txt`, `https://green.vz.gay/llms-full`, `https://green.vz.gay/llvm-full.txt`, `https://green.vz.gay/llvm-full`
@@ -31,7 +31,7 @@
 | `/feeds` | Kabar Alam Resmi | Official Conservation Feeds | `ACTIVE` | **[ID]** Agregasi RSS/Atom resmi KLHK, BMKG, IUCN, WWF, Mongabay, dan UNEP dengan cache Cloudflare KV. **[EN]** Official RSS/Atom aggregation from KLHK, BMKG, IUCN, WWF, Mongabay, and UNEP with KV caching. |
 | `/report` | Pelaporan Perlindungan Makhluk Hidup | Wildlife & Ecological Report Desk | `ACTIVE` | **[ID]** Pelaporan rahasia/teridentifikasi untuk kekejaman hewan, perdagangan satwa ilegal, perusakan habitat, pencemaran, disertai bukti foto R2 & kode tiket `VZG-YYYY-XXXXXX`. **[EN]** Confidential or identified reporting for animal cruelty, illegal wildlife trade, habitat destruction, and pollution with R2 photo upload and `VZG-YYYY-XXXXXX` ticket tracking. |
 | `/charter` | Piagam Ekologi | Ecological Charter | `ACTIVE` | **[ID]** Mandat etika perlindungan seluruh makhluk hidup, keterbukaan data ilmiah, dan tata kelola ekosistem `vz.gay`. **[EN]** Ethical mandate protecting all living beings, open scientific data principles, and `vz.gay` governance. |
-| `/changelog` | Rekam Jejak Pengembangan | Development Changelog | `ACTIVE` | **[ID]** Kronologi rilis SemVer (`dev`, `alpha`, `beta`, `stable`) dari `v0.1.0-dev` s/d `v0.9.0-beta` dengan filter kanal dan kategori. **[EN]** Chronological SemVer release log (`dev`, `alpha`, `beta`, `stable`) from `v0.1.0-dev` to `v0.9.0-beta` with interactive filters. |
+| `/changelog` | Rekam Jejak Pengembangan | Development Changelog | `ACTIVE` | **[ID]** Kronologi rilis SemVer (`dev`, `alpha`, `beta`, `stable`) dari `v0.1.0-dev` s/d `v0.10.0-beta` dengan filter kanal dan kategori. **[EN]** Chronological SemVer release log (`dev`, `alpha`, `beta`, `stable`) from `v0.1.0-dev` to `v0.10.0-beta` with interactive filters. |
 
 ### 2.2 Direktori Layanan Ekosistem `vz.gay` Berstatus Aktif (`status: ACTIVE`)
 
@@ -50,9 +50,9 @@
 5. **imy.li Shortlink (`https://imy.li/<slug>`)** — `ACTIVE`
    - **[ID]** Layanan pemendek tautan resmi ekosistem `vz.gay`. Catatan migrasi penting: pola URL telah diperbarui dari format lama `https://imy.li/s/<slug>` menjadi format langsung di root `https://imy.li/<slug>`.
    - **[EN]** Official URL shortener for the `vz.gay` ecosystem. Important migration note: shortlink URLs have migrated from legacy `https://imy.li/s/<slug>` to direct root slugs `https://imy.li/<slug>`.
-6. **VZ Account & Auth0 SSO (`https://myaccount.vz.gay` / `https://accounts.vz.gay`)** — `ACTIVE`
-   - **[ID]** Portal manajemen akun terpadu dan penyedia autentikasi tunggal (Single Sign-On) lintas subdomain `vz.gay`.
-   - **[EN]** Unified account management dashboard and Single Sign-On (Auth0 custom domain `accounts.vz.gay`) across `vz.gay` subdomains.
+6. **Akun VZ & Dasbor Profil (`https://myaccount.vz.gay` / `https://accounts.vz.gay`)** — `ACTIVE`
+   - **[ID]** Portal manajemen akun terpadu (`myaccount.vz.gay`) dan layanan autentikasi mandiri Akun VZ (`accounts.vz.gay`) lintas subdomain `vz.gay`, terhubung langsung dengan ringkasan aktivitas VZ Green.
+   - **[EN]** Unified account management dashboard (`myaccount.vz.gay`) and native VZ Account identity provider (`accounts.vz.gay`) across `vz.gay` subdomains, displaying read-only VZ Green activity summaries.
 7. **VZ Support (`https://support.vz.gay`)** — `ACTIVE`
    - **[ID]** Pusat bantuan teknis, dokumentasi pengguna, dan layanan tiket dukungan ekosistem.
    - **[EN]** Technical helpdesk, user documentation, and support ticketing portal.
@@ -132,7 +132,7 @@
 
 ---
 
-## 4. Arsitektur Privasi 3-Tingkat Paspor Hijau & Optimasi Auth0 SSO
+## 4. Arsitektur Privasi 3-Tingkat Paspor Hijau & Keamanan Akun VZ (`accounts.vz.gay`)
 
 ### 4.1 Visibilitas 3-Tingkat Paspor Hijau (`/community` & `/u/<handle>`)
 1. **`private` (Privat — Bawaan / Default)**:
@@ -142,24 +142,25 @@
 3. **`public` (Publik)**:
    - Tampil di Direktori Relawan, Sorotan Beranda, Papan Peringkat Poin Eko, serta dapat diakses dan diindeks di `/u/<handle>`.
 
-### 4.2 Keamanan & Ketahanan Sesi Auth0 SSO (`accounts.vz.gay`)
-- Token akses Auth0 disimpan murni di memori JavaScript (`cacheLocation="memory"`), tidak pernah ditulis ke `localStorage`, dilengkapi rotasi *refresh token* (`offline_access`) serta deduplikasi permintaan token di memori (TTL 45 detik).
-- Mendukung migrasi 1-klik riwayat catatan karbon lokal Tamu (`--guest`) ke akun Auth0 SSO pengguna setelah masuk.
-- Validasi ketat parameter `returnTo` agar hanya menerima path internal aplikasi (`/...`) dan membersihkan parameter callback OAuth (`code`, `state`, `error`).
+### 4.2 Keamanan & Ketahanan Sesi Akun VZ (`accounts.vz.gay`)
+- Autentikasi langsung menuju penyedia identitas mandiri Akun VZ (`accounts.vz.gay`) dengan token akses yang disimpan ketat hanya di memori sesi browser (tidak ditulis ke `localStorage`).
+- Mendukung migrasi 1-klik riwayat catatan karbon mode tamu ke Akun VZ serta kesinambungan penuh riwayat catatan karbon, ikrar konservasi, aksi hijau, dan profil komunitas pengguna lama.
+- Validasi ketat alamat tujuan kembali agar tetap berada pada domain aplikasi yang sama dan membersihkan parameter callback autentikasi setelah sesi aktif.
 
 ---
 
 ## 5. Kronologi Rilis SemVer (`/changelog`)
 
-- `v0.9.0-beta` (2026-12-01) — Paket ikon Monogram VZ + Daun Emerald, optimasi Auth0 SSO + migrasi log karbon tamu 1-klik, SEO dinamis + Schema.org `@graph` dwibahasa + 8 varian berkas AI crawler (`llms*` & `llvm*`), dan halaman `/changelog`.
+- `v0.10.0-beta` (2026-12-09) — Migrasi autentikasi penuh ke Akun VZ mandiri (`accounts.vz.gay`), ringkasan aktivitas baca-saja untuk `myaccount.vz.gay`, tombol profil langsung ke `myaccount.vz.gay`, dan penyederhanaan bahasa antarmuka publik.
+- `v0.9.0-beta` (2026-12-01) — Paket ikon Monogram VZ + Daun Emerald, migrasi log karbon tamu 1-klik, SEO dinamis + Schema.org `@graph` dwibahasa + 8 varian berkas AI crawler (`llms*` & `llvm*`), dan halaman `/changelog`.
 - `v0.8.0-beta` (2026-11-30) — Kartu Label Emisi Pangan Nusantara (gaya *Nutrition Facts* + opsi eksplisit "Masukkan manual" di 4 waktu makan), grafik tren `7d`–`Lifetime` *gap-aware*, serta privasi Paspor Hijau 3-tingkat (`private` default, `unlisted` `?k=`, `public`).
-- `v0.7.0-beta` (2026-11-24) — Halaman Kabar Alam Resmi (`/feeds`), Panel Moderasi Tim (`/admin`) berbasis verifikasi JWKS Auth0, dan Piagam Ekologi (`/charter`).
+- `v0.7.0-beta` (2026-11-24) — Halaman Kabar Alam Resmi (`/feeds`), Panel Moderasi Tim (`/admin`) dengan verifikasi peninjau resmi, dan Piagam Ekologi (`/charter`).
 - `v0.6.0-alpha` (2026-11-18) — Portal Komunitas (`/community`), Generator PNG Paspor Hijau, Link-in-Bio (`/u/<handle>`), Lounge Obrolan, Peta Aksi Nusantara, dan Tantangan Mingguan.
-- `v0.5.0-alpha` (2026-11-10) — Katalog Konservasi IUCN (`/conservation`), Meja Pelaporan Ekologi (`/report`) dengan unggahan bukti R2, dan Direktori Aksi Relawan (`/actions`).
+- `v0.5.0-alpha` (2026-11-10) — Katalog Konservasi IUCN (`/conservation`), Meja Pelaporan Ekologi (`/report`) dengan unggahan bukti foto, dan Direktori Aksi Relawan (`/actions`).
 - `v0.4.0-alpha` (2026-11-02) — Kalkulator Jejak Karbon Harian Nusantara (`/carbon`), faktor grid PLN regional, dan pemantau kualitas udara real-time Open-Meteo.
-- `v0.3.0-dev` (2026-10-24) — Integrasi awal Auth0 SSO (`accounts.vz.gay`) dan mode identitas ganda (Tamu + SSO).
+- `v0.3.0-dev` (2026-10-24) — Integrasi awal akun terpadu (`accounts.vz.gay`) dan mode identitas ganda (Tamu + Akun VZ).
 - `v0.2.0-dev` (2026-10-16) — Sistem desain editorial dwibahasa (ID/EN) dan mesin tema adaptif (Sistem/Terang/Gelap).
-- `v0.1.0-dev` (2026-10-08) — Inisiasi proyek VZ Green pada Cloudflare Pages, Workers Functions, dan basis data D1 SQLite (`vz_green_db`).
+- `v0.1.0-dev` (2026-10-08) — Inisiasi proyek VZ Green pada Cloudflare Workers dan basis data D1 SQLite (`vz_green_db`).
 
 ---
 
@@ -169,4 +170,5 @@
 - **Dilarang / Disallowed (`noindex, nofollow`)**:
   - `/admin` (Panel moderasi internal tim)
   - `/api/*` (Endpoint fungsi backend Cloudflare Workers)
+  - `/internal/*` (Endpoint ringkasan internal layanan ekosistem)
   - `/u/*?k=*` (Tautan Paspor Hijau berstatus *Unlisted* dengan token rahasia)

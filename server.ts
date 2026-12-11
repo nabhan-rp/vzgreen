@@ -21,6 +21,7 @@ import {
   resolveLocalCommunityAuthor,
 } from './serverCommunity';
 import { aggregateOfficialFeeds, type OfficialFeedsResponse } from './worker/feeds';
+import { buildDualIdentityActorKeys, constantTimeEqual } from './worker/vzAuth';
 
 const PORT = Number(process.env.PORT || 3000);
 const MAX_EVIDENCE_BYTES = 5 * 1024 * 1024;
@@ -80,6 +81,7 @@ interface GreenActionRow {
   descriptionId: string;
   descriptionEn: string;
   status: 'open' | 'ongoing' | 'completed';
+  createdByActor?: string;
   createdAt: string;
 }
 
@@ -475,7 +477,110 @@ async function startServer() {
         kv: true,
         r2: true,
         turnstile: Boolean(process.env.TURNSTILE_SECRET_KEY),
+        vzAccounts: true,
+        internalRpc: Boolean(process.env.INTERNAL_RPC_SECRET),
       },
+    });
+  });
+
+  // Strictly read-only internal RPC endpoint for vzdashboard (myaccount.vz.gay)
+  app.get('/internal/v1/user-summary', (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+
+    const expectedSecret = (process.env.INTERNAL_RPC_SECRET || '').trim();
+    if (!expectedSecret) {
+      res.status(503).json({ error: 'Internal RPC secret is not configured' });
+      return;
+    }
+
+    const providedSecret = (req.header('X-VZ-Internal-Secret') || '').trim();
+    if (!providedSecret || !constantTimeEqual(providedSecret, expectedSecret)) {
+      res.status(401).json({ error: 'Unauthorized' });
+      return;
+    }
+
+    const candidateKeys = buildDualIdentityActorKeys({
+      vzSub: req.header('X-VZ-User-Sub'),
+      legacyAuth0Sub: req.header('X-VZ-Legacy-Sub'),
+      primaryEmail: req.header('X-VZ-User-Email'),
+      vzMail: req.header('X-VZ-Mail'),
+    });
+
+    if (candidateKeys.length === 0) {
+      res.status(400).json({ error: 'Missing user identity headers' });
+      return;
+    }
+
+    const keySet = new Set(candidateKeys);
+    const matchedActionIds = new Set<string>();
+    const timestamps: string[] = [];
+
+    for (const action of greenActions) {
+      if (action.createdByActor && keySet.has(action.createdByActor)) {
+        matchedActionIds.add(action.id);
+        timestamps.push(action.createdAt);
+      }
+    }
+    for (const [actionId, set] of actionParticipants.entries()) {
+      for (const k of candidateKeys) {
+        if (set.has(k)) {
+          matchedActionIds.add(actionId);
+          break;
+        }
+      }
+    }
+
+    let pledgesCount = 0;
+    for (const actors of pledgeMap.values()) {
+      if (candidateKeys.some((k) => actors.has(k))) {
+        pledgesCount += 1;
+      }
+    }
+
+    const userCarbonLogs = carbonLogs.filter((row) => keySet.has(row.actorKey));
+    for (const row of userCarbonLogs) {
+      timestamps.push(row.createdAt || `${row.logDate}T00:00:00.000Z`);
+    }
+
+    const actionsCount = matchedActionIds.size;
+    const carbonCount = userCarbonLogs.length;
+    const itemCount = actionsCount + pledgesCount + carbonCount;
+
+    const validIso = timestamps
+      .map((raw) => {
+        const d = new Date(raw);
+        return Number.isNaN(d.getTime()) ? null : d.toISOString();
+      })
+      .filter((v): v is string => Boolean(v))
+      .sort((a, b) => (a < b ? 1 : a > b ? -1 : 0));
+
+    const headline =
+      actionsCount > 0 && pledgesCount > 0
+        ? `${actionsCount} aksi hijau & ${pledgesCount} ikrar konservasi`
+        : actionsCount > 0 && carbonCount > 0
+          ? `${actionsCount} aksi hijau & ${carbonCount} catatan karbon`
+          : pledgesCount > 0 && carbonCount > 0
+            ? `${pledgesCount} ikrar konservasi & ${carbonCount} catatan karbon`
+            : carbonCount > 0
+              ? `${carbonCount} catatan jejak karbon`
+              : actionsCount > 0
+                ? `${actionsCount} aksi hijau`
+                : pledgesCount > 0
+                  ? `${pledgesCount} ikrar konservasi`
+                  : 'Belum ada aktivitas ekologi tercatat';
+
+    res.json({
+      serviceId: 'vzgreen',
+      status: 'active',
+      headline,
+      itemCount,
+      lastActivityAt: validIso[0] ?? null,
+      highlights: [
+        { label: 'Aksi hijau', value: String(actionsCount) },
+        { label: 'Ikrar konservasi', value: String(pledgesCount) },
+        { label: 'Catatan karbon', value: String(carbonCount) },
+      ],
     });
   });
 
@@ -662,6 +767,7 @@ async function startServer() {
       descriptionId: description,
       descriptionEn: description,
       status: 'open',
+      createdByActor: actorKey,
       createdAt: new Date().toISOString(),
     };
     greenActions.unshift(newAction);
@@ -894,7 +1000,7 @@ async function startServer() {
     const actorKey = sanitizeText(body.actorKey, 96);
     const actorType = body.actorType === 'sso' ? 'sso' : 'guest';
     if (actorType !== 'sso' || !actorKey.startsWith('sso_') || !ACTOR_KEY_REGEX.test(actorKey)) {
-      res.status(403).json({ error: 'Auth0 SSO sign-in (accounts.vz.gay) is required to publish articles' });
+      res.status(403).json({ error: 'Masuk dengan Akun VZ diperlukan untuk menerbitkan artikel konservasi.' });
       return;
     }
 
@@ -956,7 +1062,7 @@ async function startServer() {
     const actorKey = sanitizeText(body.actorKey, 96);
     const actorType = body.actorType === 'sso' ? 'sso' : 'guest';
     if (actorType !== 'sso' || !actorKey.startsWith('sso_') || !ACTOR_KEY_REGEX.test(actorKey)) {
-      res.status(403).json({ error: 'Auth0 SSO sign-in (accounts.vz.gay) is required to add species profiles' });
+      res.status(403).json({ error: 'Masuk dengan Akun VZ diperlukan untuk menambahkan profil spesies.' });
       return;
     }
 
@@ -1289,7 +1395,7 @@ async function startServer() {
     res.json(data);
   });
 
-  // Protected Admin Moderation API (mirrors Cloudflare Worker Auth0 SSO + ADMIN_EMAILS)
+  // Protected Admin Moderation API (mirrors Cloudflare Worker Akun VZ + ADMIN_EMAILS)
   async function verifyAdminLocal(
     req: express.Request
   ): Promise<
@@ -1317,47 +1423,63 @@ async function startServer() {
     }
 
     if (!authHeader.startsWith('Bearer ')) {
-      return { ok: false, status: 401, error: 'Auth0 SSO bearer token is required' };
+      return { ok: false, status: 401, error: 'Sesi Akun VZ diperlukan untuk mengakses panel moderasi' };
     }
     const token = authHeader.slice(7).trim();
-    const auth0Domain = (process.env.VITE_AUTH0_DOMAIN || 'accounts.vz.gay').trim();
+    const issuer = (process.env.VZ_ACCOUNTS_ISSUER || process.env.VITE_VZ_ACCOUNTS_URL || 'https://accounts.vz.gay')
+      .trim()
+      .replace(/\/+$/, '');
+    const issuerUrl = /^https?:\/\//i.test(issuer) ? issuer : `https://${issuer}`;
     try {
-      const resp = await fetch(`https://${auth0Domain}/userinfo`, {
+      let resp = await fetch(`${issuerUrl}/oauth/userinfo`, {
         headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
       });
-      if (!resp.ok) {
-        return { ok: false, status: 401, error: 'Invalid or expired Auth0 SSO token' };
+      if (resp.status === 404) {
+        resp = await fetch(`${issuerUrl}/userinfo`, {
+          headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
+        });
       }
-      const profile = (await resp.json()) as { email?: string; email_verified?: boolean; name?: string };
-      const email = typeof profile.email === 'string' ? profile.email.trim().toLowerCase() : '';
-      if (!email || profile.email_verified === false) {
-        return { ok: false, status: 403, error: 'Verified Auth0 email is required', email };
+      if (!resp.ok) {
+        return { ok: false, status: 401, error: 'Sesi Akun VZ tidak valid atau sudah berakhir' };
+      }
+      const profile = (await resp.json()) as {
+        email?: string;
+        vz_mail?: string;
+        email_verified?: boolean;
+        name?: string;
+      };
+      const emails = [profile.email, profile.vz_mail]
+        .filter((v): v is string => typeof v === 'string' && v.includes('@'))
+        .map((v) => v.trim().toLowerCase());
+      if (emails.length === 0 || profile.email_verified === false) {
+        return { ok: false, status: 403, error: 'Email Akun VZ yang terverifikasi diperlukan', email: emails[0] };
       }
       if (allowlist.size === 0) {
         return {
           ok: false,
           status: 403,
-          error: 'ADMIN_EMAILS is not configured on this server yet',
-          email,
+          error: 'Daftar moderator belum dikonfigurasi pada server ini',
+          email: emails[0],
           configured: false,
         };
       }
-      if (!allowlist.has(email)) {
+      const matched = emails.find((e) => allowlist.has(e));
+      if (!matched) {
         return {
           ok: false,
           status: 403,
-          error: 'Email is not authorized as a VZ Green moderator',
-          email,
+          error: 'Akun VZ Anda tidak terdaftar sebagai moderator VZ Green',
+          email: emails[0],
           configured: true,
         };
       }
       return {
         ok: true,
-        admin: { email, name: profile.name || email },
+        admin: { email: matched, name: profile.name || matched },
         localPreviewMode: false,
       };
     } catch {
-      return { ok: false, status: 401, error: 'Failed to verify Auth0 SSO token' };
+      return { ok: false, status: 401, error: 'Gagal memverifikasi sesi Akun VZ' };
     }
   }
 

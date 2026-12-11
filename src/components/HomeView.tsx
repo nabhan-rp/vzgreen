@@ -377,8 +377,8 @@ export function HomeView({ lang, actorKey, onNavigate }: HomeViewProps) {
               </h2>
               <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
                 {lang === 'id'
-                  ? 'Terbuka bagi tamu (--guest + Turnstile) maupun pengguna Auth0 SSO bebas captcha.'
-                  : 'Open to guests (--guest + Turnstile) and captcha-free for verified Auth0 SSO accounts.'}
+                  ? 'Terbuka untuk semua pengunjung maupun anggota terverifikasi Akun VZ.'
+                  : 'Open to all visitors and verified VZ Account members.'}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-4 text-xs sm:text-sm font-medium">
@@ -424,8 +424,8 @@ export function HomeView({ lang, actorKey, onNavigate }: HomeViewProps) {
                         {post.authorType === 'sso' ? (
                           <BadgeCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                         ) : (
-                          <span className="font-mono text-[11px] text-amber-700 dark:text-amber-400">
-                            --guest
+                          <span className="text-[11px] text-amber-700 dark:text-amber-400">
+                            {lang === 'id' ? 'Tamu' : 'Guest'}
                           </span>
                         )}
                         {post.locationLabel && (
@@ -446,8 +446,8 @@ export function HomeView({ lang, actorKey, onNavigate }: HomeViewProps) {
               ) : (
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   {lang === 'id'
-                    ? 'Jelajahi dokumentasi alam, foto terkompresi R2, dan diskusi warga hijau di /community.'
-                    : 'Explore field moments, R2 photo dispatches, and community threads at /community.'}
+                    ? 'Jelajahi dokumentasi alam, foto lapangan, dan diskusi warga hijau di halaman Komunitas.'
+                    : 'Explore field moments, photo dispatches, and community discussions on the Community page.'}
                 </p>
               )}
 
@@ -510,8 +510,8 @@ export function HomeView({ lang, actorKey, onNavigate }: HomeViewProps) {
                             {member.actorType === 'sso' ? (
                               <BadgeCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                             ) : (
-                              <span className="font-mono text-[10px] text-amber-700 dark:text-amber-400 shrink-0">
-                                --guest
+                              <span className="text-[10px] text-amber-700 dark:text-amber-400 shrink-0">
+                                {lang === 'id' ? 'Tamu' : 'Guest'}
                               </span>
                             )}
                           </div>

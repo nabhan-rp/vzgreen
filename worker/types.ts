@@ -60,12 +60,15 @@ export interface WorkerExecutionContext {
 
 export interface WorkerEnv {
   ASSETS: Fetcher;
+  VZACCOUNTS?: Fetcher;
   GREEN_DB?: D1Database;
   GREEN_KV?: KVNamespace;
   EVIDENCE_BUCKET?: R2Bucket;
   APP_DOMAIN?: string;
   PORTAL_URL?: string;
-  AUTH0_DOMAIN?: string;
+  VZ_ACCOUNTS_ISSUER?: string;
+  VZ_OIDC_AUDIENCE?: string;
+  INTERNAL_RPC_SECRET?: string;
   ACCOUNT_DASHBOARD_URL?: string;
   SUPPORT_URL?: string;
   SPONSOR_DOMAIN?: string;

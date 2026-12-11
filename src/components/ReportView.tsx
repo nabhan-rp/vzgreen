@@ -226,8 +226,8 @@ export function ReportView({ lang, identity, onOpenSsoModal }: ReportViewProps) 
     if (!turnstileToken) {
       setFormError(
         lang === 'id'
-          ? 'Selesaikan verifikasi Cloudflare Turnstile sebelum mengirim laporan.'
-          : 'Please complete the Cloudflare Turnstile check before submitting.'
+          ? 'Selesaikan verifikasi keamanan terlebih dahulu sebelum mengirim laporan.'
+          : 'Please complete the security verification before submitting.'
       );
       return;
     }
@@ -452,8 +452,8 @@ export function ReportView({ lang, identity, onOpenSsoModal }: ReportViewProps) 
                 <Sparkles className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                 <span>
                   {lang === 'id'
-                    ? 'Pilih Mode Kompresi Sebelum Unggah ke R2:'
-                    : 'Choose Auto-Compression Preset Before R2 Upload:'}
+                    ? 'Pilih Mode Kompresi Foto:'
+                    : 'Choose Photo Compression Preset:'}
                 </span>
               </p>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
@@ -557,15 +557,15 @@ export function ReportView({ lang, identity, onOpenSsoModal }: ReportViewProps) 
               <span>
                 {identity.mode === 'sso'
                   ? lang === 'id'
-                    ? `Masuk via SSO: @${identity.ssoUsername} (tetap bisa melapor anonim)`
-                    : `Signed in via SSO: @${identity.ssoUsername} (anonymous option available)`
+                    ? `Masuk sebagai @${identity.ssoUsername} (tetap bisa melapor secara anonim)`
+                    : `Signed in as @${identity.ssoUsername} (anonymous option available)`
                   : identity.guestAlias
                     ? lang === 'id'
-                      ? `Mode Tamu Lokal: ${identity.guestAlias} · Unggah bukti & lapor tanpa SSO`
-                      : `Local Guest Mode: ${identity.guestAlias} · Evidence upload & reporting open without SSO`
+                      ? `Mode Tamu: ${identity.guestAlias} · Lapor & unggah foto bukti tanpa perlu masuk`
+                      : `Guest Mode: ${identity.guestAlias} · Report & attach photo evidence without signing in`
                     : lang === 'id'
-                      ? 'Mode Tamu Aktif · Pelaporan anonim & unggah foto R2 terbuka tanpa SSO'
-                      : 'Guest Mode Active · Anonymous reporting & R2 photo uploads open without SSO'}
+                      ? 'Mode Tamu Aktif · Pelaporan anonim & unggah foto bukti terbuka tanpa perlu masuk'
+                      : 'Guest Mode Active · Anonymous reporting & photo uploads open without signing in'}
               </span>
               <button
                 type="button"
@@ -577,8 +577,8 @@ export function ReportView({ lang, identity, onOpenSsoModal }: ReportViewProps) 
                     ? 'Info Akun'
                     : 'Account'
                   : lang === 'id'
-                    ? 'Atur Alias / SSO'
-                    : 'Set Alias / SSO'}
+                    ? 'Atur Nama / Masuk'
+                    : 'Set Name / Sign In'}
               </button>
             </div>
 
@@ -701,7 +701,7 @@ export function ReportView({ lang, identity, onOpenSsoModal }: ReportViewProps) 
                   </div>
                 )}
                 <p className="font-mono text-[11px] text-slate-400 dark:text-slate-500">
-                  {lookupResult.evidenceCount} {lang === 'id' ? 'bukti foto R2' : 'R2 photos'} ·{' '}
+                  {lookupResult.evidenceCount} {lang === 'id' ? 'foto bukti' : 'evidence photos'} ·{' '}
                   {lookupResult.createdAt.slice(0, 10)}
                 </p>
               </div>
@@ -821,7 +821,7 @@ export function ReportView({ lang, identity, onOpenSsoModal }: ReportViewProps) 
                   </p>
                 )}
                 <p className="font-mono text-[11px] text-slate-400 dark:text-slate-500 tabular-nums">
-                  {item.evidenceCount} {lang === 'id' ? 'bukti foto R2' : 'R2 photos'} ·{' '}
+                  {item.evidenceCount} {lang === 'id' ? 'foto bukti' : 'evidence photos'} ·{' '}
                   {(item.updatedAt || item.createdAt).slice(0, 10)}
                 </p>
               </article>

@@ -52,3 +52,7 @@
 
 /api/*
   X-Robots-Tag: noindex, nofollow
+
+/internal/*
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: no-store

@@ -189,8 +189,8 @@ export function CommunityChatLounge({
     if (identity.mode === 'guest' && !turnstileToken) {
       setErrorMsg(
         lang === 'id'
-          ? 'Tamu wajib menyelesaikan verifikasi Cloudflare Turnstile sebelum mengirim pesan.'
-          : 'Guests must complete Cloudflare Turnstile verification before sending messages.'
+          ? 'Selesaikan verifikasi keamanan terlebih dahulu sebelum mengirim pesan.'
+          : 'Please complete the security check before sending messages.'
       );
       return;
     }
@@ -368,12 +368,13 @@ export function CommunityChatLounge({
                         <span className="inline-flex items-center gap-1 text-[11px] text-emerald-700 dark:text-emerald-400 font-medium">
                           <BadgeCheck className="w-3.5 h-3.5 shrink-0" />
                           <span>
-                            {msg.authorHandle ? `@${msg.authorHandle}` : 'SSO'} · Akun VZ
+                            {msg.authorHandle ? `@${msg.authorHandle} · ` : ''}
+                            {lang === 'id' ? 'Akun VZ' : 'VZ Account'}
                           </span>
                         </span>
                       ) : (
-                        <span className="font-mono text-[11px] text-amber-700 dark:text-amber-400">
-                          --guest · {lang === 'id' ? 'Pengguna Tamu' : 'Guest User'}
+                        <span className="text-[11px] text-amber-700 dark:text-amber-400">
+                          {lang === 'id' ? 'Tamu' : 'Guest'}
                         </span>
                       )}
                       {msg.authorHandle && (
@@ -470,8 +471,8 @@ export function CommunityChatLounge({
               <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
               <span>
                 {lang === 'id'
-                  ? `Tersambung sebagai ${identity.displayName} (Akun VZ SSO) · Bebas Captcha.`
-                  : `Connected as ${identity.displayName} (VZ SSO) · Captcha-free.`}
+                  ? `Tersambung sebagai ${identity.displayName} (Akun VZ).`
+                  : `Connected as ${identity.displayName} (VZ Account).`}
               </span>
             </div>
           ) : (
@@ -482,8 +483,8 @@ export function CommunityChatLounge({
                   <strong className="text-slate-800 dark:text-slate-200">
                     {identity.guestAlias.trim() || 'Tamu Hijau'}
                   </strong>{' '}
-                  <span className="font-mono text-amber-700 dark:text-amber-400">
-                    --guest · {lang === 'id' ? 'Pengguna Tamu' : 'Guest'}
+                  <span className="text-amber-700 dark:text-amber-400">
+                    ({lang === 'id' ? 'Tamu' : 'Guest'})
                   </span>
                 </span>
                 <button
@@ -491,7 +492,7 @@ export function CommunityChatLounge({
                   onClick={onOpenSsoModal}
                   className="text-emerald-700 dark:text-emerald-400 hover:underline font-medium cursor-pointer"
                 >
-                  {lang === 'id' ? 'Masuk SSO agar bebas captcha' : 'Sign in with SSO for captcha-free chat'}
+                  {lang === 'id' ? 'Masuk Akun VZ' : 'Sign in with VZ Account'}
                 </button>
               </div>
               <TurnstileWidget

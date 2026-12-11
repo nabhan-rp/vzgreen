@@ -28,7 +28,7 @@ export interface StableRoadmapItem {
   detail: LocalizedText;
 }
 
-export const CURRENT_APP_VERSION = 'v0.9.0-beta';
+export const CURRENT_APP_VERSION = 'v0.10.0-beta';
 export const CURRENT_APP_CHANNEL: ChangelogChannel = 'beta';
 
 export const CHANGELOG_CHANNEL_META: Record<
@@ -42,32 +42,32 @@ export const CHANGELOG_CHANNEL_META: Record<
   dev: {
     label: { id: 'Dev', en: 'Dev' },
     description: {
-      id: 'Fondasi arsitektur awal, skema data, dan prototipe fungsional.',
-      en: 'Initial architectural foundation, data schemas, and early functional prototypes.',
+      id: 'Fondasi awal platform, desain antarmuka, dan purwarupa fitur utama.',
+      en: 'Initial platform foundation, interface design, and early core prototypes.',
     },
     accentClass: 'text-slate-600 dark:text-slate-400',
   },
   alpha: {
     label: { id: 'Alpha', en: 'Alpha' },
     description: {
-      id: 'Modul inti berjalan di Cloudflare Pages & D1 dengan iterasi fitur cepat.',
-      en: 'Core modules live on Cloudflare Pages & D1 under rapid feature iteration.',
+      id: 'Modul inti mulai aktif untuk uji coba publik dengan iterasi fitur cepat.',
+      en: 'Core modules live for early public testing under rapid feature iteration.',
     },
     accentClass: 'text-amber-700 dark:text-amber-400',
   },
   beta: {
     label: { id: 'Beta', en: 'Beta' },
     description: {
-      id: 'Stabil untuk publik luas, fokus privasi, optimasi SSO/SEO, dan penyempurnaan UX.',
-      en: 'Publicly ready with focus on privacy hardening, SSO/SEO optimization, and UX polish.',
+      id: 'Siap dipakai publik luas dengan fokus privasi, Akun VZ terpadu, dan penyempurnaan pengalaman pengguna.',
+      en: 'Publicly ready with focus on privacy protection, unified VZ Account sign-in, and UX polish.',
     },
     accentClass: 'text-emerald-700 dark:text-emerald-400',
   },
   stable: {
     label: { id: 'Stable', en: 'Stable' },
     description: {
-      id: 'Rilis produksi penuh v1.0.0 dengan audit aksesibilitas, uji publik, dan API terkunci.',
-      en: 'Full v1.0.0 production milestone with accessibility audit and frozen public APIs.',
+      id: 'Rilis produksi penuh v1.0.0 dengan audit aksesibilitas, mitra terverifikasi, dan layanan data terbuka.',
+      en: 'Full v1.0.0 production milestone with accessibility audit, verified partners, and open data exports.',
     },
     accentClass: 'text-sky-700 dark:text-sky-400',
   },
@@ -82,58 +82,94 @@ export const CHANGELOG_CATEGORY_LABELS: Record<ChangelogCategory, LocalizedText>
 
 export const CHANGELOG_RELEASES: ChangelogRelease[] = [
   {
+    version: 'v0.10.0-beta',
+    date: '2026-12-09',
+    channel: 'beta',
+    title: {
+      id: 'Migrasi ke Akun VZ Mandiri, Integrasi Dasbor myaccount.vz.gay & Bahasa Publik Lebih Ramah',
+      en: 'Migration to Native VZ Account, myaccount.vz.gay Dashboard Integration & Clearer Public Copy',
+    },
+    summary: {
+      id: 'VZ Green kini terhubung langsung dengan sistem Akun VZ mandiri (accounts.vz.gay) dan menampilkan ringkasan aktivitas hijau pengguna di myaccount.vz.gay tanpa kehilangan riwayat catatan lama.',
+      en: 'VZ Green now connects directly to the native VZ Account system (accounts.vz.gay) and surfaces user green activity summaries on myaccount.vz.gay while keeping all legacy records intact.',
+    },
+    highlights: [
+      {
+        category: 'security',
+        text: {
+          id: 'Peralihan autentikasi penuh ke Akun VZ mandiri (accounts.vz.gay) dengan penyimpanan sesi aman di memori dan perlindungan kesinambungan riwayat catatan karbon, ikrar konservasi, aksi hijau, serta profil komunitas milik pengguna lama.',
+          en: 'Full sign-in migration to native VZ Account (accounts.vz.gay) with secure in-memory sessions and seamless continuity for all existing carbon logs, conservation pledges, green actions, and community profiles.',
+        },
+      },
+      {
+        category: 'feature',
+        text: {
+          id: 'Integrasi ringkasan aktivitas VZ Green secara baca-saja ke dasbor pusat Akun VZ (myaccount.vz.gay), mencakup jumlah aksi hijau, ikrar konservasi, catatan karbon, dan waktu aktivitas terakhir.',
+          en: 'Read-only VZ Green activity summary integration for the central VZ Account dashboard (myaccount.vz.gay), displaying green actions, conservation pledges, carbon logs, and latest activity time.',
+        },
+      },
+      {
+        category: 'improvement',
+        text: {
+          id: 'Tombol profil di bilah atas kini mengarah langsung ke myaccount.vz.gay serta seluruh teks antarmuka publik disederhanakan agar mudah dipahami tanpa istilah teknis.',
+          en: 'Top-bar profile button now links directly to myaccount.vz.gay and all public interface copy has been refined into clear, everyday language.',
+        },
+      },
+    ],
+  },
+  {
     version: 'v0.9.0-beta',
     date: '2026-12-01',
     channel: 'beta',
     title: {
-      id: 'Identitas Ikon VZ Green, Optimasi SSO Auth0, SEO & Crawler AI/LLM, dan Halaman Changelog',
-      en: 'Bespoke VZ Green Brand Icon Suite, Auth0 SSO & SEO/LLM Crawler Optimization, and Changelog',
+      id: 'Identitas Ikon VZ Green, Optimasi Indeks Pencarian & AI, dan Halaman Changelog',
+      en: 'Bespoke VZ Green Brand Icon Suite, Search & AI Discoverability, and Changelog',
     },
     summary: {
-      id: 'Pembaruan menyeluruh pada identitas visual tab browser, ketahanan sesi Auth0 SSO, kesiapan indeksasi mesin pencari maupun crawler AI/LLM, serta publikasi rekam jejak pengembangan SemVer.',
-      en: 'Comprehensive upgrade covering custom browser icon identity, Auth0 SSO session resilience, search and AI/LLM crawler discoverability, and a public SemVer changelog.',
+      id: 'Pembaruan menyeluruh pada identitas visual tab browser, ketahanan sesi akun, kesiapan indeksasi mesin pencari maupun crawler AI, serta publikasi rekam jejak pengembangan bertahap.',
+      en: 'Comprehensive upgrade covering custom browser icon identity, account session resilience, search and AI discoverability, and a public versioned changelog.',
     },
     highlights: [
       {
         category: 'feature',
         text: {
-          id: 'Ikon dan favicon khusus VZ Green (monogram VZ berpadu daun emerald modern) hadir dalam paket lengkap SVG, ICO multi-resolusi, PNG 32/192/512, Apple Touch Icon, Web Manifest, dan emblem inline pada bilah navigasi serta modal SSO.',
-          en: 'Custom VZ Green monogram + emerald leaf brand icon suite deployed across SVG, multi-res ICO, PNG 32/192/512, Apple Touch Icon, Web Manifest, top navigation, and SSO modal.',
+          id: 'Ikon dan favicon khusus VZ Green (monogram VZ berpadu daun emerald modern) hadir di tab browser, ikon layar beranda ponsel, bilah navigasi, dan jendela masuk akun.',
+          en: 'Custom VZ Green monogram + emerald leaf brand icon suite deployed across browser tabs, mobile home screens, top navigation, and sign-in modal.',
         },
       },
       {
         category: 'feature',
         text: {
-          id: 'Halaman Rekam Jejak Pengembangan (/changelog) dengan skema SemVer bertahap (dev, alpha, beta, stable), penyaring kanal & kategori, dan tautan versi aktif pada footer.',
-          en: 'Public SemVer Changelog (/changelog) featuring staged channel progression (dev, alpha, beta, stable), interactive channel/category filters, and version link in the footer.',
+          id: 'Halaman Rekam Jejak Pengembangan (/changelog) dengan tahapan versi (dev, alpha, beta, stable), penyaring kanal & kategori, dan tautan versi aktif pada footer.',
+          en: 'Public Changelog (/changelog) featuring staged channels (dev, alpha, beta, stable), interactive channel/category filters, and version link in the footer.',
         },
       },
       {
         category: 'improvement',
         text: {
-          id: 'Optimasi Auth0 SSO (accounts.vz.gay): dukungan Refresh Token + fallback, deduplikasi permintaan token di memori, pemeliharaan query URL saat kembali (returnTo aman), pesan error berbahasa Indonesia dengan tombol coba lagi, serta migrasi 1-klik catatan karbon tamu lokal ke akun SSO.',
-          en: 'Auth0 SSO optimization (accounts.vz.gay): refresh tokens with fallback, in-memory token deduplication, safe query-preserving returnTo, localized error recovery with retry, and 1-click guest-to-SSO carbon log migration.',
+          id: 'Fitur migrasi 1-klik untuk memindahkan riwayat catatan karbon dari mode tamu ke Akun VZ setelah masuk, disertai pemulihan sesi dan pesan kendala dwibahasa.',
+          en: '1-click migration to move guest carbon logs into a signed-in VZ Account, paired with smoother session recovery and bilingual error guidance.',
         },
       },
       {
         category: 'improvement',
         text: {
-          id: 'Sinkronisasi SEO dinamis per rute & kartu pratinjau aplikasi chat/sosmed (judul, deskripsi, canonical, OpenGraph, Twitter Card, og-banner) serta pengayaan Schema.org @graph dwibahasa (ID/EN) per status layanan (Aktif, Dalam Pengembangan, Segera Hadir) yang terhubung ke ekosistem vz.gay termasuk migrasi shortlink imy.li/<slug>.',
-          en: 'Dynamic per-route SEO & social/chat card synchronization plus bilingual (ID/EN) Schema.org @graph metadata categorized by service status (Active, Under Development, Coming Soon) across the vz.gay ecosystem including imy.li/<slug>.',
+          id: 'Sinkronisasi judul halaman, deskripsi, dan kartu pratinjau aplikasi pesan/media sosial per rute lengkap dengan direktori layanan ekosistem vz.gay termasuk tautan pendek imy.li/<slug>.',
+          en: 'Per-route page titles, descriptions, and social/chat preview cards plus an ecosystem service directory covering vz.gay services and imy.li/<slug> shortlinks.',
         },
       },
       {
         category: 'infrastructure',
         text: {
-          id: 'Penyediaan seluruh 8 varian berkas indeksasi AI/LLM crawler dwibahasa di root domain (/llms.txt, /llms-full.txt, /llms, /llms-full, /llvm.txt, /llvm-full.txt, /llvm, /llvm-full), pembaruan /robots.txt untuk seluruh bot pencari & AI crawler, /sitemap.xml 9 rute dwibahasa, /.well-known/security.txt, /humans.txt, dan /_headers Cloudflare Pages.',
-          en: 'Deployed all 8 bilingual root AI/LLM crawler index variants (/llms.txt, /llms-full.txt, /llms, /llms-full, /llvm.txt, /llvm-full.txt, /llvm, /llvm-full), upgraded /robots.txt welcoming all search & AI crawlers, 9-route bilingual /sitemap.xml, /.well-known/security.txt, /humans.txt, and Cloudflare Pages /_headers.',
+          id: 'Penyediaan berkas indeksasi AI dwibahasa (/llms.txt, /llms-full.txt, /llvm.txt, dan varian tanpa ekstensi), peta situs 9 rute dwibahasa, serta kebijakan privasi perayapan.',
+          en: 'Published bilingual AI discovery index files (/llms.txt, /llms-full.txt, /llvm.txt, and extensionless variants), a 9-route bilingual sitemap, and crawler privacy boundaries.',
         },
       },
       {
         category: 'security',
         text: {
-          id: 'Token Auth0 dipertahankan ketat hanya di memori (tanpa localStorage), validasi ketat returnTo untuk mencegah open-redirect, serta header X-Robots-Tag: noindex pada /admin, /api/*, dan tautan Paspor Hijau Unlisted (?k=).',
-          en: 'Enforced strict memory-only Auth0 token storage, same-origin returnTo sanitization against open redirects, and automatic noindex protection on /admin, /api/*, and Unlisted Eco-Passport (?k=) routes.',
+          id: 'Perlindungan sesi akun tetap tersimpan di memori sesi aktif saja, validasi alamat kembali ke halaman asal yang aman, serta perlindungan otomatis agar tautan Paspor Hijau rahasia tidak terindeks mesin pencari.',
+          en: 'Enforced in-memory account session handling, safe same-site return navigation, and automatic search-engine exclusion for private/unlisted Eco-Passport links.',
         },
       },
     ],
@@ -154,29 +190,22 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
       {
         category: 'security',
         text: {
-          id: 'Visibilitas Paspor Hijau 3-tingkat (Privat bawaan, Unlisted dengan token rahasia /u/handle?k=... yang dapat direset, dan Publik). Profil Privat & Unlisted disembunyikan otomatis dari Direktori, Beranda, dan Papan Peringkat.',
-          en: '3-tier Eco-Passport visibility (Private default, Unlisted with resettable /u/handle?k=... share token, and Public), automatically hiding Private & Unlisted profiles from Directory, Home, and Leaderboard.',
+          id: 'Visibilitas Paspor Hijau 3-tingkat (Privat bawaan, Unlisted dengan tautan rahasia yang dapat direset, dan Publik). Profil Privat & Unlisted disembunyikan otomatis dari Direktori, Beranda, dan Papan Peringkat.',
+          en: '3-tier Eco-Passport visibility (Private default, Unlisted with a resettable secret link, and Public), automatically hiding Private & Unlisted profiles from Directory, Home, and Leaderboard.',
         },
       },
       {
         category: 'feature',
         text: {
-          id: 'Kartu Label Emisi Pangan gaya Nutrition Facts lengkap dengan 3 preset cepat terkunci, tombol beralih ke mode manual, dropdown 4 waktu makan Nusantara (termasuk opsi eksplisit "Masukkan manual"), dan input gramasi bahan pangan.',
-          en: 'Nutrition-Facts-style Food Emissions Card with 3 locked quick presets, manual override toggle, 4 Nusantara mealtime selectors (including explicit manual entry option), and per-ingredient gram inputs.',
+          id: 'Kartu Label Emisi Pangan gaya Nutrition Facts lengkap dengan 3 preset cepat, tombol beralih ke mode manual, pilihan 4 waktu makan Nusantara, dan input gramasi bahan pangan.',
+          en: 'Nutrition-Facts-style Food Emissions Card with 3 quick presets, manual override toggle, 4 Nusantara mealtime selectors, and per-ingredient gram inputs.',
         },
       },
       {
         category: 'feature',
         text: {
-          id: 'Grafik Tren Jejak Karbon otomatis untuk rentang 7h, 14h, 30h, 90h, dan Lifetime dengan penanda kecukupan data, garis target 6,5 kg CO2e, toggle rincian 4 kategori, dan celah garis (connectNulls=false) saat ada hari tanpa catatan.',
+          id: 'Grafik Tren Jejak Karbon otomatis untuk rentang 7h, 14h, 30h, 90h, dan Lifetime dengan penanda kecukupan data, garis target 6,5 kg CO2e, rincian 4 kategori, dan celah garis saat ada hari tanpa catatan.',
           en: 'Automated 7d, 14d, 30d, 90d, and Lifetime carbon trend chart featuring data-sufficiency indicators, 6.5 kg CO2e target line, 4-category breakdown toggle, and honest gaps on unlogged dates.',
-        },
-      },
-      {
-        category: 'infrastructure',
-        text: {
-          id: 'Migrasi skema Cloudflare D1 (0005_profile_visibility.sql) dan dokumentasi panduan eksekusi SQL aman melalui Cloudflare Dashboard Console.',
-          en: 'Cloudflare D1 migration (0005_profile_visibility.sql) adding visibility and share_token columns with Cloudflare Dashboard SQL execution support.',
         },
       },
     ],
@@ -204,8 +233,8 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
       {
         category: 'security',
         text: {
-          id: 'Panel Moderasi Internal (/admin) dilindungi validasi JWT Auth0 sisi server (JWKS) serta daftar pengelola resmi untuk meninjau laporan dan publikasi ringkasan.',
-          en: 'Internal Moderation Console (/admin) protected by server-side Auth0 JWKS JWT verification and allowlisted moderators.',
+          id: 'Panel Moderasi Internal (/admin) dengan verifikasi akun peninjau resmi untuk meninjau laporan dan menerbitkan ringkasan publik tanpa data pribadi pelapor.',
+          en: 'Internal Moderation Console (/admin) protected by official reviewer verification for triaging reports and publishing anonymized public summaries.',
         },
       },
       {
@@ -240,15 +269,15 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
       {
         category: 'feature',
         text: {
-          id: 'Generator Kartu Paspor Hijau PNG resolusi tinggi berbasis Canvas serta profil Link-in-Bio (/u/<handle>) dengan tautan sosial dan daftar kontribusi.',
-          en: 'High-resolution Canvas PNG Eco-Passport card generator and Link-in-Bio volunteer profiles (/u/<handle>).',
+          id: 'Generator Kartu Paspor Hijau PNG resolusi tinggi serta profil Link-in-Bio (/u/<handle>) dengan tautan sosial dan daftar kontribusi.',
+          en: 'High-resolution PNG Eco-Passport card generator and Link-in-Bio volunteer profiles (/u/<handle>).',
         },
       },
       {
         category: 'infrastructure',
         text: {
-          id: 'Skema Cloudflare D1 komunitas (community_profiles, community_moments, community_lounge_messages, community_challenge_joins) dengan dukungan Cloudflare R2 untuk unggahan foto.',
-          en: 'Community Cloudflare D1 tables and Cloudflare R2 media integration for field photo uploads.',
+          id: 'Penyimpanan basis data komunitas dan ruang unggahan foto lapangan terkompresi untuk momen relawan.',
+          en: 'Dedicated community storage and compressed field-photo hosting for volunteer moments.',
         },
       },
     ],
@@ -298,8 +327,8 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
       en: 'Daily Nusantara Carbon Footprint Calculator & Real-Time Air Quality',
     },
     summary: {
-      id: 'Rilis awal pelacak emisi karbon harian yang disesuaikan dengan faktor jaringan listrik PLN regional Indonesia, ekspor CSV, dan pemantauan kualitas udara Open-Meteo.',
-      en: 'Initial release of the daily carbon footprint tracker calibrated to Indonesian regional electricity grids, CSV history export, and Open-Meteo live air quality.',
+      id: 'Rilis awal pelacak emisi karbon harian yang disesuaikan dengan faktor jaringan listrik PLN regional Indonesia, ekspor CSV, dan pemantauan kualitas udara langsung.',
+      en: 'Initial release of the daily carbon footprint tracker calibrated to Indonesian regional electricity grids, CSV history export, and live air quality monitoring.',
     },
     highlights: [
       {
@@ -312,15 +341,15 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
       {
         category: 'feature',
         text: {
-          id: 'Integrasi data kualitas udara dan polutan (PM2.5, PM10, AQI) serta tren CO2 atmosfer global secara langsung tanpa kunci API berbayar.',
+          id: 'Integrasi data kualitas udara dan polutan (PM2.5, PM10, AQI) serta tren CO2 atmosfer global secara langsung.',
           en: 'Live air quality (PM2.5, PM10, AQI) and atmospheric CO2 trend integration using open telemetry sources.',
         },
       },
       {
         category: 'infrastructure',
         text: {
-          id: 'Penyimpanan hibrida: sinkronisasi otomatis ke Cloudflare D1 (/api/carbon) dengan fallback penyimpanan lokal browser saat luring atau mode tamu.',
-          en: 'Hybrid persistence syncing to Cloudflare D1 (/api/carbon) with automatic browser local fallback for offline and guest sessions.',
+          id: 'Penyimpanan hibrida dengan sinkronisasi otomatis ke server dan cadangan perangkat saat luring atau dalam mode tamu.',
+          en: 'Hybrid persistence syncing automatically with server storage plus local device fallback for offline and guest sessions.',
         },
       },
     ],
@@ -330,26 +359,26 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
     date: '2026-10-24',
     channel: 'dev',
     title: {
-      id: 'Integrasi Awal Auth0 SSO (accounts.vz.gay) & Mode Tamu Tanpa Hambatan',
-      en: 'Initial Auth0 SSO Integration (accounts.vz.gay) & Frictionless Guest Mode',
+      id: 'Integrasi Awal Akun Terpadu (accounts.vz.gay) & Mode Tamu Tanpa Hambatan',
+      en: 'Initial Unified Account Integration (accounts.vz.gay) & Frictionless Guest Mode',
     },
     summary: {
       id: 'Menghubungkan autentikasi terpadu lintas layanan ekosistem vz.gay sambil tetap menjaga akses terbuka bagi pengunjung yang memilih berpartisipasi sebagai tamu.',
-      en: 'Connected unified vz.gay ecosystem authentication while preserving open access for visitors participating in guest mode.',
+      en: 'Connected unified vz.gay ecosystem sign-in while preserving open access for visitors participating in guest mode.',
     },
     highlights: [
       {
         category: 'security',
         text: {
-          id: 'Integrasi SDK @auth0/auth0-react menuju domain kustom accounts.vz.gay untuk login dan pendaftaran akun tunggal vz.gay.',
-          en: 'Integrated @auth0/auth0-react targeting the custom accounts.vz.gay tenant for unified vz.gay sign-in and sign-up.',
+          id: 'Koneksi awal ke portal accounts.vz.gay agar warga ekosistem vz.gay dapat masuk dengan satu akun terpadu.',
+          en: 'Initial connection to accounts.vz.gay enabling unified vz.gay ecosystem sign-in.',
         },
       },
       {
         category: 'feature',
         text: {
-          id: 'Mode Tamu (Guest Alias) lokal agar pengunjung dapat langsung mencoba kalkulator karbon, ikrar konservasi, dan aksi tanpa wajib membuat akun.',
-          en: 'Local Guest Alias mode enabling immediate use of carbon tracking, conservation pledges, and volunteer actions without mandatory sign-up.',
+          id: 'Mode Tamu (Nama Tampilan Lokal) agar pengunjung dapat langsung mencoba kalkulator karbon, ikrar konservasi, dan aksi tanpa wajib membuat akun.',
+          en: 'Guest Mode enabling immediate use of carbon tracking, conservation pledges, and volunteer actions without mandatory sign-up.',
         },
       },
     ],
@@ -363,22 +392,22 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
       en: 'Bilingual (ID/EN) Editorial Design System & Light/Dark Theme Engine',
     },
     summary: {
-      id: 'Penyusunan fondasi tipografi Plus Jakarta Sans + Inter, dukungan penuh Bahasa Indonesia dan Inggris, serta palet warna kontras tinggi untuk mode terang maupun gelap.',
-      en: 'Established Plus Jakarta Sans + Inter typography, full Indonesian/English localization, and accessible high-contrast light and dark palettes.',
+      id: 'Penyusunan fondasi tipografi Plus Jakarta Sans + DM Sans, dukungan penuh Bahasa Indonesia dan Inggris, serta palet warna kontras tinggi untuk mode terang maupun gelap.',
+      en: 'Established Plus Jakarta Sans + DM Sans typography, full Indonesian/English localization, and accessible high-contrast light and dark palettes.',
     },
     highlights: [
       {
         category: 'improvement',
         text: {
-          id: 'Implementasi sistem tema adaptif (Ikuti Sistem, Terang, Gelap) dengan pencegahan flicker sebelum render pertama pada index.html.',
-          en: 'Implemented adaptive theme engine (System, Light, Dark) with pre-paint flash prevention in index.html.',
+          id: 'Implementasi sistem tema adaptif (Ikuti Sistem, Terang, Gelap) yang mulus tanpa kedipan layar saat berpindah halaman.',
+          en: 'Implemented smooth adaptive theme engine (System, Light, Dark) without screen flicker on load.',
         },
       },
       {
         category: 'feature',
         text: {
-          id: 'Arsitektur lokalisasi dwibahasa ID/EN dan router berbasis path bersih (History API) dengan lazy-loading setiap halaman modul.',
-          en: 'Bilingual ID/EN localization architecture and clean History API path routing with per-route code splitting.',
+          id: 'Dukungan penuh dwibahasa ID/EN serta navigasi antarhalaman cepat untuk setiap modul utama.',
+          en: 'Full bilingual ID/EN localization and fast client-side navigation across every core module.',
         },
       },
     ],
@@ -388,25 +417,25 @@ export const CHANGELOG_RELEASES: ChangelogRelease[] = [
     date: '2026-10-08',
     channel: 'dev',
     title: {
-      id: 'Inisiasi Proyek VZ Green (green.vz.gay) pada Cloudflare Pages & Workers',
-      en: 'Project Inception: VZ Green (green.vz.gay) on Cloudflare Pages & Workers',
+      id: 'Inisiasi Platform VZ Green (green.vz.gay)',
+      en: 'Project Inception: VZ Green (green.vz.gay)',
     },
     summary: {
-      id: 'Pembangunan kerangka awal aplikasi web VZ Green dengan React, TypeScript, Vite, Tailwind CSS, dan Cloudflare Pages Functions + D1 SQLite.',
-      en: 'Bootstrapped the VZ Green web platform using React, TypeScript, Vite, Tailwind CSS, and Cloudflare Pages Functions + D1 SQLite.',
+      id: 'Pembangunan kerangka awal aplikasi web VZ Green beserta struktur layanan, beranda utama, dan basis data ekologi.',
+      en: 'Bootstrapped the VZ Green web platform with its core layout, home page, and ecological data foundation.',
     },
     highlights: [
       {
         category: 'infrastructure',
         text: {
-          id: 'Struktur proyek SPA Vite + TypeScript dengan Cloudflare Pages Functions (/functions/api/*) dan skema awal basis data D1 (vz_green_db).',
-          en: 'Scaffolded Vite + TypeScript SPA with Cloudflare Pages Functions (/functions/api/*) and initial D1 database schema (vz_green_db).',
+          id: 'Penyusunan kerangka aplikasi web modern dan basis data awal untuk pencatatan aktivitas ekologi komunitas.',
+          en: 'Scaffolded the modern web platform and initial database structure for community ecological records.',
         },
       },
       {
         category: 'feature',
         text: {
-          id: 'Beranda awal (HomeView), bilah navigasi responsif, dan penyelarasan identitas layanan hijau di bawah ekosistem vz.gay.',
+          id: 'Beranda awal, bilah navigasi responsif, dan penyelarasan identitas layanan hijau di bawah ekosistem vz.gay.',
           en: 'Created initial landing page, responsive navigation bar, and green-service positioning within the vz.gay ecosystem.',
         },
       },
@@ -440,12 +469,12 @@ export const STABLE_ROADMAP_ITEMS: StableRoadmapItem[] = [
   {
     id: 'stable-api',
     title: {
-      id: 'Stabilitas API Publik & Rilis Produksi v1.0.0-stable',
-      en: 'Public API Freeze & v1.0.0-stable Production Release',
+      id: 'Stabilitas Data Terbuka & Rilis Produksi v1.0.0-stable',
+      en: 'Open Data Stability & v1.0.0-stable Production Release',
     },
     detail: {
-      id: 'Penguncian skema ekspor data terbuka, dokumentasi kontributor, dan pemantauan SLA Cloudflare Edge.',
-      en: 'Frozen open-data export schemas, contributor guide, and Cloudflare Edge uptime monitoring.',
+      id: 'Penguncian format ekspor data terbuka, panduan kontributor, dan pemantauan keandalan layanan berkelanjutan.',
+      en: 'Frozen open-data export formats, contributor guide, and continuous service reliability monitoring.',
     },
   },
 ];

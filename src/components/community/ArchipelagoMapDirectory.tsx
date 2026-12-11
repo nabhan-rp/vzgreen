@@ -142,8 +142,8 @@ export function ArchipelagoMapDirectory({
     if (identity.mode === 'guest' && !turnstileToken) {
       setFormError(
         lang === 'id'
-          ? 'Pengguna tamu wajib menyelesaikan Cloudflare Turnstile sebelum menambah pin peta.'
-          : 'Guests must complete Cloudflare Turnstile before adding a map pin.'
+          ? 'Selesaikan verifikasi keamanan terlebih dahulu sebelum menambah pin peta.'
+          : 'Please complete the security check before adding a map pin.'
       );
       return;
     }
@@ -397,8 +397,8 @@ export function ArchipelagoMapDirectory({
                 <ShieldCheck className="w-3.5 h-3.5" />
                 <span>
                   {lang === 'id'
-                    ? 'Akun VZ SSO terverifikasi · Langsung simpan tanpa captcha (+20 poin).'
-                    : 'Verified VZ SSO account · Submit directly without captcha (+20 pts).'}
+                    ? 'Akun VZ terverifikasi · Langsung simpan (+20 poin).'
+                    : 'Verified VZ Account · Submit directly (+20 pts).'}
                 </span>
               </div>
             ) : (
@@ -409,8 +409,8 @@ export function ArchipelagoMapDirectory({
                     <strong className="text-slate-800 dark:text-slate-200">
                       {identity.guestAlias.trim() || 'Tamu Hijau'}
                     </strong>{' '}
-                    <span className="font-mono text-amber-700 dark:text-amber-400">
-                      --guest · {lang === 'id' ? 'Pengguna Tamu' : 'Guest'}
+                    <span className="text-amber-700 dark:text-amber-400">
+                      ({lang === 'id' ? 'Tamu' : 'Guest'})
                     </span>
                   </span>
                   <button
@@ -418,7 +418,7 @@ export function ArchipelagoMapDirectory({
                     onClick={onOpenSsoModal}
                     className="text-emerald-700 dark:text-emerald-400 hover:underline font-medium cursor-pointer"
                   >
-                    {lang === 'id' ? 'Masuk SSO (bebas captcha)' : 'Sign in SSO (no captcha)'}
+                    {lang === 'id' ? 'Masuk Akun VZ' : 'Sign in with VZ Account'}
                   </button>
                 </div>
                 <TurnstileWidget
@@ -590,8 +590,8 @@ export function ArchipelagoMapDirectory({
                         <span>Akun VZ</span>
                       </span>
                     ) : (
-                      <span className="font-mono text-[11px] text-amber-700 dark:text-amber-400">
-                        --guest · {lang === 'id' ? 'Pengguna Tamu' : 'Guest'}
+                      <span className="text-[11px] text-amber-700 dark:text-amber-400">
+                        {lang === 'id' ? 'Tamu' : 'Guest'}
                       </span>
                     )}
                   </div>
@@ -716,11 +716,11 @@ export function ArchipelagoMapDirectory({
                   {member.actorType === 'sso' ? (
                     <p className="inline-flex items-center gap-1 text-[11px] text-emerald-700 dark:text-emerald-400">
                       <BadgeCheck className="w-3.5 h-3.5" />
-                      <span>{lang === 'id' ? 'Terverifikasi Akun VZ SSO' : 'Verified VZ SSO'}</span>
+                      <span>{lang === 'id' ? 'Akun VZ Terverifikasi' : 'Verified VZ Account'}</span>
                     </p>
                   ) : (
-                    <p className="font-mono text-[11px] text-amber-700 dark:text-amber-400">
-                      --guest · {lang === 'id' ? 'Pengguna Tamu' : 'Guest User'}
+                    <p className="text-[11px] text-amber-700 dark:text-amber-400">
+                      {lang === 'id' ? 'Pengguna Tamu' : 'Guest User'}
                     </p>
                   )}
 

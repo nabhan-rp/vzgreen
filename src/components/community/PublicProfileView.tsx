@@ -319,11 +319,11 @@ export function PublicProfileView({
               {profile.actorType === 'sso' ? (
                 <span className="inline-flex items-center gap-1 font-medium text-emerald-700 dark:text-emerald-400">
                   <BadgeCheck className="w-3.5 h-3.5" />
-                  <span>{lang === 'id' ? 'Terverifikasi SSO' : 'SSO Verified'}</span>
+                  <span>{lang === 'id' ? 'Akun VZ Terverifikasi' : 'Verified VZ Account'}</span>
                 </span>
               ) : (
-                <span className="font-mono text-slate-500 dark:text-slate-400">
-                  --guest · {lang === 'id' ? 'Pengguna Tamu' : 'Guest User'}
+                <span className="text-slate-500 dark:text-slate-400">
+                  {lang === 'id' ? 'Pengguna Tamu' : 'Guest User'}
                 </span>
               )}
               <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">

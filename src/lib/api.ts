@@ -104,9 +104,21 @@ export async function fetchSummaryStats(): Promise<SummaryStats> {
   return (await res.json()) as SummaryStats;
 }
 
-export async function fetchCarbonLogs(actorKey: string): Promise<CarbonLogEntry[]> {
+function buildAuthHeaders(accessToken?: string, json = false): Record<string, string> {
+  const headers: Record<string, string> = {};
+  if (json) headers['Content-Type'] = 'application/json';
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+  return headers;
+}
+
+export async function fetchCarbonLogs(
+  actorKey: string,
+  accessToken?: string
+): Promise<CarbonLogEntry[]> {
   try {
-    const res = await fetch(`/api/carbon?actorKey=${encodeURIComponent(actorKey)}`);
+    const res = await fetch(`/api/carbon?actorKey=${encodeURIComponent(actorKey)}`, {
+      headers: buildAuthHeaders(accessToken),
+    });
     if (!res.ok) throw new Error('API unavailable');
     const data = (await res.json()) as { logs?: CarbonLogEntry[] };
     const serverLogs = Array.isArray(data.logs) ? data.logs : [];
@@ -120,20 +132,23 @@ export async function fetchCarbonLogs(actorKey: string): Promise<CarbonLogEntry[
   }
 }
 
-export async function createCarbonLog(payload: {
-  actorKey: string;
-  actorType: 'guest' | 'sso';
-  displayName: string;
-  logDate: string;
-  transportKg: number;
-  energyKg: number;
-  foodKg: number;
-  wasteKg: number;
-  note: string;
-}): Promise<CarbonLogEntry> {
+export async function createCarbonLog(
+  payload: {
+    actorKey: string;
+    actorType: 'guest' | 'sso';
+    displayName: string;
+    logDate: string;
+    transportKg: number;
+    energyKg: number;
+    foodKg: number;
+    wasteKg: number;
+    note: string;
+  },
+  accessToken?: string
+): Promise<CarbonLogEntry> {
   const res = await fetch('/api/carbon', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: buildAuthHeaders(accessToken, true),
     body: JSON.stringify(payload),
   });
   if (!res.ok) {
@@ -146,10 +161,14 @@ export async function createCarbonLog(payload: {
   return data.log;
 }
 
-export async function deleteCarbonLog(id: string, actorKey: string): Promise<void> {
+export async function deleteCarbonLog(
+  id: string,
+  actorKey: string,
+  accessToken?: string
+): Promise<void> {
   const res = await fetch(
     `/api/carbon/${encodeURIComponent(id)}?actorKey=${encodeURIComponent(actorKey)}`,
-    { method: 'DELETE' }
+    { method: 'DELETE', headers: buildAuthHeaders(accessToken) }
   );
   if (!res.ok) {
     throw new Error('Failed to delete carbon log');
@@ -159,21 +178,27 @@ export async function deleteCarbonLog(id: string, actorKey: string): Promise<voi
 }
 
 export async function fetchConservationPledges(
-  actorKey: string
+  actorKey: string,
+  accessToken?: string
 ): Promise<{ counts: Record<string, number>; myPledges: string[] }> {
-  const res = await fetch(`/api/conservation/pledges?actorKey=${encodeURIComponent(actorKey)}`);
+  const res = await fetch(`/api/conservation/pledges?actorKey=${encodeURIComponent(actorKey)}`, {
+    headers: buildAuthHeaders(accessToken),
+  });
   if (!res.ok) throw new Error('Failed to load pledges');
   return (await res.json()) as { counts: Record<string, number>; myPledges: string[] };
 }
 
-export async function submitConservationPledge(payload: {
-  speciesId: string;
-  actorKey: string;
-  supporterName: string;
-}): Promise<{ ok: boolean; alreadyPledged: boolean }> {
+export async function submitConservationPledge(
+  payload: {
+    speciesId: string;
+    actorKey: string;
+    supporterName: string;
+  },
+  accessToken?: string
+): Promise<{ ok: boolean; alreadyPledged: boolean }> {
   const res = await fetch('/api/conservation/pledge', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: buildAuthHeaders(accessToken, true),
     body: JSON.stringify(payload),
   });
   if (!res.ok) throw new Error('Failed to record pledge');
@@ -181,9 +206,12 @@ export async function submitConservationPledge(payload: {
 }
 
 export async function fetchGreenActions(
-  actorKey: string
+  actorKey: string,
+  accessToken?: string
 ): Promise<{ actions: GreenActionItem[]; joinedIds: string[] }> {
-  const res = await fetch(`/api/actions?actorKey=${encodeURIComponent(actorKey)}`);
+  const res = await fetch(`/api/actions?actorKey=${encodeURIComponent(actorKey)}`, {
+    headers: buildAuthHeaders(accessToken),
+  });
   if (!res.ok) throw new Error('Failed to load community actions');
   return (await res.json()) as { actions: GreenActionItem[]; joinedIds: string[] };
 }
@@ -191,11 +219,12 @@ export async function fetchGreenActions(
 export async function joinGreenAction(
   actionId: string,
   actorKey: string,
-  participantName: string
+  participantName: string,
+  accessToken?: string
 ): Promise<{ ok: boolean; alreadyJoined: boolean; currentVolunteers: number }> {
   const res = await fetch(`/api/actions/${encodeURIComponent(actionId)}/join`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: buildAuthHeaders(accessToken, true),
     body: JSON.stringify({ actorKey, participantName }),
   });
   if (!res.ok) {
@@ -205,20 +234,23 @@ export async function joinGreenAction(
   return (await res.json()) as { ok: boolean; alreadyJoined: boolean; currentVolunteers: number };
 }
 
-export async function createGreenAction(payload: {
-  title: string;
-  category: GreenActionItem['category'];
-  region: string;
-  eventDate: string;
-  organizer: string;
-  targetVolunteers: number;
-  description: string;
-  actorKey: string;
-  turnstileToken: string;
-}): Promise<GreenActionItem> {
+export async function createGreenAction(
+  payload: {
+    title: string;
+    category: GreenActionItem['category'];
+    region: string;
+    eventDate: string;
+    organizer: string;
+    targetVolunteers: number;
+    description: string;
+    actorKey: string;
+    turnstileToken: string;
+  },
+  accessToken?: string
+): Promise<GreenActionItem> {
   const res = await fetch('/api/actions', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: buildAuthHeaders(accessToken, true),
     body: JSON.stringify(payload),
   });
   if (!res.ok) {
@@ -361,23 +393,26 @@ export async function fetchConservationArticles(): Promise<ConservationArticle[]
   return Array.isArray(data.articles) ? data.articles : [];
 }
 
-export async function createConservationArticle(payload: {
-  title: string;
-  speciesTag: string;
-  category: string;
-  summary: string;
-  content: string;
-  imageUrl: string;
-  sourceUrl: string;
-  actorKey: string;
-  actorType: 'guest' | 'sso';
-  authorName: string;
-  authorAvatar: string;
-  turnstileToken: string;
-}): Promise<ConservationArticle> {
+export async function createConservationArticle(
+  payload: {
+    title: string;
+    speciesTag: string;
+    category: string;
+    summary: string;
+    content: string;
+    imageUrl: string;
+    sourceUrl: string;
+    actorKey: string;
+    actorType: 'guest' | 'sso';
+    authorName: string;
+    authorAvatar: string;
+    turnstileToken: string;
+  },
+  accessToken?: string
+): Promise<ConservationArticle> {
   const res = await fetch('/api/conservation/articles', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: buildAuthHeaders(accessToken, true),
     body: JSON.stringify(payload),
   });
   if (!res.ok) {
@@ -395,25 +430,28 @@ export async function fetchCommunitySpecies(): Promise<CommunitySpeciesItem[]> {
   return Array.isArray(data.species) ? data.species : [];
 }
 
-export async function createCommunitySpecies(payload: {
-  scientificName: string;
-  commonName: string;
-  status: 'CR' | 'EN' | 'VU' | 'KEY_HABITAT';
-  region: string;
-  population: string;
-  summary: string;
-  threats: string[];
-  protectionSteps: string[];
-  imageUrl: string;
-  sourceUrl: string;
-  actorKey: string;
-  actorType: 'guest' | 'sso';
-  authorName: string;
-  turnstileToken: string;
-}): Promise<CommunitySpeciesItem> {
+export async function createCommunitySpecies(
+  payload: {
+    scientificName: string;
+    commonName: string;
+    status: 'CR' | 'EN' | 'VU' | 'KEY_HABITAT';
+    region: string;
+    population: string;
+    summary: string;
+    threats: string[];
+    protectionSteps: string[];
+    imageUrl: string;
+    sourceUrl: string;
+    actorKey: string;
+    actorType: 'guest' | 'sso';
+    authorName: string;
+    turnstileToken: string;
+  },
+  accessToken?: string
+): Promise<CommunitySpeciesItem> {
   const res = await fetch('/api/conservation/species', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: buildAuthHeaders(accessToken, true),
     body: JSON.stringify(payload),
   });
   if (!res.ok) {
@@ -480,10 +518,14 @@ export async function toggleCommentLike(
   return (await res.json()) as { liked: boolean; likesCount: number };
 }
 
-export async function deleteComment(commentId: string, actorKey: string): Promise<void> {
+export async function deleteComment(
+  commentId: string,
+  actorKey: string,
+  accessToken?: string
+): Promise<void> {
   const res = await fetch(
     `/api/conservation/comments/${encodeURIComponent(commentId)}?actorKey=${encodeURIComponent(actorKey)}`,
-    { method: 'DELETE' }
+    { method: 'DELETE', headers: buildAuthHeaders(accessToken) }
   );
   if (!res.ok) {
     throw new Error('Failed to delete comment');

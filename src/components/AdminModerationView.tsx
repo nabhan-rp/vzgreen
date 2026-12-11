@@ -306,8 +306,8 @@ export function AdminModerationView({
             <ShieldCheck className="w-4 h-4" />
             <span>
               {lang === 'id'
-                ? 'green.vz.gay/admin · Auth0 SSO + Allowlist ADMIN_EMAILS'
-                : 'green.vz.gay/admin · Auth0 SSO + ADMIN_EMAILS Allowlist'}
+                ? 'green.vz.gay/admin · Ruang Moderasi Akun VZ'
+                : 'green.vz.gay/admin · VZ Account Moderation'}
             </span>
           </div>
           <h1 className="mt-1.5 font-display text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
@@ -329,8 +329,8 @@ export function AdminModerationView({
                   ? 'Mode Pratinjau Lokal (Dev)'
                   : 'Local Dev Preview Mode'
                 : lang === 'id'
-                  ? 'Moderator Terverifikasi SSO'
-                  : 'Verified SSO Moderator'}
+                  ? 'Moderator Terverifikasi Akun VZ'
+                  : 'Verified VZ Account Moderator'}
             </p>
           </div>
         )}
@@ -342,8 +342,8 @@ export function AdminModerationView({
           <Loader2 className="w-5 h-5 animate-spin text-emerald-600 dark:text-emerald-400" />
           <span>
             {lang === 'id'
-              ? 'Memverifikasi sesi Auth0 SSO & izin moderator...'
-              : 'Verifying Auth0 SSO session & moderator access...'}
+              ? 'Memverifikasi sesi Akun VZ & izin moderator...'
+              : 'Verifying VZ Account session & moderator access...'}
           </span>
         </div>
       ) : !authState?.ok ? (
@@ -355,21 +355,21 @@ export function AdminModerationView({
               <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
                 {identity.mode !== 'sso'
                   ? lang === 'id'
-                    ? 'Masuk dengan Auth0 SSO (accounts.vz.gay) Diperlukan'
-                    : 'Auth0 SSO Sign-In (accounts.vz.gay) Required'
+                    ? 'Masuk dengan Akun VZ (accounts.vz.gay) Diperlukan'
+                    : 'VZ Account Sign-In (accounts.vz.gay) Required'
                   : lang === 'id'
-                    ? 'Akun Belum Terdaftar di Allowlist Moderator'
-                    : 'Account Not Authorized in Moderator Allowlist'}
+                    ? 'Akun Belum Terdaftar sebagai Moderator'
+                    : 'Account Not Authorized as Moderator'}
               </h2>
               <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                 {identity.mode !== 'sso'
                   ? lang === 'id'
-                    ? 'Panel moderasi laporan & konten VZ Green hanya dapat diakses oleh email tim yang terdaftar pada secret Cloudflare Worker ADMIN_EMAILS melalui autentikasi SSO accounts.vz.gay.'
-                    : 'The VZ Green moderation console is restricted to verified team emails listed in the Cloudflare Worker ADMIN_EMAILS secret via accounts.vz.gay SSO.'
+                    ? 'Panel moderasi laporan & konten VZ Green hanya dapat diakses oleh email tim yang terdaftar melalui Akun VZ (accounts.vz.gay).'
+                    : 'The VZ Green moderation console is restricted to authorized team emails via VZ Account (accounts.vz.gay).'
                   : authState?.error ||
                     (lang === 'id'
-                      ? 'Email Anda belum tercantum di secret ADMIN_EMAILS.'
-                      : 'Your email is not yet listed in ADMIN_EMAILS.')}
+                      ? 'Email Anda belum terdaftar pada daftar moderator aktif.'
+                      : 'Your email is not listed among active moderators.')}
               </p>
               {authState?.email && (
                 <p className="text-xs font-mono text-slate-500 dark:text-slate-400">
@@ -382,22 +382,20 @@ export function AdminModerationView({
             </div>
           </div>
 
-          <div className="p-4 rounded-lg bg-[#FAFAFA] dark:bg-[#0D1016] border border-slate-200 dark:border-[#232732] space-y-2 text-xs">
+          <div className="p-4 rounded-lg bg-[#FAFAFA] dark:bg-[#0D1016] border border-slate-200 dark:border-[#232732] space-y-1.5 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
             <p className="font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
               <Terminal className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
               <span>
                 {lang === 'id'
-                  ? 'Cara mengaktifkan akses admin di Cloudflare Workers:'
-                  : 'How to enable admin access on Cloudflare Workers:'}
+                  ? 'Perlu akses moderator resmi?'
+                  : 'Need official moderator access?'}
               </span>
             </p>
-            <pre className="p-3 rounded-md bg-slate-900 text-emerald-300 font-mono text-[11px] overflow-x-auto leading-relaxed">
-{`npx wrangler d1 execute vz_green_db --remote --file=./cloudflare/migrate_2026_moderation.sql
-npx wrangler d1 execute vz_green_db --remote --file=./cloudflare/migrate_2026_community.sql
-npx wrangler secret put ADMIN_EMAILS
-# contoh isi: admin@vz.gay,moderator@vz.gay
-npx wrangler secret put REPORT_WEBHOOK_URL`}
-            </pre>
+            <p>
+              {lang === 'id'
+                ? 'Halaman ini dibatasi hanya untuk tim peninjau resmi VZ Green. Silakan hubungi pengelola ekosistem vz.gay melalui support.vz.gay apabila email Akun VZ Anda perlu didaftarkan.'
+                : 'This console is restricted to official VZ Green reviewers. Please contact vz.gay ecosystem administrators via support.vz.gay if your VZ Account email needs access.'}
+            </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
@@ -410,11 +408,11 @@ npx wrangler secret put REPORT_WEBHOOK_URL`}
               <span>
                 {identity.mode === 'sso'
                   ? lang === 'id'
-                    ? 'Ganti Akun SSO'
-                    : 'Switch SSO Account'
+                    ? 'Ganti Akun VZ'
+                    : 'Switch VZ Account'
                   : lang === 'id'
-                    ? 'Masuk via accounts.vz.gay'
-                    : 'Sign In via accounts.vz.gay'}
+                    ? 'Masuk dengan Akun VZ'
+                    : 'Sign In with VZ Account'}
               </span>
             </button>
 
@@ -593,7 +591,7 @@ npx wrangler secret put REPORT_WEBHOOK_URL`}
                             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-slate-500 dark:text-slate-400 font-mono tabular-nums">
                               <span className={getUrgencyTextClass(rep.urgency)}>{rep.urgency}</span>
                               <span aria-hidden="true">·</span>
-                              <span>{rep.evidenceKeys.length} R2</span>
+                              <span>{rep.evidenceKeys.length} {lang === 'id' ? 'foto' : 'photos'}</span>
                               <span aria-hidden="true">·</span>
                               <span>{rep.createdAt.slice(0, 10)}</span>
                               {rep.isPublicDigest && (
@@ -615,8 +613,8 @@ npx wrangler secret put REPORT_WEBHOOK_URL`}
                   {!selectedReport ? (
                     <p className="text-sm text-slate-500 dark:text-slate-400">
                       {lang === 'id'
-                        ? 'Pilih tiket laporan di sebelah kiri untuk melihat kronologi, foto bukti R2, dan memperbarui status.'
-                        : 'Select a report ticket on the left to inspect chronology, R2 photos, and update status.'}
+                        ? 'Pilih tiket laporan di sebelah kiri untuk melihat kronologi, foto bukti, dan memperbarui status.'
+                        : 'Select a report ticket on the left to inspect chronology, evidence photos, and update status.'}
                     </p>
                   ) : (
                     <div className="space-y-5">
@@ -722,7 +720,7 @@ npx wrangler secret put REPORT_WEBHOOK_URL`}
                             <p className="text-xs font-semibold text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
                               <ImageIcon className="w-3.5 h-3.5" />
                               <span>
-                                {lang === 'id' ? 'Lampiran Foto Bukti R2' : 'R2 Photo Evidence'} (
+                                {lang === 'id' ? 'Lampiran Foto Bukti' : 'Photo Evidence'} (
                                 {selectedReport.evidenceKeys.length})
                               </span>
                             </p>
@@ -785,7 +783,7 @@ npx wrangler secret put REPORT_WEBHOOK_URL`}
                           >
                             {lang === 'id'
                               ? 'Catatan Publik untuk Pelapor & Ringkasan Transparansi (tanpa data pribadi)'
-                              : 'Public Moderator Note (shown on ticket tracker & public digest; no PII)'}
+                              : 'Public Moderator Note (shown on ticket tracker & public digest; no personal data)'}
                           </label>
                           <textarea
                             id="adm-note"
@@ -869,7 +867,7 @@ npx wrangler secret put REPORT_WEBHOOK_URL`}
                   {/* Articles */}
                   <section className="rounded-xl bg-white dark:bg-[#13161C] border border-slate-200 dark:border-[#232732] p-5 space-y-3">
                     <h2 className="font-display text-base font-bold text-slate-900 dark:text-white">
-                      {lang === 'id' ? 'Artikel Konservasi SSO' : 'SSO Conservation Articles'} (
+                      {lang === 'id' ? 'Artikel Konservasi Anggota' : 'Member Conservation Articles'} (
                       {contentData.articles.length})
                     </h2>
                     {contentData.articles.length === 0 ? (
@@ -1011,7 +1009,7 @@ npx wrangler secret put REPORT_WEBHOOK_URL`}
                                 <span className="font-semibold text-slate-900 dark:text-white">
                                   {post.authorName}
                                 </span>{' '}
-                                {post.authorType === 'guest' ? '(--guest)' : '(SSO)'} ·{' '}
+                                {post.authorType === 'guest' ? '(Tamu)' : '(Akun VZ)'} ·{' '}
                                 {post.category} · {post.createdAt.slice(0, 10)}
                               </p>
                               <p className="text-slate-700 dark:text-slate-200 line-clamp-2 break-words">
@@ -1055,7 +1053,7 @@ npx wrangler secret put REPORT_WEBHOOK_URL`}
                               </p>
                               <p className="text-slate-500 dark:text-slate-400">
                                 {pin.province} · {pin.authorName}{' '}
-                                {pin.authorType === 'guest' ? '(--guest)' : '(SSO)'} ·{' '}
+                                {pin.authorType === 'guest' ? '(Tamu)' : '(Akun VZ)'} ·{' '}
                                 {pin.createdAt.slice(0, 10)}
                               </p>
                             </div>
@@ -1095,7 +1093,7 @@ npx wrangler secret put REPORT_WEBHOOK_URL`}
                                 <span className="font-semibold text-slate-900 dark:text-white">
                                   {msg.authorName}
                                 </span>{' '}
-                                {msg.authorType === 'guest' ? '(--guest)' : '(SSO)'} · #{msg.roomId} ·{' '}
+                                {msg.authorType === 'guest' ? '(Tamu)' : '(Akun VZ)'} · #{msg.roomId} ·{' '}
                                 {msg.createdAt.slice(0, 10)}
                               </p>
                               <p className="text-slate-700 dark:text-slate-200 break-words">
@@ -1131,15 +1129,15 @@ npx wrangler secret put REPORT_WEBHOOK_URL`}
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
                   {lang === 'id'
-                    ? 'Setiap laporan ekologi baru dapat langsung mengirim notifikasi JSON (kompatibel Discord, Slack, Telegram relay, atau endpoint support.vz.gay) menggunakan secret Cloudflare Worker REPORT_WEBHOOK_URL.'
-                    : 'Every incoming ecological report can automatically dispatch a JSON notification (compatible with Discord, Slack, or custom support.vz.gay endpoints) via the Cloudflare Worker secret REPORT_WEBHOOK_URL.'}
+                    ? 'Setiap laporan ekologi baru dapat langsung mengirim notifikasi otomatis ke kanal tim moderator atau pusat bantuan support.vz.gay apabila konfigurasi notifikasi diaktifkan oleh pengelola.'
+                    : 'Every incoming ecological report can automatically dispatch a notification to the moderation channel or support.vz.gay when outbound alerts are enabled by administrators.'}
                 </p>
               </div>
 
               <div className="p-4 rounded-lg bg-[#FAFAFA] dark:bg-[#0D1016] border border-slate-200 dark:border-[#232732] flex flex-wrap items-center justify-between gap-3">
                 <div className="space-y-0.5">
                   <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {lang === 'id' ? 'Status REPORT_WEBHOOK_URL' : 'REPORT_WEBHOOK_URL Status'}
+                    {lang === 'id' ? 'Status Notifikasi Otomatis' : 'Outbound Notification Status'}
                   </p>
                   <p
                     className={`text-sm font-semibold ${

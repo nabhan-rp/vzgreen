@@ -103,8 +103,8 @@ export function CommunityTimeline({
         err instanceof Error
           ? err.message
           : lang === 'id'
-            ? 'Gagal mengunggah foto ke R2.'
-            : 'Failed to upload photo to R2.'
+            ? 'Gagal mengunggah foto.'
+            : 'Failed to upload photo.'
       );
     } finally {
       setUploadingPhoto(false);
@@ -126,8 +126,8 @@ export function CommunityTimeline({
     if (identity.mode !== 'sso' && !turnstileToken) {
       setErrorMsg(
         lang === 'id'
-          ? 'Pengguna tamu wajib menyelesaikan Cloudflare Turnstile sebelum memposting.'
-          : 'Guest users must complete Cloudflare Turnstile verification before posting.'
+          ? 'Selesaikan verifikasi keamanan terlebih dahulu sebelum memposting.'
+          : 'Please complete the security verification before posting.'
       );
       return;
     }
@@ -209,11 +209,11 @@ export function CommunityTimeline({
               {identity.mode === 'sso' ? (
                 <span className="inline-flex items-center gap-1 text-emerald-700 dark:text-emerald-400 font-medium">
                   <BadgeCheck className="w-3.5 h-3.5" />
-                  <span>@{identity.ssoUsername} · SSO</span>
+                  <span>@{identity.ssoUsername} · {lang === 'id' ? 'Akun VZ' : 'VZ Account'}</span>
                 </span>
               ) : (
-                <span className="font-mono">
-                  {identity.displayName} · --guest ({lang === 'id' ? 'Pengguna Tamu' : 'Guest'})
+                <span>
+                  {identity.displayName} · {lang === 'id' ? 'Tamu' : 'Guest'}
                 </span>
               )}
             </span>
@@ -283,11 +283,11 @@ export function CommunityTimeline({
                   <span>
                     {uploadingPhoto
                       ? lang === 'id'
-                        ? 'Mengompresi & Unggah R2...'
+                        ? 'Mengompresi & Mengunggah...'
                         : 'Compressing & Uploading...'
                       : lang === 'id'
-                        ? 'Lampirkan Foto Alam (R2)'
-                        : 'Attach Nature Photo (R2)'}
+                        ? 'Lampirkan Foto Alam'
+                        : 'Attach Nature Photo'}
                   </span>
                 </button>
                 <select
@@ -338,15 +338,15 @@ export function CommunityTimeline({
               <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
                 <span>
                   {lang === 'id'
-                    ? 'Posting sebagai Pengguna Tamu (--guest) wajib Turnstile.'
-                    : 'Guest posting (--guest) requires Cloudflare Turnstile.'}
+                    ? 'Lengkapi verifikasi singkat di bawah sebelum memposting sebagai tamu.'
+                    : 'Complete the quick check below before posting as a guest.'}
                 </span>
                 <button
                   type="button"
                   onClick={onOpenSsoModal}
                   className="font-medium text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
                 >
-                  {lang === 'id' ? 'Masuk Auth0 SSO (bebas captcha)' : 'Sign in Auth0 SSO (no captcha)'}
+                  {lang === 'id' ? 'Masuk Akun VZ' : 'Sign in with VZ Account'}
                 </button>
               </div>
               <TurnstileWidget
@@ -361,8 +361,8 @@ export function CommunityTimeline({
               <ShieldCheck className="w-3.5 h-3.5" />
               <span>
                 {lang === 'id'
-                  ? 'Terhubung Auth0 SSO · Posting bebas captcha (+10 Eco-Points).'
-                  : 'Auth0 SSO verified · Captcha-free posting (+10 Eco-Points).'}
+                  ? 'Terhubung dengan Akun VZ · Langsung terbit (+10 Eco-Points).'
+                  : 'Signed in with VZ Account · Instant publish (+10 Eco-Points).'}
               </span>
             </p>
           )}
@@ -456,11 +456,11 @@ export function CommunityTimeline({
                         {post.authorType === 'sso' ? (
                           <span className="inline-flex items-center gap-0.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
                             <BadgeCheck className="w-3.5 h-3.5" />
-                            <span>@{post.authorHandle || 'sso'}</span>
+                            <span>@{post.authorHandle || 'anggota'}</span>
                           </span>
                         ) : (
-                          <span className="font-mono text-[11px] text-slate-500 dark:text-slate-400">
-                            --guest · {lang === 'id' ? 'Pengguna Tamu' : 'Guest User'}
+                          <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                            {lang === 'id' ? 'Tamu' : 'Guest'}
                           </span>
                         )}
                       </div>
@@ -569,13 +569,13 @@ export function CommunityTimeline({
             </li>
             <li>
               {lang === 'id'
-                ? 'Foto yang diunggah otomatis dikompresi (WebP HQ / Standar / AVIF / JPEG XL) sebelum disimpan ke Cloudflare R2.'
-                : 'Uploaded photos are compressed client-side before storing in Cloudflare R2.'}
+                ? 'Foto yang diunggah otomatis dioptimalkan ukurannya agar ringan dan hemat kuota saat dibuka.'
+                : 'Uploaded photos are automatically optimized for fast, low-bandwidth viewing.'}
             </li>
             <li>
               {lang === 'id'
-                ? 'Tamu (--guest) tetap dapat berkontribusi dengan verifikasi Turnstile; akun Auth0 SSO bebas captcha.'
-                : 'Guests (--guest) can participate via Turnstile; Auth0 SSO members post captcha-free.'}
+                ? 'Pengunjung tamu dapat langsung berbagi setelah verifikasi singkat; anggota Akun VZ dapat menerbitkan kiriman seketika.'
+                : 'Guests can share after a quick verification; VZ Account members can publish right away.'}
             </li>
           </ul>
         </div>

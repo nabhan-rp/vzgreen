@@ -54,6 +54,7 @@ import { TurnstileWidget } from './TurnstileWidget';
 interface ConservationViewProps {
   lang: Language;
   identity: GreenIdentity;
+  getAccessToken: () => Promise<string>;
   onOpenSsoModal: () => void;
 }
 
@@ -83,8 +84,8 @@ function mapCommunitySpeciesToProfile(item: CommunitySpeciesItem): SpeciesProfil
     name: { id: item.commonName, en: item.commonName },
     region: { id: item.region, en: item.region },
     population: {
-      id: item.population || 'Kontribusi komunitas SSO',
-      en: item.population || 'SSO community contribution',
+      id: item.population || 'Kontribusi anggota komunitas',
+      en: item.population || 'Community member contribution',
     },
     summary: { id: item.summary, en: item.summary },
     threats: { id: item.threats, en: item.threats },
@@ -92,7 +93,12 @@ function mapCommunitySpeciesToProfile(item: CommunitySpeciesItem): SpeciesProfil
   };
 }
 
-export function ConservationView({ lang, identity, onOpenSsoModal }: ConservationViewProps) {
+export function ConservationView({
+  lang,
+  identity,
+  getAccessToken,
+  onOpenSsoModal,
+}: ConservationViewProps) {
   const t = UI_COPY[lang].conservation;
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -148,21 +154,27 @@ export function ConservationView({ lang, identity, onOpenSsoModal }: Conservatio
 
   useEffect(() => {
     let active = true;
-    Promise.all([
-      fetchConservationPledges(identity.actorKey).catch(() => ({ counts: {}, myPledges: [] })),
-      fetchCommunitySpecies().catch(() => []),
-      fetchConservationArticles().catch(() => []),
-    ]).then(([pledges, commSpecies, artList]) => {
+    const load = async () => {
+      const token = identity.mode === 'sso' ? await getAccessToken().catch(() => '') : undefined;
+      const [pledges, commSpecies, artList] = await Promise.all([
+        fetchConservationPledges(identity.actorKey, token || undefined).catch(() => ({
+          counts: {},
+          myPledges: [],
+        })),
+        fetchCommunitySpecies().catch(() => []),
+        fetchConservationArticles().catch(() => []),
+      ]);
       if (!active) return;
       setPledgeCounts(pledges.counts || {});
       setMyPledges(pledges.myPledges || []);
       setCommunitySpecies(commSpecies);
       setArticles(artList);
-    });
+    };
+    void load();
     return () => {
       active = false;
     };
-  }, [identity.actorKey]);
+  }, [getAccessToken, identity.actorKey, identity.mode]);
 
   const allSpecies = useMemo(() => {
     const mapped = communitySpecies.map(mapCommunitySpeciesToProfile);
@@ -206,11 +218,15 @@ export function ConservationView({ lang, identity, onOpenSsoModal }: Conservatio
     if (myPledges.includes(speciesId) || submittingId) return;
     setSubmittingId(speciesId);
     try {
-      const res = await submitConservationPledge({
-        speciesId,
-        actorKey: identity.actorKey,
-        supporterName: identity.displayName,
-      });
+      const token = identity.mode === 'sso' ? await getAccessToken().catch(() => '') : undefined;
+      const res = await submitConservationPledge(
+        {
+          speciesId,
+          actorKey: identity.actorKey,
+          supporterName: identity.displayName,
+        },
+        token || undefined
+      );
       setMyPledges((prev) => (prev.includes(speciesId) ? prev : [...prev, speciesId]));
       if (!res.alreadyPledged) {
         setPledgeCounts((prev) => ({
@@ -311,8 +327,8 @@ export function ConservationView({ lang, identity, onOpenSsoModal }: Conservatio
     if (identity.mode !== 'sso') {
       setComposerError(
         lang === 'id'
-          ? 'Silakan masuk menggunakan Auth0 SSO accounts.vz.gay terlebih dahulu.'
-          : 'Please sign in with Auth0 SSO accounts.vz.gay first.'
+          ? 'Silakan masuk menggunakan Akun VZ terlebih dahulu.'
+          : 'Please sign in with your VZ Account first.'
       );
       return;
     }
@@ -320,8 +336,8 @@ export function ConservationView({ lang, identity, onOpenSsoModal }: Conservatio
     if (!turnstileToken) {
       setComposerError(
         lang === 'id'
-          ? 'Selesaikan verifikasi Cloudflare Turnstile terlebih dahulu.'
-          : 'Please complete the Cloudflare Turnstile verification first.'
+          ? 'Selesaikan verifikasi keamanan terlebih dahulu.'
+          : 'Please complete the security verification first.'
       );
       return;
     }
@@ -338,21 +354,25 @@ export function ConservationView({ lang, identity, onOpenSsoModal }: Conservatio
 
     setSubmittingContribution(true);
     try {
+      const accessToken = await getAccessToken().catch(() => '');
       if (composerTab === 'article') {
-        const created = await createConservationArticle({
-          title: articleTitle,
-          speciesTag: articleSpeciesTag,
-          category: articleCategory,
-          summary: articleSummary,
-          content: articleContent,
-          imageUrl: finalImageUrl,
-          sourceUrl: articleSourceUrl.trim(),
-          actorKey: identity.actorKey,
-          actorType: 'sso',
-          authorName: `@${identity.ssoUsername}`,
-          authorAvatar: identity.avatarUrl || '',
-          turnstileToken,
-        });
+        const created = await createConservationArticle(
+          {
+            title: articleTitle,
+            speciesTag: articleSpeciesTag,
+            category: articleCategory,
+            summary: articleSummary,
+            content: articleContent,
+            imageUrl: finalImageUrl,
+            sourceUrl: articleSourceUrl.trim(),
+            actorKey: identity.actorKey,
+            actorType: 'sso',
+            authorName: `@${identity.ssoUsername}`,
+            authorAvatar: identity.avatarUrl || '',
+            turnstileToken,
+          },
+          accessToken || undefined
+        );
         setArticles((prev) => [created, ...prev]);
         setSuccessBanner(
           lang === 'id'
@@ -369,25 +389,28 @@ export function ConservationView({ lang, identity, onOpenSsoModal }: Conservatio
           .map((line) => line.trim())
           .filter(Boolean);
 
-        const created = await createCommunitySpecies({
-          commonName: spCommonName,
-          scientificName: spScientificName,
-          status: spStatus,
-          region: spRegion,
-          population: spPopulation,
-          summary: spSummary,
-          threats: threats.length > 0 ? threats : [lang === 'id' ? 'Perubahan habitat alami' : 'Natural habitat degradation'],
-          protectionSteps:
-            steps.length > 0
-              ? steps
-              : [lang === 'id' ? 'Dukung perlindungan habitat lokal dan edukasi publik' : 'Support local habitat conservation and public literacy'],
-          imageUrl: finalImageUrl,
-          sourceUrl: spSourceUrl.trim(),
-          actorKey: identity.actorKey,
-          actorType: 'sso',
-          authorName: `@${identity.ssoUsername}`,
-          turnstileToken,
-        });
+        const created = await createCommunitySpecies(
+          {
+            commonName: spCommonName,
+            scientificName: spScientificName,
+            status: spStatus,
+            region: spRegion,
+            population: spPopulation,
+            summary: spSummary,
+            threats: threats.length > 0 ? threats : [lang === 'id' ? 'Perubahan habitat alami' : 'Natural habitat degradation'],
+            protectionSteps:
+              steps.length > 0
+                ? steps
+                : [lang === 'id' ? 'Dukung perlindungan habitat lokal dan edukasi publik' : 'Support local habitat conservation and public literacy'],
+            imageUrl: finalImageUrl,
+            sourceUrl: spSourceUrl.trim(),
+            actorKey: identity.actorKey,
+            actorType: 'sso',
+            authorName: `@${identity.ssoUsername}`,
+            turnstileToken,
+          },
+          accessToken || undefined
+        );
         setCommunitySpecies((prev) => [created, ...prev]);
         setSuccessBanner(
           lang === 'id'
@@ -777,7 +800,7 @@ export function ConservationView({ lang, identity, onOpenSsoModal }: Conservatio
                     <>
                       <span aria-hidden="true">·</span>
                       <span className="text-emerald-700 dark:text-emerald-400 font-medium">
-                        {selectedSpecies.authorName} (SSO)
+                        {selectedSpecies.authorName}
                       </span>
                     </>
                   )}
@@ -893,6 +916,7 @@ export function ConservationView({ lang, identity, onOpenSsoModal }: Conservatio
               targetId={selectedSpecies.id}
               lang={lang}
               identity={identity}
+              getAccessToken={getAccessToken}
               onOpenSsoModal={onOpenSsoModal}
             />
           </div>
@@ -991,6 +1015,7 @@ export function ConservationView({ lang, identity, onOpenSsoModal }: Conservatio
               targetId={selectedArticle.id}
               lang={lang}
               identity={identity}
+              getAccessToken={getAccessToken}
               onOpenSsoModal={onOpenSsoModal}
             />
           </div>
@@ -1439,8 +1464,8 @@ export function ConservationView({ lang, identity, onOpenSsoModal }: Conservatio
                           <Sparkles className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                           <span>
                             {lang === 'id'
-                              ? 'Mode Kompresi Otomatis Sebelum Unggah ke R2'
-                              : 'Auto-Compression Preset Before R2 Upload'}
+                              ? 'Mode Kompresi Otomatis Sebelum Unggah Foto'
+                              : 'Auto-Compression Preset Before Photo Upload'}
                           </span>
                         </p>
                         <div className="mt-2 grid grid-cols-2 sm:grid-cols-4 gap-1.5">
@@ -1493,11 +1518,11 @@ export function ConservationView({ lang, identity, onOpenSsoModal }: Conservatio
                                 : 'Compressing & Uploading...'
                               : r2UploadedUrl
                                 ? lang === 'id'
-                                  ? 'Ganti Foto R2'
-                                  : 'Replace R2 Photo'
+                                  ? 'Ganti Foto'
+                                  : 'Replace Photo'
                                 : lang === 'id'
-                                  ? 'Pilih & Kompresi Foto ke R2'
-                                  : 'Choose & Compress Photo to R2'}
+                                  ? 'Pilih & Kompresi Foto'
+                                  : 'Choose & Compress Photo'}
                           </span>
                         </button>
 
@@ -1529,7 +1554,7 @@ export function ConservationView({ lang, identity, onOpenSsoModal }: Conservatio
                         <div className="aspect-16/9 max-h-40 rounded-lg overflow-hidden bg-slate-100 dark:bg-[#1A1F29] border border-slate-200 dark:border-[#242A37]">
                           <img
                             src={r2UploadedUrl}
-                            alt="Uploaded R2 Preview"
+                            alt={lang === 'id' ? 'Pratinjau foto unggahan' : 'Uploaded photo preview'}
                             className="w-full h-full object-cover"
                           />
                         </div>

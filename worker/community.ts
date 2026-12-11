@@ -1,4 +1,5 @@
 import type { WorkerEnv } from './types';
+import { sqlPlaceholders, verifyVzBearerIdentity } from './vzAuth';
 
 export interface CommunityHelpers {
   jsonResponse: (
@@ -16,6 +17,7 @@ export interface CommunityHelpers {
 export interface ResolvedCommunityAuthor {
   actorType: 'sso' | 'guest';
   actorKey: string;
+  candidateActorKeys: string[];
   authorName: string;
   authorHandle: string;
   authorAvatar: string;
@@ -126,94 +128,6 @@ function safeTokenEquals(a: string, b: string): boolean {
   return diff === 0;
 }
 
-async function sha256Hex(value: string): Promise<string> {
-  const bytes = new TextEncoder().encode(value);
-  const digest = await crypto.subtle.digest('SHA-256', bytes);
-  return Array.from(new Uint8Array(digest))
-    .map((b) => b.toString(16).padStart(2, '0'))
-    .join('');
-}
-
-export async function verifySsoBearerProfile(
-  request: Request,
-  env: WorkerEnv
-): Promise<{
-  sub: string;
-  actorKey: string;
-  handle: string;
-  displayName: string;
-  avatarUrl: string;
-} | null> {
-  const authHeader = request.headers.get('Authorization') || '';
-  if (!authHeader.startsWith('Bearer ')) return null;
-  const token = authHeader.slice(7).trim();
-  if (token.length < 20 || token.length > 4096) return null;
-
-  const auth0Domain = (env.AUTH0_DOMAIN || 'accounts.vz.gay')
-    .trim()
-    .replace(/^https?:\/\//, '')
-    .replace(/\/+$/, '');
-  const tokenHash = await sha256Hex(token);
-  const cacheKey = `vzg:sso_user:${tokenHash.slice(0, 32)}`;
-
-  type Auth0UserInfo = {
-    sub?: string;
-    nickname?: string;
-    preferred_username?: string;
-    name?: string;
-    email?: string;
-    picture?: string;
-  };
-
-  let profile: Auth0UserInfo | null = null;
-
-  if (env.GREEN_KV) {
-    const cached = await env.GREEN_KV.get(cacheKey, 'json').catch(() => null);
-    if (cached && typeof cached === 'object') {
-      profile = cached as Auth0UserInfo;
-    }
-  }
-
-  if (!profile) {
-    try {
-      const res = await fetch(`https://${auth0Domain}/userinfo`, {
-        headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
-      });
-      if (!res.ok) return null;
-      profile = (await res.json()) as Auth0UserInfo;
-      if (env.GREEN_KV && profile?.sub) {
-        await env.GREEN_KV.put(cacheKey, JSON.stringify(profile), {
-          expirationTtl: 300,
-        }).catch(() => undefined);
-      }
-    } catch {
-      return null;
-    }
-  }
-
-  if (!profile?.sub || typeof profile.sub !== 'string') return null;
-  const cleanSub = profile.sub.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 88);
-  const actorKey = `sso_${cleanSub}`;
-  const rawHandle =
-    profile.nickname ||
-    profile.preferred_username ||
-    (profile.email ? profile.email.split('@')[0] : '') ||
-    profile.name ||
-    'vz.member';
-  const handle = normalizeHandle(rawHandle) || `vz.${cleanSub.slice(0, 8).toLowerCase()}`;
-  const displayName =
-    (typeof profile.name === 'string' && profile.name.trim().slice(0, 64)) || `@${handle}`;
-  const avatarUrl = sanitizeHttpsOnlyUrl(profile.picture) || '';
-
-  return {
-    sub: profile.sub,
-    actorKey,
-    handle,
-    displayName,
-    avatarUrl,
-  };
-}
-
 async function checkGuestRateLimit(request: Request, env: WorkerEnv, bucket: string): Promise<boolean> {
   if (!env.GREEN_KV) return true;
   const ip = request.headers.get('CF-Connecting-IP') || 'anon';
@@ -226,8 +140,8 @@ async function checkGuestRateLimit(request: Request, env: WorkerEnv, bucket: str
 }
 
 /**
- * Resolves author identity and enforces Turnstile strictly for guests.
- * Auth0 SSO users verified server-side via Bearer token are exempt from Turnstile.
+ * Resolves author identity and enforces security check strictly for guests.
+ * Akun VZ users verified server-side via JWKS Bearer token are exempt.
  */
 export async function resolveCommunityAuthor(
   request: Request,
@@ -236,28 +150,29 @@ export async function resolveCommunityAuthor(
   helpers: CommunityHelpers,
   rateBucket: string
 ): Promise<{ ok: true; author: ResolvedCommunityAuthor } | { ok: false; status: number; error: string }> {
-  const ssoProfile = await verifySsoBearerProfile(request, env);
-  if (ssoProfile) {
+  const vzProfile = await verifyVzBearerIdentity(request, env);
+  if (vzProfile) {
     return {
       ok: true,
       author: {
         actorType: 'sso',
-        actorKey: ssoProfile.actorKey,
-        authorName: ssoProfile.displayName,
-        authorHandle: ssoProfile.handle,
-        authorAvatar: ssoProfile.avatarUrl,
+        actorKey: vzProfile.actorKey,
+        candidateActorKeys: vzProfile.candidateActorKeys,
+        authorName: vzProfile.displayName,
+        authorHandle: vzProfile.handle,
+        authorAvatar: vzProfile.avatarUrl,
         turnstileExempt: true,
       },
     };
   }
 
-  // Non-SSO / Guest path: MUST pass Turnstile + KV rate limit
+  // Non-signed-in Guest path: MUST pass security verification + KV rate limit
   const allowedRate = await checkGuestRateLimit(request, env, rateBucket);
   if (!allowedRate) {
     return {
       ok: false,
       status: 429,
-      error: 'Terlalu banyak kiriman tamu dalam waktu singkat. Coba lagi beberapa menit lagi atau masuk via Auth0 SSO.',
+      error: 'Terlalu banyak kiriman tamu dalam waktu singkat. Coba lagi beberapa menit lagi atau masuk dengan Akun VZ.',
     };
   }
 
@@ -267,7 +182,7 @@ export async function resolveCommunityAuthor(
     return {
       ok: false,
       status: 403,
-      error: 'Pengguna tamu wajib menyelesaikan verifikasi Cloudflare Turnstile sebelum memposting.',
+      error: 'Pengguna tamu wajib menyelesaikan verifikasi keamanan sebelum mengirim.',
     };
   }
 
@@ -285,6 +200,7 @@ export async function resolveCommunityAuthor(
     author: {
       actorType: 'guest',
       actorKey,
+      candidateActorKeys: [actorKey],
       authorName: rawName,
       authorHandle: rawHandle,
       authorAvatar: '',
@@ -293,14 +209,15 @@ export async function resolveCommunityAuthor(
   };
 }
 
-async function awardEcoPoints(env: WorkerEnv, actorKey: string, delta: number): Promise<void> {
-  if (!env.GREEN_DB || delta <= 0) return;
+async function awardEcoPoints(env: WorkerEnv, candidateKeys: string[], delta: number): Promise<void> {
+  if (!env.GREEN_DB || delta <= 0 || candidateKeys.length === 0) return;
+  const placeholders = sqlPlaceholders(candidateKeys.length);
   await env.GREEN_DB.prepare(
     `UPDATE community_profiles
      SET eco_points = eco_points + ?, updated_at = ?
-     WHERE actor_key = ?`
+     WHERE actor_key IN (${placeholders})`
   )
-    .bind(delta, new Date().toISOString(), actorKey)
+    .bind(delta, new Date().toISOString(), ...candidateKeys)
     .run()
     .catch(() => undefined);
 }
@@ -518,13 +435,14 @@ export async function handleCommunityApiRequest(
       );
     }
 
-    // Look up author's linked passport handle if present
+    // Look up author's linked passport handle across dual-identity actor keys
     let linkedHandle = resolved.author.authorHandle;
-    if (env.GREEN_DB) {
+    if (env.GREEN_DB && resolved.author.candidateActorKeys.length > 0) {
+      const ph = sqlPlaceholders(resolved.author.candidateActorKeys.length);
       const prof = await env.GREEN_DB.prepare(
-        'SELECT handle FROM community_profiles WHERE actor_key = ?'
+        `SELECT handle FROM community_profiles WHERE actor_key IN (${ph}) LIMIT 1`
       )
-        .bind(resolved.author.actorKey)
+        .bind(...resolved.author.candidateActorKeys)
         .first<{ handle: string }>()
         .catch(() => null);
       if (prof?.handle) linkedHandle = prof.handle;
@@ -567,7 +485,7 @@ export async function handleCommunityApiRequest(
           post.createdAt
         )
         .run();
-      await awardEcoPoints(env, post.authorActorKey, 10);
+      await awardEcoPoints(env, resolved.author.candidateActorKeys, 10);
     }
 
     return jsonResponse({ ok: true, post }, 201, request, env);
@@ -633,31 +551,40 @@ export async function handleCommunityApiRequest(
   const postDelMatch = path.match(/^\/api\/community\/posts\/([a-zA-Z0-9_-]{4,64})$/);
   if (postDelMatch && method === 'DELETE') {
     const postId = postDelMatch[1];
-    const ssoProfile = await verifySsoBearerProfile(request, env);
-    const actorKey =
-      ssoProfile?.actorKey ||
-      sanitizeText(url.searchParams.get('actorKey') || request.headers.get('X-Actor-Key'), 96);
-    if (!ACTOR_KEY_REGEX.test(actorKey)) {
+    const vzProfile = await verifyVzBearerIdentity(request, env);
+    const rawActorKey = sanitizeText(
+      url.searchParams.get('actorKey') || request.headers.get('X-Actor-Key'),
+      96
+    );
+    const candidateKeys = vzProfile
+      ? vzProfile.candidateActorKeys
+      : ACTOR_KEY_REGEX.test(rawActorKey) && !rawActorKey.startsWith('sso_')
+        ? [rawActorKey]
+        : [];
+    if (candidateKeys.length === 0) {
       return jsonResponse({ error: 'Invalid actor key' }, 400, request, env);
     }
     if (env.GREEN_DB) {
+      const ph = sqlPlaceholders(candidateKeys.length);
       await env.GREEN_DB.prepare(
-        'DELETE FROM community_posts WHERE id = ? AND author_actor_key = ?'
+        `DELETE FROM community_posts WHERE id = ? AND author_actor_key IN (${ph})`
       )
-        .bind(postId, actorKey)
+        .bind(postId, ...candidateKeys)
         .run();
     }
     return jsonResponse({ ok: true, id: postId }, 200, request, env);
   }
 
-  // 3. Paspor Hijau & Link-in-Bio Profiles (3-tier visibility: private | unlisted | public)
+  // 3. Paspor Hijau & Link-in-Bio Profiles (3-tier visibility + dual-identity lookup)
   if (path === '/api/community/profiles' && method === 'GET') {
-    const ssoProfile = await verifySsoBearerProfile(request, env);
+    const vzProfile = await verifyVzBearerIdentity(request, env);
     const rawActorKey = sanitizeText(url.searchParams.get('actorKey'), 96);
-    // Only allow verified SSO actorKey OR non-SSO guest actorKey to look up own private/unlisted profile
-    const ownerActorKey =
-      ssoProfile?.actorKey ||
-      (ACTOR_KEY_REGEX.test(rawActorKey) && !rawActorKey.startsWith('sso_') ? rawActorKey : '');
+    const ownerKeys = vzProfile
+      ? vzProfile.candidateActorKeys
+      : ACTOR_KEY_REGEX.test(rawActorKey) && !rawActorKey.startsWith('sso_')
+        ? [rawActorKey]
+        : [];
+    const ownerKeySet = new Set(ownerKeys);
 
     if (!env.GREEN_DB) {
       return jsonResponse({ profiles: [], myProfile: null }, 200, request, env);
@@ -674,16 +601,18 @@ export async function handleCommunityApiRequest(
            ORDER BY eco_points DESC, updated_at DESC
            LIMIT 60`
         ).all<Record<string, unknown>>(),
-        ownerActorKey
+        ownerKeys.length > 0
           ? env.GREEN_DB.prepare(
               `SELECT handle, passport_code as passportCode, actor_key as actorKey, actor_type as actorType,
                       display_name as displayName, avatar_url as avatarUrl, role_badge as roleBadge,
                       region, bio, links_json as linksJson, eco_points as ecoPoints,
                       visibility, share_token as shareToken, created_at as createdAt, updated_at as updatedAt
                FROM community_profiles
-               WHERE actor_key = ?`
+               WHERE actor_key IN (${sqlPlaceholders(ownerKeys.length)})
+               ORDER BY CASE WHEN actor_key = ? THEN 0 ELSE 1 END, updated_at DESC
+               LIMIT 1`
             )
-              .bind(ownerActorKey)
+              .bind(...ownerKeys, ownerKeys[0])
               .first<Record<string, unknown>>()
           : Promise.resolve(null),
       ]);
@@ -702,7 +631,7 @@ export async function handleCommunityApiRequest(
         visibility: 'public' as const,
         createdAt: String(r.createdAt),
         updatedAt: String(r.updatedAt),
-        isMe: Boolean(ownerActorKey && String(r.actorKey) === ownerActorKey),
+        isMe: ownerKeySet.has(String(r.actorKey)),
       }));
 
       let myProfile: Record<string, unknown> | null = null;
@@ -713,7 +642,7 @@ export async function handleCommunityApiRequest(
           await env.GREEN_DB.prepare(
             'UPDATE community_profiles SET share_token = ? WHERE actor_key = ?'
           )
-            .bind(ensuredToken, ownerActorKey)
+            .bind(ensuredToken, String(ownRow.actorKey))
             .run()
             .catch(() => undefined);
         }
@@ -742,7 +671,7 @@ export async function handleCommunityApiRequest(
     }
   }
 
-  // Rotate Unlisted share token (owner-verified only)
+  // Rotate Unlisted share token (owner-verified only, dual-identity aware)
   if (path === '/api/community/profiles/reset-token' && method === 'POST') {
     let body: Record<string, unknown> = {};
     try {
@@ -750,13 +679,15 @@ export async function handleCommunityApiRequest(
     } catch {
       body = {};
     }
-    const ssoProfile = await verifySsoBearerProfile(request, env);
+    const vzProfile = await verifyVzBearerIdentity(request, env);
     const rawActorKey = sanitizeText(body.actorKey, 96);
-    const ownerActorKey =
-      ssoProfile?.actorKey ||
-      (ACTOR_KEY_REGEX.test(rawActorKey) && !rawActorKey.startsWith('sso_') ? rawActorKey : '');
+    const ownerKeys = vzProfile
+      ? vzProfile.candidateActorKeys
+      : ACTOR_KEY_REGEX.test(rawActorKey) && !rawActorKey.startsWith('sso_')
+        ? [rawActorKey]
+        : [];
 
-    if (!ownerActorKey) {
+    if (ownerKeys.length === 0) {
       return jsonResponse({ error: 'Identitas pemilik paspor diperlukan untuk mereset tautan.' }, 401, request, env);
     }
 
@@ -764,18 +695,19 @@ export async function handleCommunityApiRequest(
     const now = new Date().toISOString();
 
     if (env.GREEN_DB) {
+      const ph = sqlPlaceholders(ownerKeys.length);
       const existing = await env.GREEN_DB.prepare(
-        'SELECT handle FROM community_profiles WHERE actor_key = ?'
+        `SELECT handle, actor_key as actorKey FROM community_profiles WHERE actor_key IN (${ph}) LIMIT 1`
       )
-        .bind(ownerActorKey)
-        .first<{ handle: string }>();
+        .bind(...ownerKeys)
+        .first<{ handle: string; actorKey: string }>();
       if (!existing) {
         return jsonResponse({ error: 'Paspor Hijau Anda belum disimpan.' }, 404, request, env);
       }
       await env.GREEN_DB.prepare(
         'UPDATE community_profiles SET share_token = ?, updated_at = ? WHERE actor_key = ?'
       )
-        .bind(nextToken, now, ownerActorKey)
+        .bind(nextToken, now, existing.actorKey)
         .run();
     }
 
@@ -786,11 +718,14 @@ export async function handleCommunityApiRequest(
   if (profileHandleMatch && method === 'GET') {
     const handle = normalizeHandle(profileHandleMatch[1]);
     const shareKey = sanitizeText(url.searchParams.get('k'), 64);
-    const ssoProfile = await verifySsoBearerProfile(request, env);
+    const vzProfile = await verifyVzBearerIdentity(request, env);
     const rawActorKey = sanitizeText(url.searchParams.get('actorKey'), 96);
-    const callerActorKey =
-      ssoProfile?.actorKey ||
-      (ACTOR_KEY_REGEX.test(rawActorKey) && !rawActorKey.startsWith('sso_') ? rawActorKey : '');
+    const callerKeys = vzProfile
+      ? vzProfile.candidateActorKeys
+      : ACTOR_KEY_REGEX.test(rawActorKey) && !rawActorKey.startsWith('sso_')
+        ? [rawActorKey]
+        : [];
+    const callerKeySet = new Set(callerKeys);
 
     if (!env.GREEN_DB || !handle) {
       return jsonResponse({ error: 'Profile not found' }, 404, request, env);
@@ -813,7 +748,7 @@ export async function handleCommunityApiRequest(
 
       const visibility = normalizeVisibility(row.visibility, 'private');
       const storedToken = String(row.shareToken || '');
-      const isOwner = Boolean(callerActorKey && String(row.actorKey) === callerActorKey);
+      const isOwner = callerKeySet.has(String(row.actorKey));
       const hasValidUnlistedKey =
         visibility === 'unlisted' && Boolean(storedToken) && safeTokenEquals(shareKey, storedToken);
 
@@ -966,13 +901,15 @@ export async function handleCommunityApiRequest(
       );
     }
 
-    // Ensure handle is not owned by a different actor
+    const candidateKeySet = new Set(resolved.author.candidateActorKeys);
+
+    // Ensure handle is not owned by a different actor (allows user's own legacy Auth0 record)
     const ownerCheck = await env.GREEN_DB.prepare(
       'SELECT actor_key as actorKey FROM community_profiles WHERE handle = ?'
     )
       .bind(desiredHandle)
       .first<{ actorKey: string }>();
-    if (ownerCheck && ownerCheck.actorKey !== resolved.author.actorKey) {
+    if (ownerCheck && !candidateKeySet.has(ownerCheck.actorKey)) {
       return jsonResponse(
         { error: `Handle @${desiredHandle} sudah digunakan relawan lain. Pilih handle berbeda.` },
         409,
@@ -981,13 +918,18 @@ export async function handleCommunityApiRequest(
       );
     }
 
+    const ph = sqlPlaceholders(resolved.author.candidateActorKeys.length);
     const existing = await env.GREEN_DB.prepare(
-      `SELECT handle, passport_code as passportCode, eco_points as ecoPoints,
+      `SELECT actor_key as actorKey, handle, passport_code as passportCode, eco_points as ecoPoints,
               visibility, share_token as shareToken, created_at as createdAt
-       FROM community_profiles WHERE actor_key = ?`
+       FROM community_profiles
+       WHERE actor_key IN (${ph})
+       ORDER BY CASE WHEN actor_key = ? THEN 0 ELSE 1 END, updated_at DESC
+       LIMIT 1`
     )
-      .bind(resolved.author.actorKey)
+      .bind(...resolved.author.candidateActorKeys, resolved.author.actorKey)
       .first<{
+        actorKey: string;
         handle: string;
         passportCode: string;
         ecoPoints: number;
@@ -1007,12 +949,13 @@ export async function handleCommunityApiRequest(
     if (existing) {
       await env.GREEN_DB.prepare(
         `UPDATE community_profiles
-         SET handle = ?, actor_type = ?, display_name = ?, avatar_url = ?, role_badge = ?,
+         SET handle = ?, actor_key = ?, actor_type = ?, display_name = ?, avatar_url = ?, role_badge = ?,
              region = ?, bio = ?, links_json = ?, visibility = ?, share_token = ?, updated_at = ?
          WHERE actor_key = ?`
       )
         .bind(
           desiredHandle,
+          resolved.author.actorKey,
           resolved.author.actorType,
           displayName,
           resolved.author.authorAvatar,
@@ -1023,7 +966,7 @@ export async function handleCommunityApiRequest(
           visibility,
           shareToken,
           now,
-          resolved.author.actorKey
+          existing.actorKey
         )
         .run();
     } else {
@@ -1299,7 +1242,7 @@ export async function handleCommunityApiRequest(
           pin.createdAt
         )
         .run();
-      await awardEcoPoints(env, pin.authorActorKey, 15);
+      await awardEcoPoints(env, resolved.author.candidateActorKeys, 15);
     }
 
     return jsonResponse({ ok: true, pin }, 201, request, env);
@@ -1445,10 +1388,11 @@ export async function handleCommunityApiRequest(
     };
 
     if (env.GREEN_DB) {
+      const ph = sqlPlaceholders(resolved.author.candidateActorKeys.length);
       const exists = await env.GREEN_DB.prepare(
-        'SELECT id FROM community_challenge_claims WHERE challenge_id = ? AND week_key = ? AND actor_key = ?'
+        `SELECT id FROM community_challenge_claims WHERE challenge_id = ? AND week_key = ? AND actor_key IN (${ph})`
       )
-        .bind(challengeId, weekKey, claim.actorKey)
+        .bind(challengeId, weekKey, ...resolved.author.candidateActorKeys)
         .first();
       if (exists) {
         return jsonResponse(
@@ -1477,7 +1421,7 @@ export async function handleCommunityApiRequest(
           claim.createdAt
         )
         .run();
-      await awardEcoPoints(env, claim.actorKey, points);
+      await awardEcoPoints(env, resolved.author.candidateActorKeys, points);
     }
 
     return jsonResponse({ ok: true, claim }, 201, request, env);

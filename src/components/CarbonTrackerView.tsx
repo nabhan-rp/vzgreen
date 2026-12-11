@@ -35,12 +35,14 @@ import { RealTimeCarbonWidget } from './RealTimeCarbonWidget';
 interface CarbonTrackerViewProps {
   lang: Language;
   identity: GreenIdentity;
+  getAccessToken: () => Promise<string>;
   onOpenSsoModal: () => void;
 }
 
 export function CarbonTrackerView({
   lang,
   identity,
+  getAccessToken,
   onOpenSsoModal,
 }: CarbonTrackerViewProps) {
   const t = UI_COPY[lang].carbon;
@@ -93,20 +95,22 @@ export function CarbonTrackerView({
   useEffect(() => {
     let active = true;
     setLoading(true);
-    fetchCarbonLogs(identity.actorKey)
-      .then((rows) => {
+    const load = async () => {
+      try {
+        const token = identity.mode === 'sso' ? await getAccessToken() : undefined;
+        const rows = await fetchCarbonLogs(identity.actorKey, token);
         if (active) setLogs(rows);
-      })
-      .catch(() => {
+      } catch {
         if (active) setLogs([]);
-      })
-      .finally(() => {
+      } finally {
         if (active) setLoading(false);
-      });
+      }
+    };
+    void load();
     return () => {
       active = false;
     };
-  }, [identity.actorKey]);
+  }, [getAccessToken, identity.actorKey, identity.mode]);
 
   const breakdown = useMemo(() => {
     const transportKg =
@@ -226,17 +230,21 @@ export function CarbonTrackerView({
     setFeedback(null);
     setErrorMsg(null);
     try {
-      const saved = await createCarbonLog({
-        actorKey: identity.actorKey,
-        actorType: identity.mode,
-        displayName: identity.displayName,
-        logDate,
-        transportKg: breakdown.transportKg,
-        energyKg: breakdown.energyKg,
-        foodKg: breakdown.foodKg,
-        wasteKg: breakdown.wasteKg,
-        note: note.trim(),
-      });
+      const token = identity.mode === 'sso' ? await getAccessToken() : undefined;
+      const saved = await createCarbonLog(
+        {
+          actorKey: identity.actorKey,
+          actorType: identity.mode,
+          displayName: identity.displayName,
+          logDate,
+          transportKg: breakdown.transportKg,
+          energyKg: breakdown.energyKg,
+          foodKg: breakdown.foodKg,
+          wasteKg: breakdown.wasteKg,
+          note: note.trim(),
+        },
+        token
+      );
       setLogs((prev) => [saved, ...prev.filter((item) => item.id !== saved.id)]);
       setNote('');
       setFeedback(t.savedNotice);
@@ -249,7 +257,8 @@ export function CarbonTrackerView({
 
   const handleDelete = async (id: string) => {
     try {
-      await deleteCarbonLog(id, identity.actorKey);
+      const token = identity.mode === 'sso' ? await getAccessToken() : undefined;
+      await deleteCarbonLog(id, identity.actorKey, token);
       setLogs((prev) => prev.filter((item) => item.id !== id));
     } catch {
       // Ignore transient error

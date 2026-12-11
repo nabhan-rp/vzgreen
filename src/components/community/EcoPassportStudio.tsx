@@ -121,7 +121,7 @@ export function renderEcoPassportCanvas(
   ctx.fillStyle = isDark ? '#94A3B8' : '#64748B';
   ctx.font = '500 16px "JetBrains Mono", monospace';
   ctx.fillText(
-    data.actorType === 'sso' ? 'TERVERIFIKASI AUTH0 SSO' : '--GUEST · PENGGUNA TAMU',
+    data.actorType === 'sso' ? 'TERVERIFIKASI AKUN VZ' : 'PENGUNJUNG TAMU',
     W - 72,
     120
   );
@@ -160,8 +160,8 @@ export function renderEcoPassportCanvas(
 
   const handleLine =
     data.actorType === 'sso'
-      ? `@${data.handle || 'relawan'}  ·  Auth0 SSO (accounts.vz.gay)`
-      : `@${data.handle || 'tamu'}  ·  --guest · Pengguna Tamu`;
+      ? `@${data.handle || 'relawan'}  ·  Akun VZ (vz.gay)`
+      : `@${data.handle || 'tamu'}  ·  Pengunjung Tamu`;
   ctx.fillStyle = isDark ? '#34D399' : '#047857';
   ctx.font = '600 22px "JetBrains Mono", monospace';
   ctx.fillText(handleLine, infoX, 266);
@@ -223,7 +223,7 @@ export function renderEcoPassportCanvas(
     },
     {
       label: 'STATUS KEPESERTAAN',
-      value: data.actorType === 'sso' ? 'WARGA SSO' : 'TAMU (--GUEST)',
+      value: data.actorType === 'sso' ? 'ANGGOTA VZ' : 'TAMU',
     },
   ];
 
@@ -356,8 +356,8 @@ export function EcoPassportStudio({
         type: 'err',
         text:
           lang === 'id'
-            ? 'Pengguna tamu wajib menyelesaikan Cloudflare Turnstile sebelum menyimpan Paspor Hijau.'
-            : 'Guest users must complete Cloudflare Turnstile verification before saving.',
+            ? 'Selesaikan verifikasi keamanan terlebih dahulu sebelum menyimpan Paspor Hijau.'
+            : 'Please complete the security check before saving your Eco-Passport.',
       });
       return;
     }
@@ -639,8 +639,8 @@ export function EcoPassportStudio({
                           : 'Saved Status: Unlisted (Secret Link)'}
                       </span>
                     </p>
-                    <span className="font-mono text-[10px] uppercase tracking-wider text-amber-700 dark:text-amber-400">
-                      NOINDEX · HIDDEN FROM DIRECTORY
+                    <span className="text-[10px] uppercase tracking-wider text-amber-700 dark:text-amber-400">
+                      {lang === 'id' ? 'TIDAK TAMPIL DI DIREKTORI' : 'HIDDEN FROM DIRECTORY'}
                     </span>
                   </div>
 
@@ -762,15 +762,15 @@ export function EcoPassportStudio({
                 <BadgeCheck className="w-3.5 h-3.5" />
                 <span>
                   {lang === 'id'
-                    ? 'Akun Auth0 SSO terverifikasi · Simpan bebas captcha.'
-                    : 'Verified Auth0 SSO · Save without captcha.'}
+                    ? 'Akun VZ terverifikasi · Langsung simpan perubahan Anda.'
+                    : 'Verified VZ Account · Save your changes right away.'}
                 </span>
               </span>
             ) : (
               <span>
                 {lang === 'id'
-                  ? 'Mode Tamu aktif (--guest · Pengguna Tamu). Selesaikan Turnstile di bawah untuk menyimpan paspor.'
-                  : 'Guest mode active (--guest · Guest User). Complete Turnstile below to save your passport.'}
+                  ? 'Mode Tamu aktif. Selesaikan verifikasi singkat di bawah untuk menyimpan paspor.'
+                  : 'Guest mode active. Complete the quick verification below to save your passport.'}
               </span>
             )}
           </p>
@@ -996,13 +996,13 @@ export function EcoPassportStudio({
         {identity.mode !== 'sso' ? (
           <div className="pt-2 border-t border-slate-200 dark:border-[#232732] space-y-2">
             <div className="flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
-              <span>{lang === 'id' ? 'Verifikasi Tamu (--guest)' : 'Guest Verification (--guest)'}</span>
+              <span>{lang === 'id' ? 'Verifikasi Keamanan Tamu' : 'Guest Security Check'}</span>
               <button
                 type="button"
                 onClick={onOpenSsoModal}
                 className="font-medium text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
               >
-                {lang === 'id' ? 'Masuk SSO agar bebas captcha' : 'Sign in SSO to skip captcha'}
+                {lang === 'id' ? 'Masuk Akun VZ' : 'Sign in with VZ Account'}
               </button>
             </div>
             <TurnstileWidget
@@ -1017,8 +1017,8 @@ export function EcoPassportStudio({
             <ShieldCheck className="w-4 h-4 shrink-0" />
             <span>
               {lang === 'id'
-                ? 'Identitas Auth0 SSO terverifikasi — simpan Paspor Hijau bebas captcha.'
-                : 'Auth0 SSO verified — save your Eco-Passport without captcha.'}
+                ? 'Identitas Akun VZ terverifikasi — simpan Paspor Hijau kapan saja.'
+                : 'Verified VZ Account — save your Eco-Passport anytime.'}
             </span>
           </div>
         )}

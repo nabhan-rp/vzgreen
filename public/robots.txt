@@ -12,6 +12,7 @@ Allow: /llvm-full.txt
 Allow: /llvm
 Allow: /llvm-full
 Disallow: /api/
+Disallow: /internal/
 Disallow: /admin
 Disallow: /u/*?k=*
 
@@ -19,18 +20,21 @@ Disallow: /u/*?k=*
 User-agent: Googlebot
 Allow: /
 Disallow: /api/
+Disallow: /internal/
 Disallow: /admin
 Disallow: /u/*?k=*
 
 User-agent: Bingbot
 Allow: /
 Disallow: /api/
+Disallow: /internal/
 Disallow: /admin
 Disallow: /u/*?k=*
 
 User-agent: DuckDuckBot
 Allow: /
 Disallow: /api/
+Disallow: /internal/
 Disallow: /admin
 Disallow: /u/*?k=*
 
@@ -46,6 +50,7 @@ Allow: /llvm-full.txt
 Allow: /llvm
 Allow: /llvm-full
 Disallow: /api/
+Disallow: /internal/
 Disallow: /admin
 Disallow: /u/*?k=*
 
@@ -60,6 +65,7 @@ Allow: /llvm-full.txt
 Allow: /llvm
 Allow: /llvm-full
 Disallow: /api/
+Disallow: /internal/
 Disallow: /admin
 Disallow: /u/*?k=*
 
@@ -74,6 +80,7 @@ Allow: /llvm-full.txt
 Allow: /llvm
 Allow: /llvm-full
 Disallow: /api/
+Disallow: /internal/
 Disallow: /admin
 Disallow: /u/*?k=*
 
@@ -88,6 +95,7 @@ Allow: /llvm-full.txt
 Allow: /llvm
 Allow: /llvm-full
 Disallow: /api/
+Disallow: /internal/
 Disallow: /admin
 Disallow: /u/*?k=*
 
@@ -102,6 +110,7 @@ Allow: /llvm-full.txt
 Allow: /llvm
 Allow: /llvm-full
 Disallow: /api/
+Disallow: /internal/
 Disallow: /admin
 Disallow: /u/*?k=*
 
@@ -116,6 +125,7 @@ Allow: /llvm-full.txt
 Allow: /llvm
 Allow: /llvm-full
 Disallow: /api/
+Disallow: /internal/
 Disallow: /admin
 Disallow: /u/*?k=*
 
@@ -130,6 +140,7 @@ Allow: /llvm-full.txt
 Allow: /llvm
 Allow: /llvm-full
 Disallow: /api/
+Disallow: /internal/
 Disallow: /admin
 Disallow: /u/*?k=*
 
@@ -144,6 +155,7 @@ Allow: /llvm-full.txt
 Allow: /llvm
 Allow: /llvm-full
 Disallow: /api/
+Disallow: /internal/
 Disallow: /admin
 Disallow: /u/*?k=*
 
@@ -158,6 +170,7 @@ Allow: /llvm-full.txt
 Allow: /llvm
 Allow: /llvm-full
 Disallow: /api/
+Disallow: /internal/
 Disallow: /admin
 Disallow: /u/*?k=*
 
@@ -172,6 +185,7 @@ Allow: /llvm-full.txt
 Allow: /llvm
 Allow: /llvm-full
 Disallow: /api/
+Disallow: /internal/
 Disallow: /admin
 Disallow: /u/*?k=*
 
@@ -186,6 +200,7 @@ Allow: /llvm-full.txt
 Allow: /llvm
 Allow: /llvm-full
 Disallow: /api/
+Disallow: /internal/
 Disallow: /admin
 Disallow: /u/*?k=*
 
@@ -200,6 +215,7 @@ Allow: /llvm-full.txt
 Allow: /llvm
 Allow: /llvm-full
 Disallow: /api/
+Disallow: /internal/
 Disallow: /admin
 Disallow: /u/*?k=*
 
@@ -214,6 +230,7 @@ Allow: /llvm-full.txt
 Allow: /llvm
 Allow: /llvm-full
 Disallow: /api/
+Disallow: /internal/
 Disallow: /admin
 Disallow: /u/*?k=*
 

@@ -23,11 +23,12 @@ import { TurnstileWidget } from './TurnstileWidget';
 interface ActionsViewProps {
   lang: Language;
   identity: GreenIdentity;
+  getAccessToken: () => Promise<string>;
 }
 
 type ActionFilter = 'all' | GreenActionItem['category'];
 
-export function ActionsView({ lang, identity }: ActionsViewProps) {
+export function ActionsView({ lang, identity, getAccessToken }: ActionsViewProps) {
   const t = UI_COPY[lang].actions;
   const [actions, setActions] = useState<GreenActionItem[]>([]);
   const [joinedIds, setJoinedIds] = useState<string[]>([]);
@@ -67,20 +68,24 @@ export function ActionsView({ lang, identity }: ActionsViewProps) {
   useEffect(() => {
     let active = true;
     setLoading(true);
-    fetchGreenActions(identity.actorKey)
-      .then((res) => {
+    const load = async () => {
+      try {
+        const token = identity.mode === 'sso' ? await getAccessToken().catch(() => '') : undefined;
+        const res = await fetchGreenActions(identity.actorKey, token || undefined);
         if (!active) return;
         setActions(res.actions);
         setJoinedIds(res.joinedIds);
-      })
-      .catch(() => undefined)
-      .finally(() => {
+      } catch {
+        // Keep current list on transient failure
+      } finally {
         if (active) setLoading(false);
-      });
+      }
+    };
+    void load();
     return () => {
       active = false;
     };
-  }, [identity.actorKey]);
+  }, [getAccessToken, identity.actorKey, identity.mode]);
 
   const filteredActions = useMemo(() => {
     if (filter === 'all') return actions;
@@ -91,7 +96,13 @@ export function ActionsView({ lang, identity }: ActionsViewProps) {
     if (joinedIds.includes(actionId) || joiningId) return;
     setJoiningId(actionId);
     try {
-      const res = await joinGreenAction(actionId, identity.actorKey, identity.displayName);
+      const token = identity.mode === 'sso' ? await getAccessToken().catch(() => '') : undefined;
+      const res = await joinGreenAction(
+        actionId,
+        identity.actorKey,
+        identity.displayName,
+        token || undefined
+      );
       setJoinedIds((prev) => (prev.includes(actionId) ? prev : [...prev, actionId]));
       setActions((prev) =>
         prev.map((a) =>
@@ -111,25 +122,29 @@ export function ActionsView({ lang, identity }: ActionsViewProps) {
     if (!turnstileToken) {
       setFormError(
         lang === 'id'
-          ? 'Harap selesaikan verifikasi keamanan Cloudflare Turnstile terlebih dahulu.'
-          : 'Please complete the Cloudflare Turnstile verification first.'
+          ? 'Harap selesaikan verifikasi keamanan terlebih dahulu.'
+          : 'Please complete the security verification first.'
       );
       return;
     }
 
     setSubmitting(true);
     try {
-      const created = await createGreenAction({
-        title,
-        category,
-        region,
-        eventDate,
-        organizer,
-        targetVolunteers,
-        description,
-        actorKey: identity.actorKey,
-        turnstileToken,
-      });
+      const token = identity.mode === 'sso' ? await getAccessToken().catch(() => '') : undefined;
+      const created = await createGreenAction(
+        {
+          title,
+          category,
+          region,
+          eventDate,
+          organizer,
+          targetVolunteers,
+          description,
+          actorKey: identity.actorKey,
+          turnstileToken,
+        },
+        token || undefined
+      );
       setActions((prev) => [created, ...prev]);
       setJoinedIds((prev) => [...prev, created.id]);
       setTitle('');

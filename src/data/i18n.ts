@@ -25,7 +25,7 @@ export const UI_COPY = {
       themeDark: 'Gelap',
     },
     home: {
-      eyebrow: 'Ekosistem vz.gay · Berjalan di Cloudflare Workers',
+      eyebrow: 'Ekosistem vz.gay · Inisiatif Ekologi & Pelestarian Alam',
       title: 'Jaga Bumi, Pantau Emisi, dan Lindungi Seluruh Makhluk Hidup',
       subtitle:
         'VZ Green memperluas prinsip anti-kekerasan TLD .gay untuk melindungi manusia, satwa, flora, dan ekosistem. Catat jejak karbon harian, pelajari konservasi, ikuti aksi penghijauan, atau laporkan pelanggaran ekologi secara terbuka.',
@@ -39,7 +39,7 @@ export const UI_COPY = {
       },
       pillarsTitle: 'Empat Pilar Layanan VZ Green',
       pillarsSubtitle:
-        'Setiap modul dirancang ringan, dapat diakses langsung dalam mode tamu maupun tersinkron lewat SSO accounts.vz.gay.',
+        'Setiap modul dirancang ringan, dapat digunakan langsung sebagai tamu maupun tersinkronisasi lewat Akun VZ.',
       openModule: 'Buka Modul',
       pillars: [
         {
@@ -64,7 +64,7 @@ export const UI_COPY = {
           path: '/report',
           routeTag: '/report',
           title: 'Pelaporan Ekologi & Satwa',
-          desc: 'Laporkan kekejaman hewan, perdagangan satwa dilindungi, dan kerusakan alam lengkap dengan unggah bukti foto terverifikasi R2.',
+          desc: 'Laporkan kekejaman hewan, perdagangan satwa dilindungi, dan kerusakan alam lengkap dengan unggah foto bukti terverifikasi.',
         },
       ],
       spotlightTitle: 'Sorotan Konservasi & Aksi Terdekat',
@@ -116,8 +116,8 @@ export const UI_COPY = {
       emptyHistory: 'Belum ada catatan tersimpan. Hitung aktivitas hari ini lalu tekan "Simpan Catatan Hari Ini" untuk memulai tren 7 hari.',
       deleteLog: 'Hapus',
       savedNotice: 'Catatan jejak karbon tersimpan.',
-      guestSyncHint: 'Tersimpan pada sesi tamu lokal & Worker D1. Hubungkan SSO accounts.vz.gay untuk sinkronisasi lintas perangkat.',
-      ssoSyncHint: 'Tersinkron ke Cloudflare D1 atas akun SSO Anda.',
+      guestSyncHint: 'Tersimpan untuk sesi tamu di perangkat ini. Masuk dengan Akun VZ untuk sinkronisasi lintas perangkat.',
+      ssoSyncHint: 'Tersinkronisasi otomatis ke Akun VZ Anda.',
       categories: {
         transport: 'Transportasi',
         energy: 'Energi',
@@ -147,32 +147,32 @@ export const UI_COPY = {
       howToHelpLabel: 'Aksi Perlindungan Nyata',
       closeModal: 'Tutup',
       emptySearch: 'Tidak ada spesies atau ekosistem yang cocok dengan pencarian Anda.',
-      contributeButton: 'Tambah Kontribusi (SSO)',
-      articlesTitle: 'Artikel Edukasi Komunitas SSO',
+      contributeButton: 'Tambah Kontribusi',
+      articlesTitle: 'Artikel Edukasi Komunitas',
       articlesSubtitle:
-        'Catatan lapangan, panduan pelestarian habitat, dan riset ringkas yang ditulis pengguna terverifikasi accounts.vz.gay.',
+        'Catatan lapangan, panduan pelestarian habitat, dan riset ringkas yang ditulis anggota terverifikasi Akun VZ.',
       writeArticleCta: 'Tulis Artikel Baru',
-      emptyArticles: 'Belum ada artikel konservasi yang cocok. Masuk via SSO untuk menerbitkan tulisan pertama.',
+      emptyArticles: 'Belum ada artikel konservasi yang cocok. Masuk dengan Akun VZ untuk menerbitkan tulisan pertama.',
       readArticleButton: 'Baca Artikel & Diskusi',
       referenceLabel: 'Sumber Referensi',
-      composerTitle: 'Kontribusi Konservasi Komunitas (SSO)',
+      composerTitle: 'Kontribusi Konservasi Komunitas',
       composerSubtitle:
         'Terbitkan artikel edukasi konservasi atau tambahkan profil flora-fauna baru langsung ke katalog VZ Green.',
-      ssoRequiredTitle: 'Masuk dengan Auth0 SSO Diperlukan untuk Menerbitkan',
+      ssoRequiredTitle: 'Masuk dengan Akun VZ untuk Menerbitkan',
       ssoRequiredDesc:
-        'Penerbitan artikel konservasi dan penambahan profil spesies baru memerlukan identitas SSO accounts.vz.gay agar atribusi penulis jelas. Ikrar perlindungan dan komentar diskusi tetap terbuka penuh bagi tamu maupun SSO.',
-      ssoRequiredCta: 'Masuk via accounts.vz.gay',
+        'Penerbitan artikel konservasi dan penambahan profil spesies baru memerlukan Akun VZ agar nama penulis tercatat jelas. Ikrar perlindungan dan komentar diskusi tetap terbuka bagi tamu maupun anggota.',
+      ssoRequiredCta: 'Masuk dengan Akun VZ',
       tabArticle: 'Tulis Artikel Edukasi',
       tabSpecies: 'Tambah Profil Spesies',
       mediaSectionLabel: 'Pilihan Gambar / Media (Opsional)',
       mediaNone: 'Tanpa Gambar',
-      mediaUrl: 'URL HTTPS',
-      mediaR2: 'Unggah R2',
+      mediaUrl: 'Tautan Gambar',
+      mediaR2: 'Unggah Foto',
       publishArticleBtn: 'Terbitkan Artikel',
       publishSpeciesBtn: 'Tambahkan ke Katalog',
     },
     feeds: {
-      eyebrow: 'Aggregasi Real-Time · KV Cache 15 Menit · Allowlist Resmi',
+      eyebrow: 'Kabar Alam Terkini · Sumber Resmi Terverifikasi',
       title: 'Kabar Alam, Konservasi & Peringatan Resmi',
       subtitle:
         'Pembaruan langsung dari saluran resmi KSDAE/BKSDA Kementerian Kehutanan RI, BMKG, BNPB/Basarnas (ReliefWeb IDN), Mongabay, dan UNEP, dilengkapi direktori portal resmi serta kontak darurat.',
@@ -189,7 +189,7 @@ export const UI_COPY = {
       sourcesLabel: 'Status Sumber',
       readSource: 'Baca di sumber resmi',
       emptyState: 'Belum ada berita yang cocok dengan filter atau pencarian Anda.',
-      loadError: 'Sebagian atau seluruh sumber feed sedang lambat merespons.',
+      loadError: 'Sebagian atau seluruh sumber berita sedang lambat merespons.',
       fallbackHint:
         'Anda tetap dapat mengakses portal resmi instansi pemerintah RI dan jaringan konservasi melalui direktori di samping.',
       directoryTitle: 'Direktori Portal Resmi & Darurat',
@@ -197,10 +197,10 @@ export const UI_COPY = {
         'Akses langsung ke kementerian, BKSDA, tanggap bencana BNPB/Basarnas, dan otoritas konservasi global.',
       reportBoxTitle: 'Temukan Pelanggaran Satwa atau Alam?',
       reportBoxDesc:
-        'Laporkan kekejaman hewan, perdagangan satwa dilindungi, atau kerusakan habitat dengan bukti foto terkompresi R2.',
+        'Laporkan kekejaman hewan, perdagangan satwa dilindungi, atau kerusakan habitat lengkap dengan lampiran foto bukti.',
       reportBoxCta: 'Buka Kanal Pelaporan',
       cacheNotice:
-        'Seluruh feed diambil di sisi server Worker dari daftar domain resmi (anti-SSRF) dan disimpan sementara di Cloudflare KV selama 15 menit.',
+        'Seluruh kabar diambil dari daftar sumber resmi lembaga lingkungan dan diperbarui secara berkala setiap 15 menit.',
     },
     actions: {
       title: 'Komunitas Pegiat & Aksi Hijau',
@@ -219,7 +219,7 @@ export const UI_COPY = {
       joinedButton: 'Terdaftar sebagai Relawan',
       joining: 'Mendaftarkan...',
       formTitle: 'Ajukan Inisiatif Aksi Hijau Komunitas',
-      formSubtitle: 'Aksi baru akan tampil terbuka setelah melewati verifikasi keamanan Cloudflare Turnstile.',
+      formSubtitle: 'Aksi baru akan tampil terbuka di direktori komunitas setelah verifikasi keamanan selesai.',
       fieldTitle: 'Nama Kegiatan / Proyek',
       fieldCategory: 'Kategori Aksi',
       fieldRegion: 'Wilayah / Kota (atau Daring)',
@@ -260,9 +260,9 @@ export const UI_COPY = {
       descPlaceholder:
         'Jelaskan waktu kejadian, kondisi satwa/ekosistem, pihak terkait bila diketahui, dan dampak yang diamati (minimal 20 karakter)...',
       evidenceLabel:
-        'Unggah Bukti Foto ke Cloudflare R2 (Opsional, maks. 3 foto · Kompresi WebP HQ / Standar / AVIF / JPEG XL ≤ 5 MB)',
-      evidenceUploadCta: 'Pilih & Kompresi Foto',
-      uploadingPhoto: 'Mengompresi & Mengunggah ke R2...',
+        'Unggah Foto Bukti (Opsional, maks. 3 foto · kompresi otomatis ≤ 5 MB)',
+      evidenceUploadCta: 'Pilih & Optimalkan Foto',
+      uploadingPhoto: 'Mengoptimalkan & Mengunggah Foto...',
       removePhoto: 'Hapus',
       anonymousLabel: 'Kirim secara anonim (identitas pelapor tidak disimpan)',
       contactLabel: 'Email / Kontak Pelapor (Opsional jika tidak anonim)',
@@ -296,41 +296,41 @@ export const UI_COPY = {
         'Belum ada laporan terverifikasi yang dipublikasikan ke ringkasan publik saat ini.',
     },
     charter: {
-      title: 'Piagam Perlindungan Seluruh Makhluk Hidup & Arsitektur Workers',
+      title: 'Piagam Perlindungan Seluruh Makhluk Hidup & Transparansi Data',
       subtitle:
-        'Landasan kebijakan perluasan standar anti-kekerasan TLD .gay di VZ Green serta rincian transparansi pengelolaan data di Cloudflare Workers.',
+        'Landasan kebijakan perluasan standar anti-kekerasan TLD .gay di VZ Green serta prinsip privasi dan perlindungan data pengguna.',
       backReport: 'Buka Pusat Pelaporan',
       openVzLegal: 'Lihat Legal Utama vz.gay',
     },
     ssoModal: {
-      title: 'Identitas VZ Green · SSO & Mode Tamu',
+      title: 'Akun VZ & Mode Tamu',
       subtitle:
-        'Masuk langsung lewat accounts.vz.gay untuk menyinkronkan catatan jejak karbon lintas perangkat, atau tetap gunakan mode tamu lokal untuk pelaporan anonim dan unggah bukti R2 tanpa login.',
-      connectedAs: 'Terhubung via Auth0 SSO (accounts.vz.gay)',
-      guestModeActive: 'Mode Tamu Lokal Aktif',
-      checkingSession: 'Memeriksa sesi SSO accounts.vz.gay...',
-      ssoSectionTitle: 'Akun Ekosistem VZ (Auth0 SSO)',
+        'Masuk dengan Akun VZ untuk menyinkronkan catatan jejak karbon dan ikrar konservasi lintas perangkat, atau lanjutkan sebagai tamu tanpa masuk.',
+      connectedAs: 'Masuk sebagai Anggota Akun VZ',
+      guestModeActive: 'Mode Tamu Aktif',
+      checkingSession: 'Memeriksa sesi Akun VZ...',
+      ssoSectionTitle: 'Akun Ekosistem VZ',
       ssoDirectNote:
-        'Autentikasi langsung dari green.vz.gay ke accounts.vz.gay. Pengelolaan profil & keamanan akun tersedia di myaccount.vz.gay.',
-      loginAuth0Button: 'Masuk via accounts.vz.gay',
+        'Masuk aman melalui accounts.vz.gay. Pengelolaan profil, ringkasan layanan, dan keamanan akun tersedia di myaccount.vz.gay.',
+      loginAuth0Button: 'Masuk Akun VZ',
       signupAuth0Button: 'Daftar Akun VZ',
-      openMyAccount: 'Kelola di myaccount.vz.gay',
-      signOutButton: 'Keluar dari SSO',
-      guestSectionTitle: 'Nama Alias Tamu Lokal (localStorage)',
+      openMyAccount: 'Buka Profil di myaccount.vz.gay',
+      signOutButton: 'Keluar dari Akun VZ',
+      guestSectionTitle: 'Nama Panggilan Tamu di Perangkat Ini',
       guestSectionDesc:
-        'Opsional — atur nama panggilan lokal tanpa SSO untuk ikrar konservasi, aksi hijau, atau pelaporan non-anonim. Pelaporan anonim & unggah foto R2 tetap terbuka penuh.',
-      guestAliasLabel: 'Nama / Username Tamu (tersimpan di browser ini)',
+        'Opsional — atur nama panggilan tanpa membuat akun untuk ikrar konservasi, aksi hijau, atau pelaporan non-anonim. Pelaporan anonim tetap terbuka penuh.',
+      guestAliasLabel: 'Nama Panggilan Tamu (tersimpan di perangkat ini)',
       guestAliasPlaceholder: 'misal: relawan.hijau atau penjaga.hutan',
-      saveGuestButton: 'Simpan Alias Lokal',
-      clearGuestButton: 'Hapus Alias',
-      guestSavedNotice: 'Nama alias tamu lokal disimpan di browser ini.',
-      guestClearedNotice: 'Nama alias lokal dihapus. Kembali ke identitas Guest standar.',
+      saveGuestButton: 'Simpan Nama Panggilan',
+      clearGuestButton: 'Hapus Nama',
+      guestSavedNotice: 'Nama panggilan tamu disimpan di perangkat ini.',
+      guestClearedNotice: 'Nama panggilan dihapus. Kembali ke identitas Tamu standar.',
       close: 'Tutup',
     },
     footer: {
       rights: '© 2026 PT Galeri Langkah Bahagia Yuwana (galbay).',
       umbrellaNote:
-        'VZ Green (green.vz.gay) adalah bagian resmi ekosistem vz.gay · Berjalan di Cloudflare Workers (D1 · KV · R2).',
+        'VZ Green (green.vz.gay) adalah bagian resmi ekosistem vz.gay untuk edukasi lingkungan, jejak karbon, dan pelestarian alam.',
       portalLink: 'vz.gay',
       communityLink: 'Komunitas',
       feedsLink: 'Kabar Alam',
@@ -349,7 +349,7 @@ export const UI_COPY = {
     admin: {
       title: 'Panel Moderasi Tim VZ Green',
       subtitle:
-        'Tinjau laporan masuk ekologi & satwa (termasuk foto bukti R2), perbarui status & catatan publik, moderasi konten komunitas, serta uji webhook notifikasi.',
+        'Tinjau laporan masuk ekologi & satwa beserta foto bukti, perbarui status & catatan publik, moderasi konten komunitas, serta uji notifikasi tim.',
     },
   },
   en: {
@@ -376,7 +376,7 @@ export const UI_COPY = {
       themeDark: 'Dark',
     },
     home: {
-      eyebrow: 'vz.gay Ecosystem · Powered by Cloudflare Workers',
+      eyebrow: 'vz.gay Ecosystem · Environmental & Nature Conservation Hub',
       title: 'Protect Nature, Track Carbon, and Defend All Living Beings',
       subtitle:
         'VZ Green expands the foundational .gay TLD non-violence standard to safeguard humans, wildlife, flora, and ecosystems. Log daily emissions, explore conservation guides, join green actions, or file verified ecological reports.',
@@ -390,7 +390,7 @@ export const UI_COPY = {
       },
       pillarsTitle: 'Four Core Pillars of VZ Green',
       pillarsSubtitle:
-        'Every module runs fast at the edge, usable immediately in guest mode or synced seamlessly via accounts.vz.gay SSO.',
+        'Every module is lightweight and ready to use right away as a guest or synced with your VZ Account.',
       openModule: 'Open Module',
       pillars: [
         {
@@ -415,7 +415,7 @@ export const UI_COPY = {
           path: '/report',
           routeTag: '/report',
           title: 'Ecological & Wildlife Reporting',
-          desc: 'Report animal cruelty, illegal wildlife trade, and environmental damage with secure R2 photo evidence uploads and ticket tracking.',
+          desc: 'Report animal cruelty, illegal wildlife trade, and environmental damage with secure photo evidence uploads and ticket tracking.',
         },
       ],
       spotlightTitle: 'Featured Conservation & Upcoming Actions',
@@ -467,8 +467,8 @@ export const UI_COPY = {
       emptyHistory: 'No entries logged yet. Adjust today’s activities and click "Save Today’s Entry" to start your 7-day trend.',
       deleteLog: 'Delete',
       savedNotice: 'Daily carbon log saved.',
-      guestSyncHint: 'Stored with your local guest session & Worker D1. Link accounts.vz.gay SSO for cross-device sync.',
-      ssoSyncHint: 'Synced to Cloudflare D1 under your VZ SSO identity.',
+      guestSyncHint: 'Saved for your guest session on this device. Sign in with your VZ Account for cross-device sync.',
+      ssoSyncHint: 'Automatically synced to your VZ Account.',
       categories: {
         transport: 'Transport',
         energy: 'Energy',
@@ -498,32 +498,32 @@ export const UI_COPY = {
       howToHelpLabel: 'Practical Conservation Steps',
       closeModal: 'Close',
       emptySearch: 'No species or ecosystem matched your current search filter.',
-      contributeButton: 'Add Contribution (SSO)',
-      articlesTitle: 'SSO Community Conservation Articles',
+      contributeButton: 'Add Contribution',
+      articlesTitle: 'Community Conservation Articles',
       articlesSubtitle:
-        'Field notes, habitat protection guides, and concise conservation briefs published by verified accounts.vz.gay members.',
+        'Field notes, habitat protection guides, and concise conservation briefs published by verified VZ Account members.',
       writeArticleCta: 'Write New Article',
-      emptyArticles: 'No conservation articles matched yet. Sign in with SSO to publish the first article.',
+      emptyArticles: 'No conservation articles matched yet. Sign in with your VZ Account to publish the first article.',
       readArticleButton: 'Read Article & Discussion',
       referenceLabel: 'Reference',
-      composerTitle: 'Community Conservation Contribution (SSO)',
+      composerTitle: 'Community Conservation Contribution',
       composerSubtitle:
         'Publish a conservation literacy article or add a new protected species profile directly into the VZ Green catalog.',
-      ssoRequiredTitle: 'Auth0 SSO Sign-In Required to Publish',
+      ssoRequiredTitle: 'Sign In with VZ Account to Publish',
       ssoRequiredDesc:
-        'Publishing conservation articles and new species profiles requires accounts.vz.gay SSO so authorship stays verified. Protection pledges and threaded discussions remain open to both guests and SSO accounts.',
-      ssoRequiredCta: 'Sign In via accounts.vz.gay',
+        'Publishing conservation articles and new species profiles requires a VZ Account so authorship stays verified. Protection pledges and discussions remain open to both guests and members.',
+      ssoRequiredCta: 'Sign In with VZ Account',
       tabArticle: 'Write Literacy Article',
       tabSpecies: 'Add Species Profile',
       mediaSectionLabel: 'Image / Media Option (Optional)',
       mediaNone: 'No Image',
-      mediaUrl: 'HTTPS URL',
-      mediaR2: 'R2 Upload',
+      mediaUrl: 'Image Link',
+      mediaR2: 'Upload Photo',
       publishArticleBtn: 'Publish Article',
       publishSpeciesBtn: 'Add to Catalog',
     },
     feeds: {
-      eyebrow: 'Real-Time Edge Feed · 15-Min KV Cache · Strict Official Allowlist',
+      eyebrow: 'Live Nature Dispatches · Verified Official Sources',
       title: 'Nature Dispatches, Conservation & Official Alerts',
       subtitle:
         'Live headlines aggregated from KSDAE/BKSDA Ministry of Forestry RI, BMKG seismic updates, BNPB/Basarnas (ReliefWeb IDN), Mongabay, and UNEP, paired with an official portal & hotline directory.',
@@ -540,7 +540,7 @@ export const UI_COPY = {
       sourcesLabel: 'Source Status',
       readSource: 'Read at official source',
       emptyState: 'No dispatches matched your current filter or search query.',
-      loadError: 'Some or all upstream feeds are temporarily slow to respond.',
+      loadError: 'Some or all news sources are temporarily slow to respond.',
       fallbackHint:
         'You can still open official Indonesian agencies and global conservation portals directly via the directory panel.',
       directoryTitle: 'Official Portals & Emergency Hotlines',
@@ -548,10 +548,10 @@ export const UI_COPY = {
         'Direct links to Indonesian forestry/environment ministries, BKSDA, BNPB/Basarnas rescue hotlines, and global bodies.',
       reportBoxTitle: 'Spotted Wildlife Cruelty or Ecological Harm?',
       reportBoxDesc:
-        'File a verified ecological report with auto-compressed R2 photo evidence—open to guests and SSO users.',
+        'File a verified ecological report with photo evidence—open to guests and VZ Account members.',
       reportBoxCta: 'Open Reporting Channel',
       cacheNotice:
-        'All feeds are fetched server-side on Cloudflare Workers from a strict allowlist (anti-SSRF) and cached in Cloudflare KV for 15 minutes.',
+        'All dispatches are retrieved from verified official environmental institutions and refreshed every 15 minutes.',
     },
     actions: {
       title: 'Environmental Activist & Green Actions Hub',
@@ -570,7 +570,7 @@ export const UI_COPY = {
       joinedButton: 'Joined as Volunteer',
       joining: 'Joining...',
       formTitle: 'Propose a Community Green Initiative',
-      formSubtitle: 'New initiatives publish publicly after passing Cloudflare Turnstile verification.',
+      formSubtitle: 'New initiatives publish publicly after completing the quick security check.',
       fieldTitle: 'Initiative / Project Title',
       fieldCategory: 'Action Category',
       fieldRegion: 'Region / City (or Online)',
@@ -611,9 +611,9 @@ export const UI_COPY = {
       descPlaceholder:
         'Describe when it happened, affected animals or ecosystem, observed actors if known, and ecological impact (min. 20 characters)...',
       evidenceLabel:
-        'Upload Photo Evidence to Cloudflare R2 (Optional, up to 3 photos · WebP HQ / Standard / AVIF / JPEG XL ≤ 5 MB)',
-      evidenceUploadCta: 'Choose & Compress Photo',
-      uploadingPhoto: 'Compressing & Uploading to R2...',
+        'Upload Photo Evidence (Optional, up to 3 photos · auto-optimized ≤ 5 MB)',
+      evidenceUploadCta: 'Choose & Optimize Photo',
+      uploadingPhoto: 'Optimizing & Uploading Photo...',
       removePhoto: 'Remove',
       anonymousLabel: 'Submit anonymously (reporter contact will not be stored)',
       contactLabel: 'Reporter Email / Contact (Optional unless follow-up desired)',
@@ -625,7 +625,7 @@ export const UI_COPY = {
       copyRef: 'Copy Reference',
       copiedRef: 'Copied',
       trackerTitle: 'Track Report Status',
-      trackerSubtitle: 'Enter a report reference code (VZG-2026-XXXXXX) to view review progress without exposing reporter PII.',
+      trackerSubtitle: 'Enter a report reference code (VZG-2026-XXXXXX) to view review progress without exposing personal details.',
       trackerPlaceholder: 'Example: VZG-2026-AB12CD',
       trackerButton: 'Check Status',
       trackerNotFound: 'Reference code not found. Verify the VZG-YYYY-XXXXXX format and try again.',
@@ -642,46 +642,46 @@ export const UI_COPY = {
       moderatorNoteLabel: 'Public Moderator Update',
       publicDigestTitle: 'Public Verified Reports Digest (Anonymous)',
       publicDigestSubtitle:
-        'Transparent status ledger of verified ecological & wildlife incidents handled by the VZ Green team. Reporter PII and private contact details are strictly excluded.',
+        'Transparent status ledger of verified ecological & wildlife incidents handled by the VZ Green team. Personal contact details are strictly excluded.',
       publicDigestEmpty:
         'No verified reports have been published to the public anonymous digest yet.',
     },
     charter: {
-      title: 'All-Beings Protection Charter & Workers Architecture',
+      title: 'All-Beings Protection Charter & Data Transparency',
       subtitle:
-        'How VZ Green expands the .gay TLD non-violence standard across species, paired with transparent Cloudflare Workers data minimization.',
+        'How VZ Green expands the .gay TLD non-violence standard across species, paired with transparent privacy-first data stewardship.',
       backReport: 'Open Reporting Center',
       openVzLegal: 'View vz.gay Main Legal',
     },
     ssoModal: {
-      title: 'VZ Green Identity · SSO & Guest Mode',
+      title: 'VZ Account & Guest Mode',
       subtitle:
-        'Sign in directly via accounts.vz.gay to sync carbon logs across devices, or stay in local guest mode for anonymous reporting and R2 evidence uploads without signing in.',
-      connectedAs: 'Signed in via Auth0 SSO (accounts.vz.gay)',
-      guestModeActive: 'Local Guest Mode Active',
-      checkingSession: 'Checking accounts.vz.gay SSO session...',
-      ssoSectionTitle: 'VZ Ecosystem Account (Auth0 SSO)',
+        'Sign in with your VZ Account to sync carbon logs and conservation pledges across devices, or stay in guest mode without signing in.',
+      connectedAs: 'Signed in as VZ Account Member',
+      guestModeActive: 'Guest Mode Active',
+      checkingSession: 'Checking VZ Account session...',
+      ssoSectionTitle: 'VZ Ecosystem Account',
       ssoDirectNote:
-        'Authenticates directly from green.vz.gay to accounts.vz.gay. Manage your ecosystem profile and security settings at myaccount.vz.gay.',
-      loginAuth0Button: 'Sign In via accounts.vz.gay',
+        'Secure sign-in through accounts.vz.gay. Manage your profile, activity summary, and account security at myaccount.vz.gay.',
+      loginAuth0Button: 'Sign In with VZ Account',
       signupAuth0Button: 'Create VZ Account',
-      openMyAccount: 'Manage at myaccount.vz.gay',
-      signOutButton: 'Sign Out of SSO',
-      guestSectionTitle: 'Local Guest Alias (localStorage)',
+      openMyAccount: 'Open Profile at myaccount.vz.gay',
+      signOutButton: 'Sign Out',
+      guestSectionTitle: 'Guest Display Name on This Device',
       guestSectionDesc:
-        'Optional — set a local display name without SSO for conservation pledges, green actions, or non-anonymous submissions. Anonymous reports & R2 photo uploads always remain open.',
-      guestAliasLabel: 'Guest Name / Username (stored in this browser)',
+        'Optional — set a local display name without creating an account for conservation pledges, green actions, or non-anonymous submissions. Anonymous reports remain always open.',
+      guestAliasLabel: 'Guest Name (saved on this device)',
       guestAliasPlaceholder: 'e.g. forest.keeper or green.volunteer',
-      saveGuestButton: 'Save Local Alias',
-      clearGuestButton: 'Clear Alias',
-      guestSavedNotice: 'Local guest alias saved in this browser.',
-      guestClearedNotice: 'Local alias cleared. Using default Guest identity.',
+      saveGuestButton: 'Save Display Name',
+      clearGuestButton: 'Clear Name',
+      guestSavedNotice: 'Guest display name saved on this device.',
+      guestClearedNotice: 'Display name cleared. Using default Guest identity.',
       close: 'Close',
     },
     footer: {
       rights: '© 2026 PT Galeri Langkah Bahagia Yuwana (galbay).',
       umbrellaNote:
-        'VZ Green (green.vz.gay) is part of the vz.gay ecosystem · Deployed on Cloudflare Workers (D1 · KV · R2).',
+        'VZ Green (green.vz.gay) is part of the vz.gay ecosystem for environmental literacy, carbon tracking, and nature conservation.',
       portalLink: 'vz.gay',
       communityLink: 'Community',
       feedsLink: 'Eco Feeds',
@@ -700,7 +700,7 @@ export const UI_COPY = {
     admin: {
       title: 'VZ Green Team Moderation Panel',
       subtitle:
-        'Review incoming ecological & wildlife reports (with R2 photo evidence), update status & public notes, moderate community posts, and test outbound webhooks.',
+        'Review incoming ecological & wildlife reports with photo evidence, update status & public notes, moderate community posts, and test team alerts.',
     },
   },
 } as const;

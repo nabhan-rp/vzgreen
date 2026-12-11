@@ -115,10 +115,10 @@ export function SsoModal({
       const res = await onMigrateGuestCarbon();
       setMigrationNotice(
         lang === 'id'
-          ? `${res.imported} catatan karbon tamu berhasil diimpor ke akun SSO${
+          ? `${res.imported} catatan karbon tamu berhasil digabungkan ke Akun VZ${
               res.skipped > 0 ? ` (${res.skipped} duplikat dilewati)` : ''
             }.`
-          : `${res.imported} guest carbon logs imported to your SSO account${
+          : `${res.imported} guest carbon logs merged into your VZ Account${
               res.skipped > 0 ? ` (${res.skipped} duplicates skipped)` : ''
             }.`
       );
@@ -183,7 +183,7 @@ export function SsoModal({
                   <span>{identity.mode === 'sso' ? t.connectedAs : t.guestModeActive}</span>
                 </span>
                 <span className="font-mono text-[10px] text-slate-400 dark:text-slate-500">
-                  {identity.auth0Domain}
+                  {identity.accountsDomain}
                 </span>
               </div>
 
@@ -220,8 +220,8 @@ export function SsoModal({
                   <BadgeCheck className="w-3.5 h-3.5 shrink-0" />
                   <span>
                     {lang === 'id'
-                      ? 'Sesi terverifikasi · Sinkron lintas perangkat & posting komunitas bebas captcha.'
-                      : 'Verified session · Cross-device sync & captcha-free community posting.'}
+                      ? 'Akun terverifikasi · Sinkron lintas perangkat & kirim kiriman komunitas lebih cepat.'
+                      : 'Verified account · Cross-device sync & faster community posting.'}
                   </span>
                 </p>
               )}
@@ -258,7 +258,7 @@ export function SsoModal({
           </div>
         )}
 
-        {/* Guest-to-SSO Local Carbon Log Continuity Card */}
+        {/* Guest-to-Account Local Carbon Log Continuity Card */}
         {identity.mode === 'sso' && identity.pendingGuestCarbonCount > 0 && onMigrateGuestCarbon && (
           <div className="p-3.5 rounded-lg bg-emerald-50/75 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/25 space-y-2.5 text-xs">
             <div className="space-y-0.5">
@@ -269,8 +269,8 @@ export function SsoModal({
               </p>
               <p className="text-emerald-800/80 dark:text-emerald-300/80 leading-relaxed">
                 {lang === 'id'
-                  ? 'Gabungkan riwayat karbon lokal Anda ke akun Auth0 SSO agar tersinkronisasi di semua perangkat.'
-                  : 'Merge your local guest carbon history into your Auth0 SSO account for cross-device sync.'}
+                  ? 'Gabungkan riwayat karbon perangkat ini ke Akun VZ Anda agar selalu tersinkronisasi.'
+                  : 'Merge your device carbon history into your VZ Account for cross-device sync.'}
               </p>
             </div>
             <button
@@ -287,11 +287,11 @@ export function SsoModal({
               <span>
                 {busyAction === 'migrate'
                   ? lang === 'id'
-                    ? 'Mengimpor catatan...'
-                    : 'Importing logs...'
+                    ? 'Menggabungkan catatan...'
+                    : 'Merging logs...'
                   : lang === 'id'
-                    ? 'Impor Catatan Tamu ke Akun SSO'
-                    : 'Import Guest Logs to SSO'}
+                    ? 'Gabungkan ke Akun VZ'
+                    : 'Merge into VZ Account'}
               </span>
             </button>
           </div>

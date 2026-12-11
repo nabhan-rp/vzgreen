@@ -97,8 +97,8 @@ export function CommunityChallengesPanel({
     if (identity.mode === 'guest' && !turnstileToken) {
       setErrorMsg(
         lang === 'id'
-          ? 'Tamu wajib menyelesaikan Cloudflare Turnstile sebelum klaim poin tantangan.'
-          : 'Guests must complete Cloudflare Turnstile before claiming challenge points.'
+          ? 'Selesaikan verifikasi keamanan terlebih dahulu sebelum mengklaim poin.'
+          : 'Please complete the security check before claiming points.'
       );
       return;
     }
@@ -267,8 +267,8 @@ export function CommunityChallengesPanel({
                           <ShieldCheck className="w-3.5 h-3.5" />
                           <span>
                             {lang === 'id'
-                              ? 'Akun VZ SSO · Langsung klaim tanpa captcha.'
-                              : 'VZ SSO account · Claim directly without captcha.'}
+                              ? 'Akun VZ terverifikasi · Langsung klaim poin.'
+                              : 'Verified VZ Account · Claim points directly.'}
                           </span>
                         </div>
                       ) : (
@@ -276,8 +276,8 @@ export function CommunityChallengesPanel({
                           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
                             <span>
                               {identity.guestAlias.trim() || 'Tamu Hijau'}{' '}
-                              <span className="font-mono text-amber-700 dark:text-amber-400">
-                                --guest · {lang === 'id' ? 'Pengguna Tamu' : 'Guest'}
+                              <span className="text-amber-700 dark:text-amber-400">
+                                ({lang === 'id' ? 'Tamu' : 'Guest'})
                               </span>
                             </span>
                             <button
@@ -285,7 +285,7 @@ export function CommunityChallengesPanel({
                               onClick={onOpenSsoModal}
                               className="text-emerald-700 dark:text-emerald-400 hover:underline font-medium cursor-pointer"
                             >
-                              {lang === 'id' ? 'Masuk SSO (bebas captcha)' : 'Sign in SSO (no captcha)'}
+                              {lang === 'id' ? 'Masuk Akun VZ' : 'Sign in with VZ Account'}
                             </button>
                           </div>
                           <TurnstileWidget
@@ -353,8 +353,8 @@ export function CommunityChallengesPanel({
                             <span>Akun VZ</span>
                           </span>
                         ) : (
-                          <span className="font-mono text-[11px] text-amber-700 dark:text-amber-400">
-                            --guest · {lang === 'id' ? 'Pengguna Tamu' : 'Guest'}
+                          <span className="text-[11px] text-amber-700 dark:text-amber-400">
+                            {lang === 'id' ? 'Tamu' : 'Guest'}
                           </span>
                         )}
                       </div>
@@ -429,8 +429,8 @@ export function CommunityChallengesPanel({
                       {entry.actorType === 'sso' ? (
                         <BadgeCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                       ) : (
-                        <span className="font-mono text-[10px] text-amber-700 dark:text-amber-400 shrink-0">
-                          --guest
+                        <span className="text-[10px] text-amber-700 dark:text-amber-400 shrink-0">
+                          {lang === 'id' ? 'Tamu' : 'Guest'}
                         </span>
                       )}
                     </div>

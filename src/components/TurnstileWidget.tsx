@@ -159,13 +159,13 @@ export function TurnstileWidget({
           <div>
             <div className="text-xs sm:text-sm font-medium text-slate-900 dark:text-white">
               {lang === 'id'
-                ? 'Verifikasi Manusia (Cloudflare Turnstile · Mode Pratinjau)'
-                : 'Human Verification (Cloudflare Turnstile · Preview Mode)'}
+                ? 'Verifikasi Keamanan'
+                : 'Security Verification'}
             </div>
             <div className="text-xs text-slate-500 dark:text-slate-400">
               {lang === 'id'
-                ? 'Widget Turnstile penuh aktif otomatis pada domain green.vz.gay.'
-                : 'Full Turnstile challenge activates automatically on green.vz.gay.'}
+                ? 'Centang kotak ini untuk memastikan Anda bukan bot.'
+                : 'Check this box to confirm you are human.'}
             </div>
           </div>
         </button>
@@ -182,8 +182,8 @@ export function TurnstileWidget({
           <RefreshCw className="w-3.5 h-3.5 animate-spin" />
           <span>
             {lang === 'id'
-              ? 'Memuat verifikasi Cloudflare Turnstile...'
-              : 'Loading Cloudflare Turnstile verification...'}
+              ? 'Memuat verifikasi keamanan...'
+              : 'Loading security verification...'}
           </span>
         </div>
       )}

@@ -10,13 +10,13 @@ routes = [
   { pattern = "green.vz.gay/*", zone_name = "vz.gay" }
 ]
 
-# Cloudflare Workers Static Assets (menggantikan Cloudflare Pages)
-# Seluruh rute /api/* dijalankan terlebih dahulu oleh Worker, sisanya disajikan sebagai SPA dari dist/
+# Cloudflare Workers Static Assets
+# Seluruh rute /api/* dan /internal/* dijalankan terlebih dahulu oleh Worker, sisanya disajikan sebagai SPA dari dist/
 [assets]
 directory = "dist"
 binding = "ASSETS"
 not_found_handling = "single-page-application"
-run_worker_first = ["/api/*"]
+run_worker_first = ["/api/*", "/internal/*"]
 
 [observability.logs]
 enabled = true
@@ -35,14 +35,14 @@ enabled = true
 [vars]
 APP_DOMAIN = "green.vz.gay"
 PORTAL_URL = "https://vz.gay"
-AUTH0_DOMAIN = "accounts.vz.gay"
+VZ_ACCOUNTS_ISSUER = "https://accounts.vz.gay"
 ACCOUNT_DASHBOARD_URL = "https://myaccount.vz.gay"
 SUPPORT_URL = "https://support.vz.gay"
 SPONSOR_DOMAIN = "jajanserver.com"
-ALLOWED_ORIGINS = "https://green.vz.gay,https://vz.gay"
+ALLOWED_ORIGINS = "https://green.vz.gay,https://vz.gay,https://myaccount.vz.gay"
 ALLOW_WORKERS_DEV_DIRECT = "false"
-VITE_AUTH0_DOMAIN = "accounts.vz.gay"
-VITE_AUTH0_CLIENT_ID = "PqjsixbM2v5m1x9BWakveyXx8GuXj0Im"
+VITE_VZ_ACCOUNTS_URL = "https://accounts.vz.gay"
+VITE_VZ_OIDC_CLIENT_ID = "vzgreen"
 VITE_ACCOUNT_PORTAL_URL = "https://myaccount.vz.gay"
 VITE_SUPPORT_TURNSTILE_SITE_KEY = "0x4AAAAAAGWaOorjmzmCqhEP"
 
@@ -50,11 +50,15 @@ VITE_SUPPORT_TURNSTILE_SITE_KEY = "0x4AAAAAAGWaOorjmzmCqhEP"
 # Binding Cloudflare Workers untuk VZ Green (Worker: vzgreen · D1 + KV + R2)
 # 1. Migrasi skema D1:
 #    npx wrangler d1 execute vz_green_db --remote --file=./cloudflare/schema.sql
-# 2. Simpan secret Turnstile di Cloudflare Dashboard / CLI (JANGAN taruh di wrangler.toml):
+# 2. Simpan secret di Cloudflare Dashboard / CLI (JANGAN taruh di wrangler.toml):
 #    npx wrangler secret put TURNSTILE_SECRET_KEY
-# 3. Pengaturan Cloudflare Workers Builds (GitHub):
-#    - Build command  : npm run build
-#    - Deploy command : npx wrangler deploy
+#    npx wrangler secret put INTERNAL_RPC_SECRET
+#    npx wrangler secret put ADMIN_EMAILS
+#    npx wrangler secret put REPORT_WEBHOOK_URL
+# 3. Opsional Service Binding ke Worker Akun VZ (aktifkan setelah vzaccounts ter-deploy):
+#    [[services]]
+#    binding = "VZACCOUNTS"
+#    service = "vzaccounts"
 # ==============================================================================
 
 [[d1_databases]]
