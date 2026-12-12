@@ -1,9 +1,12 @@
 /**
  * Lightweight, zero-dependency OIDC PKCE (S256) browser client for Akun VZ (https://accounts.vz.gay).
- * - Uses Web Crypto API (SHA-256) for S256 PKCE code challenges.
+ * - Matches the registered `vzgreen` first-party public client in vzaccounts:
+ *   redirect_uri: https://green.vz.gay/auth/callback, scopes: openid profile email, PKCE S256.
  * - Stores ONLY the short-lived redirect transaction (state, codeVerifier, nonce, returnTo) in sessionStorage
  *   and deletes it immediately upon callback.
- * - Access tokens, refresh tokens, and ID tokens are held strictly in JS memory (never localStorage/sessionStorage).
+ * - Tokens are exchanged through same-origin /api/auth/exchange (Worker VZACCOUNTS Service Binding),
+ *   persisted across reloads exclusively in an AES-256-GCM sealed HttpOnly cookie (never localStorage/sessionStorage),
+ *   and kept in JS memory during the active page lifecycle.
  */
 
 export interface VzOidcUser {
@@ -46,6 +49,22 @@ interface TokenResponsePayload {
   error_description?: string;
 }
 
+interface ServerExchangeResponse {
+  ok?: boolean;
+  accessToken?: string;
+  expiresAt?: number;
+  user?: VzOidcUser;
+  sessionPersisted?: boolean;
+  error?: string;
+}
+
+interface ServerSessionResponse {
+  authenticated?: boolean;
+  accessToken?: string;
+  expiresAt?: number;
+  user?: VzOidcUser | null;
+}
+
 const TX_STORAGE_KEY = 'vz_green_oidc_tx_v1';
 const TX_MAX_AGE_MS = 10 * 60 * 1000; // 10 minutes
 const DISCOVERY_CACHE_TTL_MS = 10 * 60 * 1000;
@@ -67,8 +86,15 @@ export function getVzAccountPortalUrl(): string {
   return /^https?:\/\//i.test(raw) ? raw.replace(/\/+$/, '') : `https://${raw.replace(/\/+$/, '')}`;
 }
 
+export function resolveVzOidcRedirectUri(origin = window.location.origin): string {
+  return `${origin.replace(/\/+$/, '')}/auth/callback`;
+}
+
 export function sanitizeSafeReturnTarget(rawReturnTo: unknown): string {
-  if (typeof rawReturnTo !== 'string') return window.location.pathname || '/';
+  if (typeof rawReturnTo !== 'string') {
+    const fallbackPath = window.location.pathname || '/';
+    return fallbackPath === '/auth/callback' ? '/' : fallbackPath;
+  }
   const trimmed = rawReturnTo.trim();
   if (!trimmed.startsWith('/') || trimmed.startsWith('//') || trimmed.includes('\\')) {
     return '/';
@@ -76,6 +102,7 @@ export function sanitizeSafeReturnTarget(rawReturnTo: unknown): string {
   try {
     const parsed = new URL(trimmed, window.location.origin);
     if (parsed.origin !== window.location.origin) return '/';
+    if (parsed.pathname === '/auth/callback') return '/';
     parsed.searchParams.delete('code');
     parsed.searchParams.delete('state');
     parsed.searchParams.delete('error');
@@ -93,7 +120,7 @@ function base64UrlEncode(bytes: Uint8Array): string {
   for (let i = 0; i < bytes.length; i += 1) {
     binary += String.fromCharCode(bytes[i]);
   }
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 
 function base64UrlDecodeToString(input: string): string {
@@ -200,7 +227,7 @@ export async function discoverVzOidc(issuer = getVzAccountsIssuer()): Promise<Vz
       end_session_endpoint: raw.end_session_endpoint
         ? validateDiscoveryEndpointUrl(
             raw.end_session_endpoint,
-            fallback.end_session_endpoint || `${issuer}/logout`,
+            fallback.end_session_endpoint || `${issuer}/oauth/logout`,
             issuerOrigin
           )
         : fallback.end_session_endpoint,
@@ -278,7 +305,7 @@ export function extractUserFromClaims(claims: Record<string, unknown>): VzOidcUs
     legacyAuth0Sub,
     email,
     vzMail,
-    emailVerified: claims.email_verified !== false,
+    emailVerified: claims.email_verified === true,
     name: typeof claims.name === 'string' && claims.name.trim() ? claims.name.trim() : undefined,
     nickname: typeof claims.nickname === 'string' && claims.nickname.trim() ? claims.nickname.trim() : undefined,
     preferredUsername:
@@ -301,7 +328,7 @@ export async function startVzOidcRedirect(options?: {
   const codeChallenge = await computeS256CodeChallenge(codeVerifier);
   const state = generateRandomBase64Url(24);
   const nonce = generateRandomBase64Url(24);
-  const redirectUri = `${window.location.origin}/`;
+  const redirectUri = resolveVzOidcRedirectUri(window.location.origin);
   const returnTo = sanitizeSafeReturnTarget(options?.returnTo || `${window.location.pathname}${window.location.search}`);
 
   savePkceTransaction({
@@ -317,7 +344,7 @@ export async function startVzOidcRedirect(options?: {
   authUrl.searchParams.set('response_type', 'code');
   authUrl.searchParams.set('client_id', clientId);
   authUrl.searchParams.set('redirect_uri', redirectUri);
-  authUrl.searchParams.set('scope', 'openid profile email offline_access');
+  authUrl.searchParams.set('scope', 'openid profile email');
   authUrl.searchParams.set('code_challenge', codeChallenge);
   authUrl.searchParams.set('code_challenge_method', 'S256');
   authUrl.searchParams.set('state', state);
@@ -337,6 +364,56 @@ export interface CompletedOidcSession {
   expiresAt: number;
   user: VzOidcUser;
   returnTo: string;
+}
+
+export async function restoreVzAuthSession(): Promise<CompletedOidcSession | null> {
+  try {
+    const res = await fetch('/api/auth/session', {
+      method: 'GET',
+      credentials: 'same-origin',
+      headers: { Accept: 'application/json' },
+    });
+    if (!res.ok) return null;
+    const data = (await res.json().catch(() => null)) as ServerSessionResponse | null;
+    if (
+      !data?.authenticated ||
+      typeof data.accessToken !== 'string' ||
+      !data.user?.sub ||
+      typeof data.expiresAt !== 'number'
+    ) {
+      return null;
+    }
+    return {
+      accessToken: data.accessToken,
+      refreshToken: null,
+      idToken: null,
+      expiresAt: data.expiresAt,
+      user: data.user,
+      returnTo: sanitizeSafeReturnTarget(window.location.pathname || '/'),
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function logoutVzAuthSession(accessToken?: string): Promise<void> {
+  try {
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      'X-Requested-With': 'XMLHttpRequest',
+    };
+    if (accessToken) {
+      headers.Authorization = `Bearer ${accessToken}`;
+    }
+    await fetch('/api/auth/logout', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers,
+      body: '{}',
+    });
+  } catch {
+    // Local in-memory session is already cleared by caller
+  }
 }
 
 export async function completeVzOidcCallbackIfPresent(): Promise<
@@ -369,6 +446,52 @@ export async function completeVzOidcCallbackIfPresent(): Promise<
       error: 'invalid_state',
       returnTo: safeReturnTo,
     };
+  }
+
+  // Primary path: exchange via same-origin Worker (/api/auth/exchange -> VZACCOUNTS Service Binding),
+  // which verifies ES256 JWKS, enriches /oauth/userinfo, and seals HttpOnly reload persistence cookie.
+  try {
+    const serverRes = await fetch('/api/auth/exchange', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+      },
+      body: JSON.stringify({
+        code,
+        codeVerifier: tx.codeVerifier,
+        redirectUri: tx.redirectUri,
+        nonce: tx.nonce,
+      }),
+    });
+
+    if (serverRes.status !== 404) {
+      const payload = (await serverRes.json().catch(() => ({}))) as ServerExchangeResponse;
+      if (!serverRes.ok || !payload.accessToken || !payload.user?.sub) {
+        return {
+          handled: true,
+          error: payload.error || 'token_exchange_failed',
+          returnTo: safeReturnTo,
+        };
+      }
+      return {
+        handled: true,
+        returnTo: safeReturnTo,
+        session: {
+          accessToken: payload.accessToken,
+          refreshToken: null,
+          idToken: null,
+          expiresAt:
+            typeof payload.expiresAt === 'number' ? payload.expiresAt : Date.now() + 3600 * 1000,
+          user: payload.user,
+          returnTo: safeReturnTo,
+        },
+      };
+    }
+  } catch {
+    // Fall back to direct PKCE exchange only if same-origin Worker route is unreachable
   }
 
   const issuer = getVzAccountsIssuer();
@@ -405,7 +528,6 @@ export async function completeVzOidcCallbackIfPresent(): Promise<
   if (tokenJson.id_token) {
     const idClaims = decodeJwtPayloadUnsafe(tokenJson.id_token);
     if (idClaims) {
-      // Verify nonce matches our PKCE transaction
       if (typeof idClaims.nonce === 'string' && idClaims.nonce !== tx.nonce) {
         return {
           handled: true,
@@ -417,7 +539,6 @@ export async function completeVzOidcCallbackIfPresent(): Promise<
     }
   }
 
-  // Enrich claims from userinfo endpoint when available
   try {
     const uiRes = await fetch(discovery.userinfo_endpoint, {
       method: 'GET',
@@ -436,7 +557,6 @@ export async function completeVzOidcCallbackIfPresent(): Promise<
     // Keep ID token claims if userinfo call is unreachable
   }
 
-  // Fallback to access token JWT claims if needed
   if (!mergedClaims.sub) {
     const atClaims = decodeJwtPayloadUnsafe(tokenJson.access_token);
     if (atClaims) mergedClaims = { ...atClaims, ...mergedClaims };

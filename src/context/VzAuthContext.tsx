@@ -12,7 +12,9 @@ import {
   buildVzLogoutUrl,
   completeVzOidcCallbackIfPresent,
   getVzAccountsIssuer,
+  logoutVzAuthSession,
   refreshVzOidcToken,
+  restoreVzAuthSession,
   startVzOidcRedirect,
   type VzOidcUser,
 } from '../lib/vzOidc';
@@ -54,7 +56,7 @@ export function VzAuthProvider({ children }: { children: ReactNode }) {
     sessionRef.current = session;
   }, [session]);
 
-  // Handle OIDC PKCE callback once on initial mount
+  // Handle OIDC PKCE callback OR restore encrypted HttpOnly reload session once on initial mount
   useEffect(() => {
     if (callbackHandledRef.current) return;
     callbackHandledRef.current = true;
@@ -82,6 +84,26 @@ export function VzAuthProvider({ children }: { children: ReactNode }) {
           }
 
           window.history.replaceState({}, document.title, result.returnTo);
+          window.dispatchEvent(new PopStateEvent('popstate'));
+          return;
+        }
+
+        // Not an OAuth callback: silently restore sealed HttpOnly session across page reload
+        const restored = await restoreVzAuthSession();
+        if (!active) return;
+        if (restored) {
+          const nextSession: VzAuthMemorySession = {
+            accessToken: restored.accessToken,
+            refreshToken: restored.refreshToken,
+            idToken: restored.idToken,
+            expiresAt: restored.expiresAt,
+            user: restored.user,
+          };
+          sessionRef.current = nextSession;
+          setSession(nextSession);
+          setError(null);
+        } else if (window.location.pathname === '/auth/callback') {
+          window.history.replaceState({}, document.title, '/');
           window.dispatchEvent(new PopStateEvent('popstate'));
         }
       } catch (err) {
@@ -113,11 +135,14 @@ export function VzAuthProvider({ children }: { children: ReactNode }) {
   );
 
   const logout = useCallback(async (options?: { remote?: boolean }) => {
+    const activeToken = sessionRef.current?.accessToken || '';
     const idTokenHint = sessionRef.current?.idToken || null;
     sessionRef.current = null;
     refreshInFlightRef.current = null;
     setSession(null);
     setError(null);
+
+    await logoutVzAuthSession(activeToken || undefined);
 
     if (options?.remote) {
       const logoutUrl = await buildVzLogoutUrl(idTokenHint);

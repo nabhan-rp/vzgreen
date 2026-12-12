@@ -9,7 +9,9 @@ import { handleCommunityApiRequest, resolveCommunityAuthor } from './community';
 import { aggregateOfficialFeeds } from './feeds';
 import type { WorkerEnv, WorkerExecutionContext } from './types';
 import {
+  handleAuthApiRequest,
   handleInternalUserSummary,
+  resolveSessionSecret,
   sqlPlaceholders,
   verifyVzBearerIdentity,
   type VerifiedVzIdentity,
@@ -85,8 +87,10 @@ function getCorsHeaders(request: Request, env: WorkerEnv): Record<string, string
 
   if (isAllowed) {
     headers['Access-Control-Allow-Origin'] = origin;
+    headers['Access-Control-Allow-Credentials'] = 'true';
     headers['Access-Control-Allow-Methods'] = 'GET, POST, PATCH, DELETE, OPTIONS';
-    headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization, X-Actor-Key';
+    headers['Access-Control-Allow-Headers'] =
+      'Content-Type, Authorization, X-Actor-Key, X-Requested-With';
   }
 
   return headers;
@@ -478,6 +482,8 @@ async function handleApiRequest(
           r2: Boolean(env.EVIDENCE_BUCKET),
           turnstile: Boolean(env.TURNSTILE_SECRET_KEY),
           vzAccounts: Boolean(env.VZACCOUNTS || env.VZ_ACCOUNTS_ISSUER),
+          vzAccountsServiceBinding: Boolean(env.VZACCOUNTS),
+          sessionCookieReady: Boolean(resolveSessionSecret(env)),
           internalRpc: Boolean(env.INTERNAL_RPC_SECRET),
         },
       },
@@ -485,6 +491,12 @@ async function handleApiRequest(
       request,
       env
     );
+  }
+
+  // Akun VZ OIDC PKCE exchange, HttpOnly reload session restore & upstream revoke (/api/auth/*)
+  if (path.startsWith('/api/auth/')) {
+    const authResp = await handleAuthApiRequest(request, env, getCorsHeaders(request, env));
+    if (authResp) return authResp;
   }
 
   // Community Portal API (/api/community/*)

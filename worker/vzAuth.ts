@@ -20,6 +20,25 @@ export interface VerifiedVzIdentity {
   avatarUrl: string;
 }
 
+export interface VzSessionUserPayload {
+  sub: string;
+  legacyAuth0Sub?: string;
+  email?: string;
+  vzMail?: string;
+  emailVerified?: boolean;
+  name?: string;
+  nickname?: string;
+  preferredUsername?: string;
+  picture?: string;
+}
+
+export interface SealedVzAuthSession {
+  accessToken: string;
+  idToken?: string | null;
+  expiresAt: number;
+  user: VzSessionUserPayload;
+}
+
 interface JwkKey {
   kty?: string;
   kid?: string;
@@ -36,9 +55,12 @@ interface JwksDocument {
   keys: JwkKey[];
 }
 
+export const AUTH_SESSION_COOKIE_NAME = 'vzg_auth_session';
 const JWKS_KV_KEY = 'vzg:vzaccounts:jwks:v1';
 const JWKS_MEM_TTL_MS = 5 * 60 * 1000;
 const ALLOWED_JWT_ALGS = new Set(['RS256', 'ES256', 'EdDSA']);
+const SESSION_TTL_MAX_SECONDS = 3600;
+const SESSION_TTL_MIN_SECONDS = 60;
 
 let jwksMemCache: { issuer: string; doc: JwksDocument; expiresAt: number } | null = null;
 
@@ -46,6 +68,23 @@ export function getVzIssuer(env: WorkerEnv): string {
   const raw = (env.VZ_ACCOUNTS_ISSUER || 'https://accounts.vz.gay').trim();
   const withScheme = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
   return withScheme.replace(/\/+$/, '');
+}
+
+export function getVzClientId(env: WorkerEnv): string {
+  return (env.VITE_VZ_OIDC_CLIENT_ID || 'vzgreen').trim() || 'vzgreen';
+}
+
+/**
+ * Standardized ecosystem secret order for HttpOnly session cookie sealing:
+ * SESSION_SECRET (recommended unique per-Worker secret) -> INTERNAL_RPC_SECRET.
+ * Never depends on VZ_ECOSYSTEM_SHARED_SECRET (service bindings handle Worker-to-Worker RPC).
+ */
+export function resolveSessionSecret(env: WorkerEnv, devEphemeralFallback = ''): string {
+  const sessionSecret = (env.SESSION_SECRET || '').trim();
+  if (sessionSecret.length >= 16) return sessionSecret;
+  const internalRpcSecret = (env.INTERNAL_RPC_SECRET || '').trim();
+  if (internalRpcSecret.length >= 16) return internalRpcSecret;
+  return devEphemeralFallback.trim();
 }
 
 /**
@@ -146,6 +185,14 @@ export function sqlPlaceholders(count: number): string {
   return Array.from({ length: count }, () => '?').join(', ');
 }
 
+function bytesToBase64Url(bytes: Uint8Array): string {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 1) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
 function base64UrlToBytes(input: string): Uint8Array<ArrayBuffer> {
   const padded = input
     .replace(/-/g, '+')
@@ -169,17 +216,198 @@ function decodeBase64UrlJson(segment: string): Record<string, unknown> | null {
   }
 }
 
-async function fetchFromVzAccounts(
+export function parseCookieHeader(cookieHeader: string | null, name: string): string | null {
+  if (!cookieHeader) return null;
+  const parts = cookieHeader.split(';');
+  for (const part of parts) {
+    const eqIdx = part.indexOf('=');
+    if (eqIdx <= 0) continue;
+    const key = part.slice(0, eqIdx).trim();
+    if (key === name) {
+      const rawVal = part.slice(eqIdx + 1).trim();
+      try {
+        return decodeURIComponent(rawVal);
+      } catch {
+        return rawVal;
+      }
+    }
+  }
+  return null;
+}
+
+function isHttpsRequest(request: Request): boolean {
+  const forwardedProto = (request.headers.get('X-Forwarded-Proto') || '').split(',')[0].trim().toLowerCase();
+  if (forwardedProto === 'https') return true;
+  if (forwardedProto === 'http') return false;
+  try {
+    return new URL(request.url).protocol === 'https:';
+  } catch {
+    return true;
+  }
+}
+
+export function buildAuthSessionSetCookieHeader(
+  sealedValue: string,
+  request: Request,
+  maxAgeSeconds: number
+): string {
+  const clampedMaxAge = Math.max(
+    SESSION_TTL_MIN_SECONDS,
+    Math.min(SESSION_TTL_MAX_SECONDS, Math.floor(maxAgeSeconds))
+  );
+  if (isHttpsRequest(request)) {
+    return `${AUTH_SESSION_COOKIE_NAME}=${encodeURIComponent(sealedValue)}; Path=/; HttpOnly; Secure; SameSite=None; Partitioned; Max-Age=${clampedMaxAge}`;
+  }
+  return `${AUTH_SESSION_COOKIE_NAME}=${encodeURIComponent(sealedValue)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${clampedMaxAge}`;
+}
+
+export function buildClearAuthSessionCookieHeader(request: Request): string {
+  if (isHttpsRequest(request)) {
+    return `${AUTH_SESSION_COOKIE_NAME}=; Path=/; HttpOnly; Secure; SameSite=None; Partitioned; Max-Age=0`;
+  }
+  return `${AUTH_SESSION_COOKIE_NAME}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`;
+}
+
+async function deriveSessionAesKey(secret: string): Promise<CryptoKey> {
+  const keyMaterial = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(`vzg_auth_session_v1:${secret}`)
+  );
+  return crypto.subtle.importKey('raw', keyMaterial, { name: 'AES-GCM' }, false, [
+    'encrypt',
+    'decrypt',
+  ]);
+}
+
+export async function sealAuthSessionCookie(
+  payload: SealedVzAuthSession,
+  secret: string
+): Promise<string | null> {
+  if (!secret || secret.length < 16) return null;
+  try {
+    const key = await deriveSessionAesKey(secret);
+    const iv = new Uint8Array(new ArrayBuffer(12));
+    crypto.getRandomValues(iv);
+    const plaintext = new TextEncoder().encode(JSON.stringify(payload));
+    const encrypted = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, plaintext);
+    return `v1.${bytesToBase64Url(iv)}.${bytesToBase64Url(new Uint8Array(encrypted))}`;
+  } catch {
+    return null;
+  }
+}
+
+export async function unsealAuthSessionCookie(
+  cookieValue: string | null,
+  secret: string,
+  nowMs = Date.now()
+): Promise<SealedVzAuthSession | null> {
+  if (!cookieValue || !secret || secret.length < 16) return null;
+  const parts = cookieValue.split('.');
+  if (parts.length !== 3 || parts[0] !== 'v1') return null;
+
+  try {
+    const iv = base64UrlToBytes(parts[1]);
+    if (iv.byteLength !== 12) return null;
+    const ciphertext = base64UrlToBytes(parts[2]);
+    const key = await deriveSessionAesKey(secret);
+    const decrypted = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ciphertext);
+    const parsed = JSON.parse(new TextDecoder().decode(decrypted)) as Partial<SealedVzAuthSession>;
+    if (
+      !parsed ||
+      typeof parsed.accessToken !== 'string' ||
+      parsed.accessToken.length < 20 ||
+      typeof parsed.expiresAt !== 'number' ||
+      parsed.expiresAt <= nowMs ||
+      !parsed.user ||
+      typeof parsed.user.sub !== 'string' ||
+      !parsed.user.sub.trim()
+    ) {
+      return null;
+    }
+    return {
+      accessToken: parsed.accessToken,
+      idToken: typeof parsed.idToken === 'string' ? parsed.idToken : null,
+      expiresAt: parsed.expiresAt,
+      user: parsed.user,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Verifies same-origin or explicit X-Requested-With header for CSRF protection on
+ * cookie-authenticated mutations and auth session transitions.
+ */
+export function verifySameOriginRequest(request: Request, env: WorkerEnv): boolean {
+  if (request.headers.get('X-Requested-With') === 'XMLHttpRequest') {
+    const origin = request.headers.get('Origin');
+    if (!origin) return true;
+  }
+
+  const origin = request.headers.get('Origin');
+  if (!origin) {
+    return request.headers.get('X-Requested-With') === 'XMLHttpRequest';
+  }
+
+  try {
+    const parsedOrigin = new URL(origin);
+    const reqUrl = new URL(request.url);
+    const forwardedHost = (request.headers.get('X-Forwarded-Host') || '').split(',')[0].trim().toLowerCase();
+    const hostHeader = (request.headers.get('Host') || reqUrl.host).trim().toLowerCase();
+    const originHost = parsedOrigin.host.toLowerCase();
+
+    if (originHost === hostHeader || (forwardedHost && originHost === forwardedHost)) {
+      return true;
+    }
+
+    const allowedList = (env.ALLOWED_ORIGINS || 'https://green.vz.gay,https://vz.gay,https://myaccount.vz.gay')
+      .split(',')
+      .map((item) => item.trim().toLowerCase())
+      .filter(Boolean);
+    if (allowedList.includes(parsedOrigin.origin.toLowerCase())) {
+      return true;
+    }
+
+    if (
+      (parsedOrigin.hostname === 'localhost' || parsedOrigin.hostname === '127.0.0.1') &&
+      (reqUrl.hostname === 'localhost' || reqUrl.hostname === '127.0.0.1')
+    ) {
+      return true;
+    }
+  } catch {
+    return false;
+  }
+
+  return false;
+}
+
+/**
+ * Fetches an endpoint on accounts.vz.gay preferring the Cloudflare Service Binding `VZACCOUNTS`
+ * (zero-latency, immune to Error 1042) with automatic fallback to `global_fetch_strictly_public`.
+ */
+export async function fetchFromVzAccounts(
   env: WorkerEnv,
   path: string,
   init?: RequestInit
-): Promise<Response> {
+): Promise<{ response: Response; transport: 'service_binding' | 'public_fetch' }> {
   const issuer = getVzIssuer(env);
   const targetUrl = `${issuer}${path}`;
+
   if (env.VZACCOUNTS) {
-    return env.VZACCOUNTS.fetch(new Request(targetUrl, init));
+    try {
+      const response = await env.VZACCOUNTS.fetch(new Request(targetUrl, init));
+      return { response, transport: 'service_binding' };
+    } catch (err) {
+      console.warn(
+        `[vzgreen:auth] VZACCOUNTS service binding error for ${path}; falling back to public fetch:`,
+        err instanceof Error ? err.message : 'unknown_error'
+      );
+    }
   }
-  return fetch(targetUrl, init);
+
+  const response = await fetch(targetUrl, init);
+  return { response, transport: 'public_fetch' };
 }
 
 async function loadVzJwks(env: WorkerEnv, bypassCache = false): Promise<JwksDocument | null> {
@@ -200,7 +428,7 @@ async function loadVzJwks(env: WorkerEnv, bypassCache = false): Promise<JwksDocu
   }
 
   try {
-    const res = await fetchFromVzAccounts(env, '/.well-known/jwks.json', {
+    const { response: res } = await fetchFromVzAccounts(env, '/.well-known/jwks.json', {
       method: 'GET',
       headers: { Accept: 'application/json' },
     });
@@ -255,7 +483,7 @@ async function importJwkForAlgorithm(jwk: JwkKey, alg: string): Promise<CryptoKe
   return null;
 }
 
-async function verifyJwtWithJwks(
+export async function verifyJwtWithJwks(
   token: string,
   env: WorkerEnv
 ): Promise<Record<string, unknown> | null> {
@@ -290,12 +518,15 @@ async function verifyJwtWithJwks(
     return null;
   }
 
-  const expectedAud = (env.VZ_OIDC_AUDIENCE || '').trim();
-  if (expectedAud) {
+  const allowedAudiences = new Set<string>([getVzClientId(env)]);
+  const configuredAud = (env.VZ_OIDC_AUDIENCE || '').trim();
+  if (configuredAud) allowedAudiences.add(configuredAud);
+
+  if (payload.aud !== undefined) {
     const aud = payload.aud;
     const audMatches =
-      (typeof aud === 'string' && aud === expectedAud) ||
-      (Array.isArray(aud) && aud.includes(expectedAud));
+      (typeof aud === 'string' && allowedAudiences.has(aud)) ||
+      (Array.isArray(aud) && aud.some((item) => typeof item === 'string' && allowedAudiences.has(item)));
     if (!audMatches) return null;
   }
 
@@ -370,7 +601,7 @@ async function fetchUserInfoFallback(
   const paths = ['/oauth/userinfo', '/userinfo'];
   for (const path of paths) {
     try {
-      const res = await fetchFromVzAccounts(env, path, {
+      const { response: res } = await fetchFromVzAccounts(env, path, {
         method: 'GET',
         headers: {
           Authorization: `Bearer ${token}`,
@@ -395,6 +626,46 @@ async function fetchUserInfoFallback(
   }
 
   return null;
+}
+
+export function extractPublicSessionUser(claims: Record<string, unknown>): VzSessionUserPayload | null {
+  const sub = typeof claims.sub === 'string' ? claims.sub.trim() : '';
+  if (!sub) return null;
+
+  const email = normalizeEmail(claims.email) || undefined;
+  const legacyRaw =
+    claims.legacy_sub ??
+    claims.legacyAuth0Sub ??
+    claims.legacy_auth0_sub ??
+    claims.auth0_sub ??
+    claims['https://vz.gay/legacy_sub'];
+  const legacyAuth0Sub =
+    typeof legacyRaw === 'string' && legacyRaw.trim() ? legacyRaw.trim() : undefined;
+
+  const vzMailRaw =
+    claims.vz_mail ??
+    claims.vzMail ??
+    claims['https://vz.gay/vz_mail'] ??
+    (email && (email.endsWith('@vz.gay') || email.endsWith('@mail.vz.gay')) ? email : undefined);
+  const vzMail = normalizeEmail(vzMailRaw) || undefined;
+
+  return {
+    sub,
+    legacyAuth0Sub,
+    email,
+    vzMail,
+    emailVerified: claims.email_verified === true,
+    name: typeof claims.name === 'string' && claims.name.trim() ? claims.name.trim().slice(0, 80) : undefined,
+    nickname:
+      typeof claims.nickname === 'string' && claims.nickname.trim()
+        ? claims.nickname.trim().slice(0, 64)
+        : undefined,
+    preferredUsername:
+      typeof claims.preferred_username === 'string' && claims.preferred_username.trim()
+        ? claims.preferred_username.trim().slice(0, 64)
+        : undefined,
+    picture: sanitizeHttpsAvatar(claims.picture) || undefined,
+  };
 }
 
 function buildVerifiedIdentity(claims: Record<string, unknown>): VerifiedVzIdentity | null {
@@ -444,7 +715,7 @@ function buildVerifiedIdentity(claims: Record<string, unknown>): VerifiedVzIdent
     legacyAuth0Sub,
     primaryEmail,
     vzMail,
-    emailVerified: claims.email_verified !== false,
+    emailVerified: claims.email_verified === true,
     actorKey,
     candidateActorKeys,
     handle,
@@ -453,23 +724,16 @@ function buildVerifiedIdentity(claims: Record<string, unknown>): VerifiedVzIdent
   };
 }
 
-/**
- * Verifies an Akun VZ Bearer token via JWKS (Service Binding VZACCOUNTS or HTTPS JWKS),
- * enriching/falling back to /oauth/userinfo when needed for opaque tokens or missing claims.
- */
-export async function verifyVzBearerIdentity(
-  request: Request,
+export async function verifyVzToken(
+  token: string,
   env: WorkerEnv
 ): Promise<VerifiedVzIdentity | null> {
-  const authHeader = request.headers.get('Authorization') || '';
-  if (!authHeader.startsWith('Bearer ')) return null;
-  const token = authHeader.slice(7).trim();
   if (token.length < 20 || token.length > 8192) return null;
 
-  // 1. Prefer local cryptographic JWT verification via JWKS
+  // 1. Prefer local cryptographic JWT verification via JWKS (ES256 / RS256 / EdDSA)
   let claims = await verifyJwtWithJwks(token, env);
 
-  // 2. If JWT verified but lacks profile/email claims, enrich via userinfo
+  // 2. accounts.vz.gay access_token only embeds sub/aud/scope -> enrich via /oauth/userinfo
   if (claims && (!claims.email || !claims.name)) {
     const ui = await fetchUserInfoFallback(token, env);
     if (ui && ui.sub === claims.sub) {
@@ -484,6 +748,327 @@ export async function verifyVzBearerIdentity(
 
   if (!claims) return null;
   return buildVerifiedIdentity(claims);
+}
+
+/**
+ * Verifies an Akun VZ request via Authorization: Bearer token (primary) or sealed HttpOnly
+ * session cookie `vzg_auth_session` (seamless fallback with CSRF check on mutations).
+ */
+export async function verifyVzBearerIdentity(
+  request: Request,
+  env: WorkerEnv,
+  devEphemeralSecret = ''
+): Promise<VerifiedVzIdentity | null> {
+  const authHeader = request.headers.get('Authorization') || '';
+  if (authHeader.startsWith('Bearer ')) {
+    const token = authHeader.slice(7).trim();
+    return verifyVzToken(token, env);
+  }
+
+  // Seamless fallback to sealed HttpOnly cookie (enforce same-origin CSRF check on mutations)
+  const method = request.method.toUpperCase();
+  if (method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS') {
+    if (!verifySameOriginRequest(request, env)) {
+      return null;
+    }
+  }
+
+  const secret = resolveSessionSecret(env, devEphemeralSecret);
+  if (!secret) return null;
+
+  const rawCookie = parseCookieHeader(request.headers.get('Cookie'), AUTH_SESSION_COOKIE_NAME);
+  if (!rawCookie) return null;
+
+  const session = await unsealAuthSessionCookie(rawCookie, secret);
+  if (!session) return null;
+
+  return verifyVzToken(session.accessToken, env);
+}
+
+function isAllowedCallbackRedirectUri(rawUri: string, request: Request, env: WorkerEnv): boolean {
+  try {
+    const parsed = new URL(rawUri);
+    if (parsed.pathname !== '/auth/callback') return false;
+    const appDomain = (env.APP_DOMAIN || 'green.vz.gay').trim().toLowerCase();
+    if (parsed.protocol === 'https:' && parsed.hostname.toLowerCase() === appDomain) {
+      return true;
+    }
+    const reqUrl = new URL(request.url);
+    if (parsed.origin === reqUrl.origin) {
+      return true;
+    }
+    if (
+      parsed.protocol === 'http:' &&
+      (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')
+    ) {
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
+function authJsonResponse(
+  data: unknown,
+  status: number,
+  corsHeaders: Record<string, string>,
+  extraHeaders?: Record<string, string>
+): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'X-Robots-Tag': 'noindex, nofollow',
+      ...corsHeaders,
+      ...extraHeaders,
+    },
+  });
+}
+
+/**
+ * Handles /api/auth/exchange, /api/auth/session, and /api/auth/logout via Cloudflare Service Binding
+ * `VZACCOUNTS` (immune to Error 1042) with AES-256-GCM sealed HttpOnly cookie persistence across reloads.
+ */
+export async function handleAuthApiRequest(
+  request: Request,
+  env: WorkerEnv,
+  corsHeaders: Record<string, string>,
+  devEphemeralSecret = ''
+): Promise<Response | null> {
+  const url = new URL(request.url);
+  const path = url.pathname;
+  const method = request.method.toUpperCase();
+
+  // 1. GET /api/auth/session — restore encrypted HttpOnly session on reload
+  if (path === '/api/auth/session' && method === 'GET') {
+    const rawCookie = parseCookieHeader(request.headers.get('Cookie'), AUTH_SESSION_COOKIE_NAME);
+    if (!rawCookie) {
+      return authJsonResponse({ authenticated: false, user: null }, 200, corsHeaders);
+    }
+
+    const secret = resolveSessionSecret(env, devEphemeralSecret);
+    if (!secret) {
+      return authJsonResponse(
+        { authenticated: false, user: null },
+        200,
+        corsHeaders,
+        { 'Set-Cookie': buildClearAuthSessionCookieHeader(request) }
+      );
+    }
+
+    const session = await unsealAuthSessionCookie(rawCookie, secret);
+    if (!session || session.expiresAt <= Date.now() + 15_000) {
+      return authJsonResponse(
+        { authenticated: false, user: null },
+        200,
+        corsHeaders,
+        { 'Set-Cookie': buildClearAuthSessionCookieHeader(request) }
+      );
+    }
+
+    return authJsonResponse(
+      {
+        authenticated: true,
+        accessToken: session.accessToken,
+        expiresAt: session.expiresAt,
+        user: session.user,
+      },
+      200,
+      corsHeaders
+    );
+  }
+
+  // 2. POST /api/auth/exchange — PKCE S256 token exchange via VZACCOUNTS Service Binding
+  if (path === '/api/auth/exchange' && method === 'POST') {
+    if (!verifySameOriginRequest(request, env)) {
+      return authJsonResponse({ error: 'forbidden_origin' }, 403, corsHeaders);
+    }
+
+    let body: Record<string, unknown>;
+    try {
+      body = (await request.json()) as Record<string, unknown>;
+    } catch {
+      return authJsonResponse({ error: 'invalid_request' }, 400, corsHeaders);
+    }
+
+    const code = typeof body.code === 'string' ? body.code.trim() : '';
+    const codeVerifier = typeof body.codeVerifier === 'string' ? body.codeVerifier.trim() : '';
+    const redirectUri = typeof body.redirectUri === 'string' ? body.redirectUri.trim() : '';
+    const expectedNonce = typeof body.nonce === 'string' ? body.nonce.trim() : '';
+
+    if (
+      code.length < 8 ||
+      code.length > 512 ||
+      codeVerifier.length < 43 ||
+      codeVerifier.length > 128 ||
+      !isAllowedCallbackRedirectUri(redirectUri, request, env)
+    ) {
+      return authJsonResponse({ error: 'invalid_request' }, 400, corsHeaders);
+    }
+
+    const clientId = getVzClientId(env);
+    const form = new URLSearchParams();
+    form.set('grant_type', 'authorization_code');
+    form.set('client_id', clientId);
+    form.set('code', code);
+    form.set('redirect_uri', redirectUri);
+    form.set('code_verifier', codeVerifier);
+
+    let tokenRes: Response;
+    let transport: 'service_binding' | 'public_fetch' = 'public_fetch';
+    try {
+      const result = await fetchFromVzAccounts(env, '/oauth/token', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          Accept: 'application/json',
+        },
+        body: form.toString(),
+      });
+      tokenRes = result.response;
+      transport = result.transport;
+    } catch (err) {
+      console.error(
+        `[vzgreen:auth] /oauth/token network error:`,
+        err instanceof Error ? err.message : 'unknown_error'
+      );
+      return authJsonResponse({ error: 'upstream_unreachable' }, 502, corsHeaders);
+    }
+
+    const tokenJson = (await tokenRes.json().catch(() => ({}))) as {
+      access_token?: string;
+      id_token?: string;
+      expires_in?: number;
+      error?: string;
+      error_description?: string;
+    };
+
+    if (!tokenRes.ok || !tokenJson.access_token) {
+      console.warn(
+        `[vzgreen:auth] /oauth/token failed via ${transport}: status=${tokenRes.status} error=${tokenJson.error || 'unknown'}`
+      );
+      return authJsonResponse(
+        { error: tokenJson.error_description || tokenJson.error || 'token_exchange_failed' },
+        401,
+        corsHeaders
+      );
+    }
+
+    // Verify access_token cryptographically via JWKS
+    let mergedClaims: Record<string, unknown> = {};
+    const verifiedAccessClaims = await verifyJwtWithJwks(tokenJson.access_token, env);
+    if (verifiedAccessClaims) {
+      mergedClaims = { ...verifiedAccessClaims };
+    }
+
+    // Verify id_token & nonce when present
+    if (tokenJson.id_token) {
+      const verifiedIdClaims = await verifyJwtWithJwks(tokenJson.id_token, env);
+      if (!verifiedIdClaims) {
+        console.warn('[vzgreen:auth] id_token JWKS signature check failed');
+        return authJsonResponse({ error: 'invalid_id_token' }, 401, corsHeaders);
+      }
+      if (expectedNonce && typeof verifiedIdClaims.nonce === 'string' && verifiedIdClaims.nonce !== expectedNonce) {
+        return authJsonResponse({ error: 'invalid_nonce' }, 401, corsHeaders);
+      }
+      mergedClaims = { ...mergedClaims, ...verifiedIdClaims };
+    }
+
+    // Enrich from /oauth/userinfo via VZACCOUNTS Service Binding (populates email, vz_mail, name, preferred_username)
+    const userInfo = await fetchUserInfoFallback(tokenJson.access_token, env);
+    if (userInfo && (!mergedClaims.sub || userInfo.sub === mergedClaims.sub)) {
+      mergedClaims = { ...mergedClaims, ...userInfo };
+    }
+
+    const user = extractPublicSessionUser(mergedClaims);
+    if (!user) {
+      return authJsonResponse({ error: 'missing_user_identity' }, 401, corsHeaders);
+    }
+
+    const expiresInSec =
+      typeof tokenJson.expires_in === 'number' && Number.isFinite(tokenJson.expires_in)
+        ? Math.max(SESSION_TTL_MIN_SECONDS, Math.min(SESSION_TTL_MAX_SECONDS, Math.floor(tokenJson.expires_in)))
+        : 3600;
+    const expiresAt = Date.now() + expiresInSec * 1000;
+
+    const extraHeaders: Record<string, string> = {};
+    const secret = resolveSessionSecret(env, devEphemeralSecret);
+    let sessionPersisted = false;
+    if (secret) {
+      const sealed = await sealAuthSessionCookie(
+        {
+          accessToken: tokenJson.access_token,
+          idToken: tokenJson.id_token || null,
+          expiresAt,
+          user,
+        },
+        secret
+      );
+      if (sealed) {
+        extraHeaders['Set-Cookie'] = buildAuthSessionSetCookieHeader(sealed, request, expiresInSec);
+        sessionPersisted = true;
+      }
+    }
+
+    return authJsonResponse(
+      {
+        ok: true,
+        accessToken: tokenJson.access_token,
+        expiresAt,
+        user,
+        sessionPersisted,
+      },
+      200,
+      corsHeaders,
+      extraHeaders
+    );
+  }
+
+  // 3. POST /api/auth/logout — revoke upstream OAuth token via VZACCOUNTS & clear HttpOnly cookie
+  if (path === '/api/auth/logout' && method === 'POST') {
+    if (!verifySameOriginRequest(request, env)) {
+      return authJsonResponse({ error: 'forbidden_origin' }, 403, corsHeaders);
+    }
+
+    let tokenToRevoke = '';
+    const authHeader = request.headers.get('Authorization') || '';
+    if (authHeader.startsWith('Bearer ')) {
+      tokenToRevoke = authHeader.slice(7).trim();
+    }
+
+    if (!tokenToRevoke) {
+      const secret = resolveSessionSecret(env, devEphemeralSecret);
+      const rawCookie = parseCookieHeader(request.headers.get('Cookie'), AUTH_SESSION_COOKIE_NAME);
+      if (secret && rawCookie) {
+        const session = await unsealAuthSessionCookie(rawCookie, secret, 0);
+        if (session?.accessToken) {
+          tokenToRevoke = session.accessToken;
+        }
+      }
+    }
+
+    if (tokenToRevoke) {
+      const revokeForm = new URLSearchParams();
+      revokeForm.set('token', tokenToRevoke);
+      revokeForm.set('client_id', getVzClientId(env));
+      await fetchFromVzAccounts(env, '/oauth/revoke', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: revokeForm.toString(),
+      }).catch(() => undefined);
+    }
+
+    return authJsonResponse(
+      { ok: true },
+      200,
+      corsHeaders,
+      { 'Set-Cookie': buildClearAuthSessionCookieHeader(request) }
+    );
+  }
+
+  return null;
 }
 
 function toIsoTimestamp(raw: unknown): string | null {

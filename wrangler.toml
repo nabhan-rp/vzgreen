@@ -1,7 +1,8 @@
 #:schema node_modules/wrangler/config-schema.json
 name = "vzgreen"
 main = "worker/index.ts"
-compatibility_date = "2025-05-01"
+compatibility_date = "2026-01-01"
+compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public"]
 workers_dev = false
 preview_urls = false
 
@@ -51,15 +52,18 @@ VITE_SUPPORT_TURNSTILE_SITE_KEY = "0x4AAAAAAGWaOorjmzmCqhEP"
 # 1. Migrasi skema D1:
 #    npx wrangler d1 execute vz_green_db --remote --file=./cloudflare/schema.sql
 # 2. Simpan secret di Cloudflare Dashboard / CLI (JANGAN taruh di wrangler.toml):
-#    npx wrangler secret put TURNSTILE_SECRET_KEY
-#    npx wrangler secret put INTERNAL_RPC_SECRET
-#    npx wrangler secret put ADMIN_EMAILS
-#    npx wrangler secret put REPORT_WEBHOOK_URL
-# 3. Opsional Service Binding ke Worker Akun VZ (aktifkan setelah vzaccounts ter-deploy):
-#    [[services]]
-#    binding = "VZACCOUNTS"
-#    service = "vzaccounts"
+#    - INTERNAL_RPC_SECRET  (Wajib: verifikasi Service Binding /internal/v1/user-summary + fallback kunci cookie sesi)
+#    - SESSION_SECRET       (Opsional/disarankan: kunci unik 32+ byte khusus cookie sesi HttpOnly vzg_auth_session)
+#    - TURNSTILE_SECRET_KEY (Verifikasi anti-spam pengiriman publik)
+#    - ADMIN_EMAILS         (Daftar email moderator /admin dipisahkan koma)
+#    - REPORT_WEBHOOK_URL   (Opsional: notifikasi laporan masuk)
+#    Catatan: VZ_ECOSYSTEM_SHARED_SECRET TIDAK digunakan (komunikasi lintas Worker memakai Service Binding).
 # ==============================================================================
+
+# Worker-to-Worker Service Binding ke Akun VZ (bebas Cloudflare Error 1042, zero-latency)
+[[services]]
+binding = "VZACCOUNTS"
+service = "vzaccounts"
 
 [[d1_databases]]
 binding = "GREEN_DB"

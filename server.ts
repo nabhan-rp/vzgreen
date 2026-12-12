@@ -21,7 +21,15 @@ import {
   resolveLocalCommunityAuthor,
 } from './serverCommunity';
 import { aggregateOfficialFeeds, type OfficialFeedsResponse } from './worker/feeds';
-import { buildDualIdentityActorKeys, constantTimeEqual } from './worker/vzAuth';
+import type { WorkerEnv } from './worker/types';
+import {
+  buildDualIdentityActorKeys,
+  constantTimeEqual,
+  handleAuthApiRequest,
+  resolveSessionSecret,
+} from './worker/vzAuth';
+
+const DEV_EPHEMERAL_SESSION_SECRET = crypto.randomBytes(32).toString('hex');
 
 const PORT = Number(process.env.PORT || 3000);
 const MAX_EVIDENCE_BYTES = 5 * 1024 * 1024;
@@ -466,8 +474,21 @@ async function startServer() {
 
   app.use(express.json({ limit: '1mb' }));
 
+  const buildLocalWorkerEnv = (): WorkerEnv => ({
+    ASSETS: { fetch: () => Promise.resolve(new Response('Not Found', { status: 404 })) },
+    APP_DOMAIN: process.env.VITE_APP_DOMAIN || 'green.vz.gay',
+    VZ_ACCOUNTS_ISSUER: process.env.VZ_ACCOUNTS_ISSUER || 'https://accounts.vz.gay',
+    VZ_OIDC_AUDIENCE: process.env.VZ_OIDC_AUDIENCE || '',
+    VITE_VZ_OIDC_CLIENT_ID: process.env.VITE_VZ_OIDC_CLIENT_ID || 'vzgreen',
+    SESSION_SECRET: process.env.SESSION_SECRET || '',
+    INTERNAL_RPC_SECRET: process.env.INTERNAL_RPC_SECRET || '',
+    ALLOWED_ORIGINS:
+      process.env.ALLOWED_ORIGINS || 'https://green.vz.gay,https://vz.gay,https://myaccount.vz.gay',
+  });
+
   // Health check
   app.get('/api/health', (_req, res) => {
+    const localEnv = buildLocalWorkerEnv();
     res.json({
       ok: true,
       service: 'vz-green',
@@ -478,9 +499,52 @@ async function startServer() {
         r2: true,
         turnstile: Boolean(process.env.TURNSTILE_SECRET_KEY),
         vzAccounts: true,
+        vzAccountsServiceBinding: false,
+        sessionCookieReady: Boolean(resolveSessionSecret(localEnv, DEV_EPHEMERAL_SESSION_SECRET)),
         internalRpc: Boolean(process.env.INTERNAL_RPC_SECRET),
       },
     });
+  });
+
+  // Akun VZ OIDC PKCE exchange, HttpOnly reload session restore & upstream revoke (/api/auth/*)
+  app.all('/api/auth/*', async (req, res) => {
+    try {
+      const protocol = (req.header('x-forwarded-proto') || req.protocol || 'http').split(',')[0].trim();
+      const host = req.header('x-forwarded-host') || req.header('host') || `127.0.0.1:${PORT}`;
+      const fullUrl = `${protocol}://${host}${req.originalUrl}`;
+      const headers = new Headers();
+      for (const [k, v] of Object.entries(req.headers)) {
+        if (typeof v === 'string') headers.set(k, v);
+        else if (Array.isArray(v)) headers.set(k, v.join(', '));
+      }
+      const method = req.method.toUpperCase();
+      const hasBody = method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS';
+      const webReq = new Request(fullUrl, {
+        method,
+        headers,
+        body: hasBody ? JSON.stringify(req.body ?? {}) : undefined,
+      });
+      const authRes = await handleAuthApiRequest(
+        webReq,
+        buildLocalWorkerEnv(),
+        {
+          'X-Content-Type-Options': 'nosniff',
+          'Referrer-Policy': 'strict-origin-when-cross-origin',
+        },
+        DEV_EPHEMERAL_SESSION_SECRET
+      );
+      if (!authRes) {
+        res.status(404).json({ error: 'Auth route not found' });
+        return;
+      }
+      res.status(authRes.status);
+      authRes.headers.forEach((value, key) => {
+        res.setHeader(key, value);
+      });
+      res.send(await authRes.text());
+    } catch {
+      res.status(500).json({ error: 'Auth handler failed' });
+    }
   });
 
   // Strictly read-only internal RPC endpoint for vzdashboard (myaccount.vz.gay)

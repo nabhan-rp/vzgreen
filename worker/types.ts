@@ -68,6 +68,8 @@ export interface WorkerEnv {
   PORTAL_URL?: string;
   VZ_ACCOUNTS_ISSUER?: string;
   VZ_OIDC_AUDIENCE?: string;
+  VITE_VZ_OIDC_CLIENT_ID?: string;
+  SESSION_SECRET?: string;
   INTERNAL_RPC_SECRET?: string;
   ACCOUNT_DASHBOARD_URL?: string;
   SUPPORT_URL?: string;
